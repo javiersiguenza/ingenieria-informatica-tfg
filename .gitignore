@@ -1,0 +1,18 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pt
+*.pth
+*.mlpackage/
+*.mlmodel
+*.mlmodelc/
+poc/models/
+poc/runs/
+xcuserdata/
+DerivedData/
+poc/fotos/
+poc/ios/build/
+poc/ios/*.xcodeproj/
+# Imágenes de resultados: pueden contener fotos del domicilio o de terceros (no publicar)
+poc/results/*.jpg
+poc/results/*.png

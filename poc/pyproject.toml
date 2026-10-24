@@ -1,0 +1,12 @@
+[project]
+name = "tfg-poc"
+version = "0.1.0"
+description = "Prueba de concepto: detector de vocabulario abierto en Core ML (TFG Grado en Ingeniería Informática, UNIR)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "ultralytics",
+    "coremltools",
+    "torch",
+    "torchvision",
+    "pip",
+]

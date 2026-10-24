@@ -1,0 +1,8 @@
+{
+  "prueba": "01_vocab_fijo",
+  "variante": "yolov8s-worldv2",
+  "clases": 20,
+  "modelo_coreml": "yolov8s-worldv2.mlpackage",
+  "tamano_mb": 25.2,
+  "segundos_exportacion": 3.9
+}

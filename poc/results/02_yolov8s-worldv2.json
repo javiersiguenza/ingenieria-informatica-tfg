@@ -1,0 +1,26 @@
+{
+  "prueba": "02_texto_dinamico",
+  "detector": "yolov8s-worldv2-texto.mlpackage",
+  "codificador_texto": "clip-vitb32-texto.mlpackage",
+  "detector_vs_pytorch": [
+    {
+      "consulta": "bus",
+      "max_score_pytorch": 0.862,
+      "max_score_coreml": 0.852,
+      "ms_mac": 176.6
+    },
+    {
+      "consulta": "person",
+      "max_score_pytorch": 0.898,
+      "max_score_coreml": 0.896,
+      "ms_mac": 4.8
+    },
+    {
+      "consulta": "glasses",
+      "max_score_pytorch": 0.369,
+      "max_score_coreml": 0.433,
+      "ms_mac": 4.6
+    }
+  ],
+  "coseno_codificador_coreml_vs_pytorch": 1.0
+}
