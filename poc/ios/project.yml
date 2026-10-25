@@ -14,7 +14,9 @@ targets:
   BuscaObjetosPoC:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - Sources
+      - path: ../models/yolov8s-worldv2-texto.mlpackage
     info:
       path: Sources/Info.plist
       properties:

@@ -2,28 +2,73 @@
 // del Grado en Ingeniería Informática de UNIR.
 
 import ARKit
+import Combine
 import RealityKit
 import SwiftUI
 
 struct ContentView: View {
     @StateObject private var monitor = ObstacleMonitor()
+    @StateObject private var detector = DetectorHolder()
     @State private var hapticos = HapticGuide()
     @State private var avisador = Announcer()
     @State private var vozActiva = true
+    @State private var ultimoAvisoObjeto = Date.distantPast
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            ARViewContainer(monitor: monitor)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            panel
+        GeometryReader { geometria in
+            ZStack {
+                ARViewContainer(monitor: monitor, detector: detector.detector)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                if let detectorCargado = detector.detector {
+                    CapaDeteccion(detector: detectorCargado)
+                }
+                VStack {
+                    barraBusqueda
+                    Spacer()
+                    panel
+                }
+            }
+            .onAppear { detector.detector?.tamanoVista = geometria.size }
+            .onChange(of: geometria.size) { _, nuevo in detector.detector?.tamanoVista = nuevo }
         }
+        .ignoresSafeArea()
         .onAppear { hapticos.iniciar() }
         .onDisappear { hapticos.detener() }
         .onChange(of: monitor.estado) { anterior, nuevo in
             reaccionar(de: anterior, a: nuevo)
         }
+        .onReceive(detector.detector?.$deteccion.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { nueva in
+            avisarObjeto(nueva)
+        }
     }
+
+    // MARK: - Búsqueda de objetos
+
+    @ViewBuilder private var barraBusqueda: some View {
+        if let detector = detector.detector {
+            BarraBusqueda(detector: detector)
+                .padding(.top, 60)
+                .padding(.horizontal)
+        } else {
+            Text("No se pudo cargar el detector").padding().background(.red, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.top, 60)
+        }
+    }
+
+    private func avisarObjeto(_ deteccion: Deteccion?) {
+        guard vozActiva, let deteccion, let detector = detector.detector,
+              monitor.estado.nivel != .peligro,
+              Date().timeIntervalSince(ultimoAvisoObjeto) > 3 else { return }
+        var frase = "\(detector.consulta.es.capitalized), \(deteccion.direccion)"
+        if let distancia = deteccion.distancia {
+            frase += ", a \(Announcer.distanciaHablada(distancia))"
+        }
+        avisador.decir(frase)
+        ultimoAvisoObjeto = Date()
+    }
+
+    // MARK: - Obstáculos
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,6 +84,7 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(colorFondo.opacity(0.85), in: RoundedRectangle(cornerRadius: 16))
         .padding()
+        .padding(.bottom, 20)
         .accessibilityElement(children: .combine)
     }
 
@@ -54,8 +100,7 @@ struct ContentView: View {
     private var detalle: String {
         let distancia = monitor.estado.distancia.map { String(format: "%.2f m", $0) } ?? "—"
         let tipo = monitor.estado.tipo ?? "sin clasificar"
-        let suelo = monitor.sueloDetectado ? "sí" : "buscando…"
-        return "Distancia: \(distancia)\nTipo: \(tipo)\nSuelo detectado: \(suelo)\nAnálisis: \(String(format: "%.1f", monitor.msAnalisis)) ms"
+        return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: \(String(format: "%.1f", monitor.msAnalisis)) ms"
     }
 
     private var colorFondo: Color {
@@ -98,13 +143,66 @@ struct ContentView: View {
     }
 }
 
+/// Mantiene el detector (que puede no cargarse) con el ciclo de vida de la vista.
+final class DetectorHolder: ObservableObject {
+    let detector = ObjectDetector()
+}
+
+/// Caja del objeto detectado; observa el detector para redibujarse en cada detección.
+struct CapaDeteccion: View {
+    @ObservedObject var detector: ObjectDetector
+
+    var body: some View {
+        if let deteccion = detector.deteccion {
+            let etiqueta = String(format: "%@ %.2f", detector.consulta.es, deteccion.puntuacion)
+                + (deteccion.distancia.map { String(format: " · %.2f m", $0) } ?? "")
+            Rectangle()
+                .stroke(Color.green, lineWidth: 4)
+                .frame(width: deteccion.rectVista.width, height: deteccion.rectVista.height)
+                .overlay(alignment: .topLeading) {
+                    Text(etiqueta).font(.caption.bold()).padding(4)
+                        .background(Color.green).foregroundStyle(.black).offset(y: -24)
+                }
+                .position(x: deteccion.rectVista.midX, y: deteccion.rectVista.midY)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+struct BarraBusqueda: View {
+    @ObservedObject var detector: ObjectDetector
+
+    var body: some View {
+        HStack {
+            Menu {
+                Picker("Buscar", selection: $detector.consulta) {
+                    ForEach(detector.consultas, id: \.self) { Text($0.es).tag($0) }
+                }
+            } label: {
+                Label("Buscar: \(detector.consulta.es)", systemImage: "magnifyingglass")
+                    .font(.headline)
+            }
+            Spacer()
+            Text(String(format: "%.0f ms · %.0f Hz", detector.msDetector, detector.hzDetector))
+                .font(.caption.monospacedDigit())
+                .accessibilityLabel("Detector \(Int(detector.msDetector)) milisegundos")
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 struct ARViewContainer: UIViewRepresentable {
     let monitor: ObstacleMonitor
+    let detector: ObjectDetector?
 
     func makeUIView(context: Context) -> ARView {
         let vista = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
         vista.session.delegate = monitor
         monitor.session = vista.session
+        if let detector {
+            monitor.alRecibirFotograma = { [weak detector] frame in detector?.procesar(frame) }
+        }
         if let configuracion = monitor.configuracion() {
             vista.session.run(configuracion)
         }

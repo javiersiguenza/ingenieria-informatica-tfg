@@ -52,6 +52,8 @@ final class ObstacleMonitor: NSObject, ObservableObject, ARSessionDelegate {
     private var ultimoAnalisis: TimeInterval = 0
     private var alturaSuelo: Float?
     weak var session: ARSession?
+    /// Otros consumidores de fotogramas (el detector de objetos), ya que ARSession solo admite un delegado.
+    var alRecibirFotograma: ((ARFrame) -> Void)?
 
     func configuracion() -> ARWorldTrackingConfiguration? {
         guard ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
@@ -75,6 +77,7 @@ final class ObstacleMonitor: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        alRecibirFotograma?(frame)
         guard frame.timestamp - ultimoAnalisis >= intervaloAnalisis else { return }
         ultimoAnalisis = frame.timestamp
         let inicio = CACurrentMediaTime()

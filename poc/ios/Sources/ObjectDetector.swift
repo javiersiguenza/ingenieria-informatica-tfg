@@ -1,0 +1,183 @@
+// Proyecto desarrollado como parte del Trabajo de Fin de Estudios
+// del Grado en Ingeniería Informática de UNIR.
+//
+// Detector de vocabulario abierto (YOLO-World v2 S en Core ML) con el vector de la consulta como
+// entrada. Busca un único objeto por fotograma y calcula su dirección y su distancia con el LiDAR.
+
+import ARKit
+import CoreML
+import Vision
+
+struct Consulta: Decodable, Hashable {
+    let es: String
+    let en: String
+    let vector: [Float]
+
+    static func == (a: Consulta, b: Consulta) -> Bool { a.en == b.en }
+    func hash(into hasher: inout Hasher) { hasher.combine(en) }
+}
+
+struct Deteccion: Equatable {
+    /// Rectángulo en coordenadas de la vista (puntos).
+    var rectVista: CGRect
+    var puntuacion: Float
+    var distancia: Float?
+    var direccion: String
+}
+
+final class ObjectDetector: ObservableObject {
+    @Published private(set) var deteccion: Deteccion?
+    @Published private(set) var msDetector: Double = 0
+    @Published private(set) var hzDetector: Double = 0
+    @Published var consulta: Consulta {
+        didSet { cola.async { [weak self] in self?.cargarVector() } }
+    }
+    let consultas: [Consulta]
+
+    /// Tamaño de la vista de cámara, para pasar de coordenadas de imagen a pantalla.
+    var tamanoVista: CGSize = .zero
+    let umbral: Float = 0.20
+
+    private let modelo: VNCoreMLModel
+    private let cola = DispatchQueue(label: "detector", qos: .userInitiated)
+    private var ocupado = false
+    private var ultimasMarcas: [CFTimeInterval] = []
+
+    init?() {
+        guard let urlModelo = Bundle.main.url(forResource: "yolov8s-worldv2-texto", withExtension: "mlmodelc"),
+              let urlConsultas = Bundle.main.url(forResource: "consultas", withExtension: "json"),
+              let datos = try? Data(contentsOf: urlConsultas),
+              let consultas = try? JSONDecoder().decode([Consulta].self, from: datos),
+              let primera = consultas.first else { return nil }
+        let configuracion = MLModelConfiguration()
+        configuracion.computeUnits = .all
+        guard let ml = try? MLModel(contentsOf: urlModelo, configuration: configuracion),
+              let vision = try? VNCoreMLModel(for: ml) else { return nil }
+        vision.inputImageFeatureName = "imagen"
+        modelo = vision
+        self.consultas = consultas
+        consulta = primera
+        cola.sync { cargarVector() }
+    }
+
+    /// Fija el vector de la consulta como segunda entrada del modelo (además de la imagen).
+    private func cargarVector() {
+        guard let vector = try? MLMultiArray(shape: [1, 1, 512], dataType: .float16) else { return }
+        let puntero = vector.dataPointer.bindMemory(to: Float16.self, capacity: 512)
+        for (i, valor) in consulta.vector.enumerated() { puntero[i] = Float16(valor) }
+        modelo.featureProvider = try? MLDictionaryFeatureProvider(
+            dictionary: ["texto": MLFeatureValue(multiArray: vector)])
+    }
+
+    /// Procesa un fotograma si el detector está libre (descarta fotogramas en lugar de encolarlos).
+    func procesar(_ frame: ARFrame) {
+        guard !ocupado, tamanoVista != .zero else { return }
+        ocupado = true
+        let tamano = tamanoVista
+        cola.async { [weak self] in
+            guard let self else { return }
+            let inicio = CACurrentMediaTime()
+            let resultado = self.detectar(en: frame, tamanoVista: tamano)
+            let ms = (CACurrentMediaTime() - inicio) * 1000
+            DispatchQueue.main.async {
+                self.deteccion = resultado
+                self.msDetector = ms
+                self.registrarMarca()
+                self.ocupado = false
+            }
+        }
+    }
+
+    private func registrarMarca() {
+        let ahora = CACurrentMediaTime()
+        ultimasMarcas.append(ahora)
+        ultimasMarcas.removeAll { ahora - $0 > 1 }
+        hzDetector = Double(ultimasMarcas.count)
+    }
+
+    private func detectar(en frame: ARFrame, tamanoVista: CGSize) -> Deteccion? {
+        let peticion = VNCoreMLRequest(model: modelo)
+        peticion.imageCropAndScaleOption = .scaleFit  // mantiene proporción y rellena (letterbox)
+        // El sensor está en horizontal; .right lo pone de pie para el móvil en vertical.
+        let manejador = VNImageRequestHandler(cvPixelBuffer: frame.capturedImage, orientation: .right)
+        guard (try? manejador.perform([peticion])) != nil,
+              let observacion = peticion.results?.first as? VNCoreMLFeatureValueObservation,
+              let salida = observacion.featureValue.multiArrayValue else { return nil }
+
+        // salida: [1, 5, 8400] -> (cx, cy, w, h, puntuación) por ancla, en píxeles de la entrada 640x640.
+        let anclas = salida.shape[2].intValue
+        let paso = salida.strides[1].intValue
+        var mejor = -1
+        var mejorPuntuacion: Float = umbral
+        var leer: (Int, Int) -> Float
+        if salida.dataType == .float16 {
+            let p = salida.dataPointer.bindMemory(to: Float16.self, capacity: salida.count)
+            leer = { c, i in Float(p[c * paso + i]) }
+        } else {
+            let p = salida.dataPointer.bindMemory(to: Float32.self, capacity: salida.count)
+            leer = { c, i in p[c * paso + i] }
+        }
+        for i in 0..<anclas {
+            let s = leer(4, i)
+            if s > mejorPuntuacion { mejorPuntuacion = s; mejor = i }
+        }
+        guard mejor >= 0 else { return nil }
+
+        // Deshacer el letterbox: imagen vertical (alto = ancho del sensor) encajada en 640x640.
+        let anchoSensor = CGFloat(CVPixelBufferGetWidth(frame.capturedImage))
+        let altoSensor = CGFloat(CVPixelBufferGetHeight(frame.capturedImage))
+        let anchoVertical = altoSensor, altoVertical = anchoSensor
+        let escala = 640 / max(anchoVertical, altoVertical)
+        let margenX = (640 - anchoVertical * escala) / 2
+        let margenY = (640 - altoVertical * escala) / 2
+        func normalizado(_ x: Float, _ y: Float) -> CGPoint {
+            CGPoint(x: (CGFloat(x) - margenX) / (anchoVertical * escala),
+                    y: (CGFloat(y) - margenY) / (altoVertical * escala))
+        }
+        let cx = leer(0, mejor), cy = leer(1, mejor), w = leer(2, mejor), h = leer(3, mejor)
+        let esquinas = [normalizado(cx - w / 2, cy - h / 2), normalizado(cx + w / 2, cy + h / 2)]
+        let centro = normalizado(cx, cy)
+
+        // Vertical normalizado -> sensor normalizado (inverso de la orientación .right).
+        func aSensor(_ p: CGPoint) -> CGPoint { CGPoint(x: p.y, y: 1 - p.x) }
+        let transformacion = frame.displayTransform(for: .portrait, viewportSize: tamanoVista)
+        let puntosVista = esquinas.map { esquina -> CGPoint in
+            let v = aSensor(esquina).applying(transformacion)
+            return CGPoint(x: v.x * tamanoVista.width, y: v.y * tamanoVista.height)
+        }
+        let rect = CGRect(x: min(puntosVista[0].x, puntosVista[1].x), y: min(puntosVista[0].y, puntosVista[1].y),
+                          width: abs(puntosVista[1].x - puntosVista[0].x), height: abs(puntosVista[1].y - puntosVista[0].y))
+
+        let direccion: String
+        switch centro.x {
+        case ..<0.33: direccion = "a tu izquierda"
+        case 0.66...: direccion = "a tu derecha"
+        default: direccion = "delante de ti"
+        }
+        let distancia = profundidad(en: aSensor(centro), frame: frame)
+        return Deteccion(rectVista: rect, puntuacion: mejorPuntuacion, distancia: distancia, direccion: direccion)
+    }
+
+    /// Mediana de la profundidad LiDAR en una ventana 5x5 alrededor del punto (coordenadas del sensor).
+    private func profundidad(en punto: CGPoint, frame: ARFrame) -> Float? {
+        guard let mapa = (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap else { return nil }
+        CVPixelBufferLockBaseAddress(mapa, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(mapa, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(mapa) else { return nil }
+        let ancho = CVPixelBufferGetWidth(mapa), alto = CVPixelBufferGetHeight(mapa)
+        let fila = CVPixelBufferGetBytesPerRow(mapa)
+        let u = Int(punto.x * CGFloat(ancho)), v = Int(punto.y * CGFloat(alto))
+        var valores: [Float] = []
+        for dv in -2...2 {
+            for du in -2...2 {
+                let x = u + du, y = v + dv
+                guard x >= 0, x < ancho, y >= 0, y < alto else { continue }
+                let d = base.advanced(by: y * fila).assumingMemoryBound(to: Float32.self)[x]
+                if d > 0 { valores.append(d) }
+            }
+        }
+        guard !valores.isEmpty else { return nil }
+        valores.sort()
+        return valores[valores.count / 2]
+    }
+}
