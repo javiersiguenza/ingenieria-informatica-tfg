@@ -20,32 +20,34 @@ POC_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = POC_DIR / "models"
 SALIDA = POC_DIR / "ios" / "Sources" / "consultas.json"
 
-# Formulaciones por objeto. Las de "gafas" salen de la calibración de la prueba 6.
+# Formulaciones por objeto (las de "gafas" salen de la calibración de la prueba 6) y rango de
+# tamaño físico plausible en metros (lado mayor), con margen amplio: la app descarta detecciones
+# cuyo tamaño, estimado con la distancia del LiDAR, quede fuera del rango.
 DICCIONARIO = [
-    ("gafas", ["glasses", "a pair of glasses"]),
-    ("gafas negras", ["black glasses"]),
-    ("gafas de sol", ["sunglasses"]),
-    ("llaves", ["keys"]),
-    ("mando a distancia", ["remote control"]),
-    ("móvil", ["mobile phone"]),
-    ("cartera", ["wallet"]),
-    ("libro", ["book"]),
-    ("taza", ["mug"]),
-    ("botella", ["bottle"]),
-    ("mochila", ["backpack"]),
-    ("zapato", ["shoe"]),
-    ("auriculares", ["headphones"]),
-    ("portátil", ["laptop"]),
-    ("ratón", ["computer mouse"]),
-    ("silla", ["chair"]),
-    ("cojín", ["cushion"]),
+    ("gafas", ["glasses", "a pair of glasses"], (0.08, 0.22)),
+    ("gafas negras", ["black glasses"], (0.08, 0.22)),
+    ("gafas de sol", ["sunglasses"], (0.08, 0.22)),
+    ("llaves", ["keys"], (0.03, 0.18)),
+    ("mando a distancia", ["remote control"], (0.08, 0.30)),
+    ("móvil", ["mobile phone"], (0.08, 0.22)),
+    ("cartera", ["wallet"], (0.06, 0.25)),
+    ("libro", ["book"], (0.10, 0.45)),
+    ("taza", ["mug"], (0.05, 0.20)),
+    ("botella", ["bottle"], (0.10, 0.45)),
+    ("mochila", ["backpack"], (0.25, 0.75)),
+    ("zapato", ["shoe"], (0.15, 0.40)),
+    ("auriculares", ["headphones"], (0.08, 0.30)),
+    ("portátil", ["laptop"], (0.25, 0.55)),
+    ("ratón", ["computer mouse"], (0.05, 0.18)),
+    ("silla", ["chair"], (0.35, 1.30)),
+    ("cojín", ["cushion"], (0.25, 0.75)),
 ]
 
 
 def main() -> None:
     codificador = ct.models.MLModel(str(MODELS_DIR / "clip-vitb32-texto.mlpackage"))
     consultas = []
-    for es, formulaciones in DICCIONARIO:
+    for es, formulaciones, (minimo, maximo) in DICCIONARIO:
         vectores = []
         for f in formulaciones:
             tokens = clip.tokenize([f]).numpy().astype(np.int32)
@@ -54,6 +56,7 @@ def main() -> None:
         vector = np.mean(vectores, axis=0)
         vector /= np.linalg.norm(vector)
         consultas.append({"es": es, "en": " | ".join(formulaciones),
+                          "tamano": [minimo, maximo],
                           "vector": [round(float(v), 6) for v in vector]})
     SALIDA.write_text(json.dumps(consultas, ensure_ascii=False))
     print(f"{len(consultas)} consultas -> {SALIDA} ({SALIDA.stat().st_size / 1024:.0f} KB)")

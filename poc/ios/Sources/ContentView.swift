@@ -183,8 +183,8 @@ struct BarraBusqueda: View {
                     .font(.headline)
             }
             Spacer()
-            Text(String(format: "%.0f ms · %.0f Hz\nmáx %.3f", detector.msDetector, detector.hzDetector,
-                        detector.mejorPuntuacion))
+            Text(String(format: "%.0f ms · %.0f Hz\nmáx %.3f · desc. %d", detector.msDetector, detector.hzDetector,
+                        detector.mejorPuntuacion, detector.descartadosPorTamano))
                 .font(.caption.monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .accessibilityLabel("Detector \(Int(detector.msDetector)) milisegundos")

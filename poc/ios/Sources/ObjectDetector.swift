@@ -11,6 +11,8 @@ import Vision
 struct Consulta: Decodable, Hashable {
     let es: String
     let en: String
+    /// Rango plausible del lado mayor del objeto, en metros.
+    let tamano: [Float]?
     let vector: [Float]
 
     static func == (a: Consulta, b: Consulta) -> Bool { a.en == b.en }
@@ -31,6 +33,8 @@ final class ObjectDetector: ObservableObject {
     @Published private(set) var hzDetector: Double = 0
     /// Mejor puntuación del último fotograma, aunque no supere el umbral (para calibrar).
     @Published private(set) var mejorPuntuacion: Float = 0
+    /// Candidatos del último fotograma descartados por tener un tamaño físico imposible para el objeto.
+    @Published private(set) var descartadosPorTamano = 0
     @Published var consulta: Consulta {
         didSet {
             historial.removeAll()
@@ -84,10 +88,11 @@ final class ObjectDetector: ObservableObject {
         guard !ocupado, tamanoVista != .zero else { return }
         ocupado = true
         let tamano = tamanoVista
+        let rango = consulta.tamano
         cola.async { [weak self] in
             guard let self else { return }
             let inicio = CACurrentMediaTime()
-            let resultado = self.detectar(en: frame, tamanoVista: tamano)
+            let resultado = self.detectar(en: frame, tamanoVista: tamano, rangoTamano: rango)
             let ms = (CACurrentMediaTime() - inicio) * 1000
             DispatchQueue.main.async {
                 self.mejorPuntuacion = resultado?.puntuacion ?? 0
@@ -110,7 +115,7 @@ final class ObjectDetector: ObservableObject {
         hzDetector = Double(ultimasMarcas.count)
     }
 
-    private func detectar(en frame: ARFrame, tamanoVista: CGSize) -> Deteccion? {
+    private func detectar(en frame: ARFrame, tamanoVista: CGSize, rangoTamano: [Float]?) -> Deteccion? {
         let peticion = VNCoreMLRequest(model: modelo)
         peticion.imageCropAndScaleOption = .scaleFit  // mantiene proporción y rellena (letterbox)
         // El sensor está en horizontal; .right lo pone de pie para el móvil en vertical.
@@ -122,8 +127,6 @@ final class ObjectDetector: ObservableObject {
         // salida: [1, 5, 8400] -> (cx, cy, w, h, puntuación) por ancla, en píxeles de la entrada 640x640.
         let anclas = salida.shape[2].intValue
         let paso = salida.strides[1].intValue
-        var mejor = -1
-        var mejorPuntuacion: Float = 0.01
         var leer: (Int, Int) -> Float
         if salida.dataType == .float16 {
             let p = salida.dataPointer.bindMemory(to: Float16.self, capacity: salida.count)
@@ -132,11 +135,13 @@ final class ObjectDetector: ObservableObject {
             let p = salida.dataPointer.bindMemory(to: Float32.self, capacity: salida.count)
             leer = { c, i in p[c * paso + i] }
         }
+        // Candidatos ordenados por puntuación; se revisan los mejores hasta encontrar uno de tamaño plausible.
+        var candidatos: [(indice: Int, puntuacion: Float)] = []
         for i in 0..<anclas {
             let s = leer(4, i)
-            if s > mejorPuntuacion { mejorPuntuacion = s; mejor = i }
+            if s > 0.01 { candidatos.append((i, s)) }
         }
-        guard mejor >= 0 else { return nil }
+        candidatos.sort { $0.puntuacion > $1.puntuacion }
 
         // Deshacer el letterbox: imagen vertical (alto = ancho del sensor) encajada en 640x640.
         let anchoSensor = CGFloat(CVPixelBufferGetWidth(frame.capturedImage))
@@ -149,12 +154,40 @@ final class ObjectDetector: ObservableObject {
             CGPoint(x: (CGFloat(x) - margenX) / (anchoVertical * escala),
                     y: (CGFloat(y) - margenY) / (altoVertical * escala))
         }
-        let cx = leer(0, mejor), cy = leer(1, mejor), w = leer(2, mejor), h = leer(3, mejor)
-        let esquinas = [normalizado(cx - w / 2, cy - h / 2), normalizado(cx + w / 2, cy + h / 2)]
-        let centro = normalizado(cx, cy)
-
         // Vertical normalizado -> sensor normalizado (inverso de la orientación .right).
         func aSensor(_ p: CGPoint) -> CGPoint { CGPoint(x: p.y, y: 1 - p.x) }
+        let k = frame.camera.intrinsics
+        let fx = CGFloat(k[0][0]), fy = CGFloat(k[1][1])
+
+        var descartados = 0
+        var elegido: (indice: Int, puntuacion: Float, distancia: Float?)?
+        for candidato in candidatos.prefix(30) {
+            let i = candidato.indice
+            let centro = normalizado(leer(0, i), leer(1, i))
+            let distancia = profundidad(en: aSensor(centro), frame: frame)
+            // Tamaño físico = tamaño en píxeles del sensor × distancia / focal. El eje horizontal de la
+            // imagen vertical es el eje y del sensor (focal fy) y el vertical, el eje x (focal fx).
+            if let distancia, let rango = rangoTamano, rango.count == 2 {
+                let anchoM = CGFloat(leer(2, i)) / (anchoVertical * escala) * altoSensor * CGFloat(distancia) / fy
+                let altoM = CGFloat(leer(3, i)) / (altoVertical * escala) * anchoSensor * CGFloat(distancia) / fx
+                let tamano = Float(max(anchoM, altoM))
+                if tamano < rango[0] || tamano > rango[1] {
+                    descartados += 1
+                    continue
+                }
+            }
+            elegido = (i, candidato.puntuacion, distancia)
+            break
+        }
+        let totalDescartados = descartados
+        DispatchQueue.main.async { self.descartadosPorTamano = totalDescartados }
+        guard let elegido else { return nil }
+        let mejorPuntuacion = elegido.puntuacion
+
+        let cx = leer(0, elegido.indice), cy = leer(1, elegido.indice)
+        let w = leer(2, elegido.indice), h = leer(3, elegido.indice)
+        let esquinas = [normalizado(cx - w / 2, cy - h / 2), normalizado(cx + w / 2, cy + h / 2)]
+        let centro = normalizado(cx, cy)
         let transformacion = frame.displayTransform(for: .portrait, viewportSize: tamanoVista)
         let puntosVista = esquinas.map { esquina -> CGPoint in
             let v = aSensor(esquina).applying(transformacion)
@@ -169,8 +202,8 @@ final class ObjectDetector: ObservableObject {
         case 0.66...: direccion = "a tu derecha"
         default: direccion = "delante de ti"
         }
-        let distancia = profundidad(en: aSensor(centro), frame: frame)
-        return Deteccion(rectVista: rect, puntuacion: mejorPuntuacion, distancia: distancia, direccion: direccion)
+        return Deteccion(rectVista: rect, puntuacion: mejorPuntuacion, distancia: elegido.distancia,
+                         direccion: direccion)
     }
 
     /// Mediana de la profundidad LiDAR en una ventana 5x5 alrededor del punto (coordenadas del sensor).
