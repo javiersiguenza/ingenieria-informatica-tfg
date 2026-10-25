@@ -1,0 +1,43 @@
+{
+  "variante": "yolov8s-worldv2",
+  "con": "video-gafas.jpg",
+  "sin": "video-escritorio-sin-gafas.jpg",
+  "resultados": [
+    {
+      "consulta": "glasses",
+      "con_objeto": 0.177,
+      "sin_objeto": 0.012,
+      "margen": 0.165
+    },
+    {
+      "consulta": "eyeglasses",
+      "con_objeto": 0.08,
+      "sin_objeto": 0.002,
+      "margen": 0.077
+    },
+    {
+      "consulta": "a pair of glasses",
+      "con_objeto": 0.212,
+      "sin_objeto": 0.006,
+      "margen": 0.206
+    },
+    {
+      "consulta": "spectacles",
+      "con_objeto": 0.059,
+      "sin_objeto": 0.003,
+      "margen": 0.057
+    },
+    {
+      "consulta": "black glasses",
+      "con_objeto": 0.538,
+      "sin_objeto": 0.022,
+      "margen": 0.516
+    },
+    {
+      "consulta": "MEDIA (ensembling)",
+      "con_objeto": 0.222,
+      "sin_objeto": 0.006,
+      "margen": 0.215
+    }
+  ]
+}

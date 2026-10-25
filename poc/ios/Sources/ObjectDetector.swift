@@ -29,14 +29,24 @@ final class ObjectDetector: ObservableObject {
     @Published private(set) var deteccion: Deteccion?
     @Published private(set) var msDetector: Double = 0
     @Published private(set) var hzDetector: Double = 0
+    /// Mejor puntuación del último fotograma, aunque no supere el umbral (para calibrar).
+    @Published private(set) var mejorPuntuacion: Float = 0
     @Published var consulta: Consulta {
-        didSet { cola.async { [weak self] in self?.cargarVector() } }
+        didSet {
+            historial.removeAll()
+            cola.async { [weak self] in self?.cargarVector() }
+        }
     }
     let consultas: [Consulta]
 
     /// Tamaño de la vista de cámara, para pasar de coordenadas de imagen a pantalla.
     var tamanoVista: CGSize = .zero
-    let umbral: Float = 0.20
+    /// Calibrado con la prueba 6: sin el objeto la puntuación máxima queda en 0,001–0,022.
+    let umbral: Float = 0.10
+    /// El objeto debe superar el umbral en `minimoConfirmaciones` de los últimos `ventana` fotogramas.
+    private let ventana = 5
+    private let minimoConfirmaciones = 3
+    private var historial: [Bool] = []
 
     private let modelo: VNCoreMLModel
     private let cola = DispatchQueue(label: "detector", qos: .userInitiated)
@@ -80,7 +90,12 @@ final class ObjectDetector: ObservableObject {
             let resultado = self.detectar(en: frame, tamanoVista: tamano)
             let ms = (CACurrentMediaTime() - inicio) * 1000
             DispatchQueue.main.async {
-                self.deteccion = resultado
+                self.mejorPuntuacion = resultado?.puntuacion ?? 0
+                let supera = (resultado?.puntuacion ?? 0) >= self.umbral
+                self.historial.append(supera)
+                if self.historial.count > self.ventana { self.historial.removeFirst() }
+                let confirmado = self.historial.filter { $0 }.count >= self.minimoConfirmaciones
+                self.deteccion = (supera && confirmado) ? resultado : nil
                 self.msDetector = ms
                 self.registrarMarca()
                 self.ocupado = false
@@ -108,7 +123,7 @@ final class ObjectDetector: ObservableObject {
         let anclas = salida.shape[2].intValue
         let paso = salida.strides[1].intValue
         var mejor = -1
-        var mejorPuntuacion: Float = umbral
+        var mejorPuntuacion: Float = 0.01
         var leer: (Int, Int) -> Float
         if salida.dataType == .float16 {
             let p = salida.dataPointer.bindMemory(to: Float16.self, capacity: salida.count)
