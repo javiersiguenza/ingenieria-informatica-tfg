@@ -93,7 +93,7 @@ Observaciones:
    muchos libros pequeños en estanterías) y **gafas de sol** (≤ 0,38). Anomalía de YOLO-World L:
    cojín 0,059 y auriculares 0,143, por debajo de su propio S.
 
-**Recomendación: YOLOE-26 L.** Es el más preciso
+**Decisión (2026-11-11): YOLOE-26 L.** Es el más preciso
 (mAP50 0,539, R@100 0,821), cuesta 18 ms en el iPhone (≈ 30 fps con la ruta de la app) y pesa
 51 MB, menos que YOLO-World M. Alternativa ligera si hiciera falta liberar el Neural Engine para
 la ruta lenta (VLM, D14): **YOLOE-26 S** (0,462, igual que YOLO-World M, 5–8 ms, 20 MB).
