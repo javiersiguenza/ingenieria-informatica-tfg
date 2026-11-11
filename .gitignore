@@ -34,3 +34,4 @@ benchmark/ios/*.xcodeproj/
 benchmark/ios/build/
 benchmark/ios/build-sim/
 benchmark/resultados/*.log
+mobileclip*.ts
