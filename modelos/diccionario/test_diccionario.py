@@ -5,7 +5,9 @@
 Uso: python3 -m unittest discover -s modelos/diccionario
 """
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import diccionario as d
 
@@ -41,6 +43,14 @@ class PruebasDiccionario(unittest.TestCase):
         a, b = self.objetos[0], self.objetos[1]
         b.es = b.es + [a.es[0].upper()]
         self.assertTrue(any("en " + a.id in e for e in d.validar([a, b])))
+
+    def test_rechaza_columnas_de_mas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "malo.csv"
+            cabecera = d.CSV.read_text(encoding="utf-8-sig").splitlines()[0]
+            ruta.write_text(cabecera + "\nx;Hogar;x;x;0.1;0.2;;;;nota; con punto y coma\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                d.cargar(ruta)
 
 
 if __name__ == "__main__":

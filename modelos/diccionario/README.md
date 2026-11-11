@@ -53,7 +53,10 @@ poc/.venv/bin/python modelos/diccionario/generar_diccionario.py  # ~20 s; despu�
   no puede estar en dos objetos: el generador y la app lo comprueban. Las ambigüedades se resuelven
   a favor del uso más probable y se anotan («reloj» = de pulsera; «teléfono» = fijo; «zapatillas» =
   deportivas).
-- **Nombres en inglés tomados de LVIS** y de su lista de sinónimos, en la forma más común.
+- **Nombres en inglés tomados de LVIS** y de su lista de sinónimos, en la forma más común. **Una sola
+  formulación por objeto**, salvo cuando la palabra española abarca objetos que se ven distintos
+  («taza» = *mug* y *cup*; «bastón» = *white cane* y *walking cane*): 13 objetos tienen varias. La
+  regla sale del experimento de abajo.
 
 ## Resultados (2026-11-11)
 
@@ -62,8 +65,38 @@ JSON de 629 KB (vectores redondeados a 5 decimales: coseno mínimo con el origin
 
 Vectores más parecidos entre objetos (coseno), candidatos a confundirse: cojín ~ almohada 0,919;
 chaqueta ~ abrigo 0,889; sandalias ~ zapatillas de casa 0,877; papel higiénico ~ rollo de cocina
-0,857; gafas ~ gafas de sol 0,846. La mediana del vecino más cercano es 0,691. No es un problema
+0,857; cargador ~ cable 0,845; gafas ~ gafas de sol 0,831. La mediana del vecino más cercano es 0,691. No es un problema
 para la búsqueda (la app solo busca un objeto cada vez), pero explica falsos positivos de objetos
 parecidos y es el motivo de las clases relacionadas (`lvis_rel`) al calibrar.
 
-Experimento de formulaciones: ver la sección siguiente.
+### ¿Promediar sinónimos en inglés ayuda?
+
+`comparar_formulaciones.py`, con el detector de la app (Core ML pal8) y el protocolo de T03 en los 16
+objetos con estados en COCO/LVIS. Regla decidida en **calibración** y confirmada en evaluación.
+
+| Configuración | mAP50 calibración | mAP50 evaluación |
+|---|--:|--:|
+| `poc`: formulaciones de la PoC (las de T03/D02) | 0,543 | 0,538 |
+| `d03`: todas las formulaciones del primer borrador | 0,546 | 0,541 |
+| `primera`: solo la primera | 0,543 | 0,539 |
+
+Por objeto (AP50 en calibración, una formulación → dos):
+
+| Objeto | Formulaciones | Una | Dos | Diferencia |
+|---|---|--:|--:|--:|
+| taza | mug · cup | 0,582 | 0,702 | **+0,120** |
+| auriculares | headphones · earphones | 0,276 | 0,279 | +0,003 |
+| gafas | glasses · eyeglasses | 0,766 | 0,764 | −0,002 |
+| llaves | keys · a bunch of keys | 0,042 | 0,033 | −0,009 |
+| mando | remote control · TV remote | 0,508 | 0,497 | −0,011 |
+| móvil | mobile phone · smartphone | 0,634 | 0,624 | −0,010 |
+| zapato | shoe · sneaker | 0,568 | 0,557 | −0,011 |
+| botella | bottle · water bottle | 0,665 | 0,641 | −0,024 |
+
+La media sube solo por la taza: *mug* y *cup* son objetos que se ven distintos (y COCO anota ambos
+como `cup`). Un sinónimo del mismo objeto, o un subtipo («water bottle»), diluye el vector y baja el
+AP50 entre 0,01 y 0,02 en 6 de los 8 casos (en evaluación, el mismo patrón). **Regla aplicada**: una
+formulación por objeto, y varias solo si nombran objetos visualmente distintos que el usuario llama
+igual. Con ella se redujeron 30 de las 43 entradas con varias formulaciones. Es un criterio, no una
+optimización objeto a objeto: elegir la mejor formulación de cada uno con los datos de calibración
+se deja para D04 si los umbrales lo justifican, y de los 145 objetos solo estos 16 se han medido.

@@ -99,7 +99,9 @@ def _lista(celda: str) -> list[str]:
 def cargar(ruta: Path = CSV) -> list[Objeto]:
     objetos = []
     with ruta.open(encoding="utf-8-sig", newline="") as f:
-        for fila in csv.DictReader(f, delimiter=";"):
+        for n, fila in enumerate(csv.DictReader(f, delimiter=";"), start=2):
+            if None in fila:  # un «;» suelto (p. ej. en las notas) desplaza las columnas
+                raise ValueError(f"{ruta.name}, línea {n}: más columnas de las esperadas")
             o = Objeto(
                 id=fila["id"].strip(),
                 categoria=fila["categoria"].strip(),

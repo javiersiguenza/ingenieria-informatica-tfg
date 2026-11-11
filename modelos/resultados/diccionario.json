@@ -21,14 +21,14 @@
     "mechero"
   ],
   "formulaciones": "todas",
-  "objetos_con_varias_formulaciones": 43,
+  "objetos_con_varias_formulaciones": 13,
   "umbral_provisional": 0.25,
   "decimales": 5,
-  "coseno_minimo_tras_redondear": 0.9999999,
-  "bytes_json": 644061,
+  "coseno_minimo_tras_redondear": 0.99999992,
+  "bytes_json": 644001,
   "similitud_vecino_mas_cercano": {
-    "mediana": 0.691,
-    "minima": 0.4401,
+    "mediana": 0.6771,
+    "minima": 0.4272,
     "maxima": 0.919
   },
   "pares_mas_parecidos": [
@@ -53,9 +53,9 @@
       "coseno": 0.8572
     },
     {
-      "a": "gafas",
-      "b": "gafas_sol",
-      "coseno": 0.8457
+      "a": "cargador",
+      "b": "cable",
+      "coseno": 0.8454
     },
     {
       "a": "cuchara",
@@ -63,24 +63,29 @@
       "coseno": 0.8382
     },
     {
+      "a": "gafas",
+      "b": "gafas_sol",
+      "coseno": 0.8308
+    },
+    {
       "a": "salero",
       "b": "pimentero",
       "coseno": 0.8202
     },
     {
-      "a": "sombrero",
-      "b": "gorro",
-      "coseno": 0.8156
-    },
-    {
       "a": "gafas",
       "b": "gafas_negras",
-      "coseno": 0.8114
+      "coseno": 0.8133
     },
     {
       "a": "trapo",
       "b": "toalla",
       "coseno": 0.8053
+    },
+    {
+      "a": "sombrero",
+      "b": "gorro",
+      "coseno": 0.8023
     },
     {
       "a": "olla",
@@ -98,19 +103,14 @@
       "coseno": 0.7834
     },
     {
-      "a": "cargador",
-      "b": "cable",
-      "coseno": 0.7831
-    },
-    {
       "a": "boligrafo",
       "b": "rotulador",
       "coseno": 0.7788
     },
     {
-      "a": "cartera",
-      "b": "bolso",
-      "coseno": 0.7771
+      "a": "movil",
+      "b": "telefono",
+      "coseno": 0.7777
     },
     {
       "a": "cepillo_dientes",
@@ -118,14 +118,14 @@
       "coseno": 0.775
     },
     {
+      "a": "lampara",
+      "b": "bombilla",
+      "coseno": 0.7746
+    },
+    {
       "a": "boligrafo",
       "b": "lapiz",
       "coseno": 0.7715
-    },
-    {
-      "a": "reloj_pared",
-      "b": "despertador",
-      "coseno": 0.7674
     },
     {
       "a": "cuchara",
@@ -133,19 +133,14 @@
       "coseno": 0.765
     },
     {
-      "a": "panuelos_papel",
-      "b": "papel_higienico",
-      "coseno": 0.7637
+      "a": "botella",
+      "b": "tarro",
+      "coseno": 0.7639
     },
     {
       "a": "silla",
       "b": "taburete",
       "coseno": 0.7557
-    },
-    {
-      "a": "movil",
-      "b": "telefono",
-      "coseno": 0.7551
     },
     {
       "a": "gafas_negras",
@@ -156,44 +151,49 @@
       "a": "cuchara",
       "b": "tenedor",
       "coseno": 0.7445
+    },
+    {
+      "a": "champu",
+      "b": "perfume",
+      "coseno": 0.7416
     }
   ],
   "vecino_mas_cercano": {
     "gafas": [
       "gafas_sol",
-      0.8457
+      0.8308
     ],
     "gafas_negras": [
       "gafas",
-      0.8114
+      0.8133
     ],
     "gafas_sol": [
       "gafas",
-      0.8457
+      0.8308
     ],
     "llaves": [
       "candado",
-      0.5545
+      0.56
     ],
     "cartera": [
       "bolso",
-      0.7771
+      0.6919
     ],
     "bolso": [
-      "cartera",
-      0.7771
+      "mochila",
+      0.7169
     ],
     "mochila": [
       "bolso",
-      0.6859
+      0.7169
     ],
     "maleta": [
       "bolso",
-      0.6567
+      0.6574
     ],
     "reloj": [
-      "reloj_pared",
-      0.7117
+      "pulsera",
+      0.7034
     ],
     "pulsera": [
       "collar",
@@ -213,7 +213,7 @@
     ],
     "paraguas": [
       "lampara",
-      0.4401
+      0.4272
     ],
     "baston": [
       "escoba",
@@ -225,11 +225,11 @@
     ],
     "monedas": [
       "dinero",
-      0.7119
+      0.6046
     ],
     "dinero": [
       "monedas",
-      0.7119
+      0.6046
     ],
     "pasaporte": [
       "tarjeta",
@@ -241,15 +241,15 @@
     ],
     "panuelos_papel": [
       "papel_higienico",
-      0.7637
+      0.7159
     ],
     "medicamentos": [
       "botella",
-      0.5974
+      0.6165
     ],
     "termometro": [
-      "reloj_pared",
-      0.4938
+      "cepillo_dientes",
+      0.4915
     ],
     "lupa": [
       "cuchara",
@@ -257,19 +257,19 @@
     ],
     "movil": [
       "telefono",
-      0.7551
+      0.7777
     ],
     "telefono": [
       "movil",
-      0.7551
+      0.7777
     ],
     "mando": [
-      "telefono",
-      0.6205
+      "movil",
+      0.6021
     ],
     "auriculares": [
       "cargador",
-      0.598
+      0.597
     ],
     "portatil": [
       "cuaderno",
@@ -277,7 +277,7 @@
     ],
     "tableta": [
       "portatil",
-      0.6807
+      0.6812
     ],
     "raton": [
       "teclado",
@@ -289,15 +289,15 @@
     ],
     "cargador": [
       "cable",
-      0.7831
+      0.8454
     ],
     "cable": [
       "cargador",
-      0.7831
+      0.8454
     ],
     "pilas": [
       "cargador",
-      0.6078
+      0.5666
     ],
     "linterna": [
       "bombilla",
@@ -305,39 +305,39 @@
     ],
     "camara": [
       "movil",
-      0.4968
+      0.4796
     ],
     "altavoz": [
       "radio",
-      0.6174
+      0.607
     ],
     "radio": [
       "altavoz",
-      0.6174
+      0.607
     ],
     "television": [
       "microondas",
-      0.6336
+      0.645
     ],
     "reloj_pared": [
       "despertador",
-      0.7674
+      0.6384
     ],
     "despertador": [
       "reloj_pared",
-      0.7674
+      0.6384
     ],
     "calculadora": [
-      "telefono",
-      0.5788
+      "teclado",
+      0.5742
     ],
     "lampara": [
       "bombilla",
-      0.7321
+      0.7746
     ],
     "bombilla": [
       "lampara",
-      0.7321
+      0.7746
     ],
     "secador": [
       "cepillo_pelo",
@@ -357,11 +357,11 @@
     ],
     "enchufe": [
       "cargador",
-      0.6746
+      0.5923
     ],
     "zapato": [
       "zapatillas_casa",
-      0.7112
+      0.7173
     ],
     "botas": [
       "calcetines",
@@ -385,11 +385,11 @@
     ],
     "sombrero": [
       "gorro",
-      0.8156
+      0.8023
     ],
     "gorro": [
       "sombrero",
-      0.8156
+      0.8023
     ],
     "bufanda": [
       "panuelo",
@@ -417,7 +417,7 @@
     ],
     "pantalon": [
       "botas",
-      0.6127
+      0.5764
     ],
     "cinturon": [
       "collar_perro",
@@ -449,11 +449,11 @@
     ],
     "botella": [
       "tarro",
-      0.7279
+      0.7639
     ],
     "termo": [
-      "botella",
-      0.7029
+      "hervidor",
+      0.5776
     ],
     "plato": [
       "bandeja",
@@ -501,15 +501,15 @@
     ],
     "jarra": [
       "tetera",
-      0.7316
+      0.705
     ],
     "tarro": [
-      "jarron",
-      0.7318
+      "botella",
+      0.7639
     ],
     "lata": [
       "papelera",
-      0.6723
+      0.6679
     ],
     "salero": [
       "pimentero",
@@ -540,8 +540,8 @@
       0.6357
     ],
     "cafetera": [
-      "batidora",
-      0.691
+      "hervidor",
+      0.7035
     ],
     "tostadora": [
       "hervidor",
@@ -549,11 +549,11 @@
     ],
     "microondas": [
       "television",
-      0.6336
+      0.645
     ],
     "batidora": [
       "cafetera",
-      0.691
+      0.6961
     ],
     "manzana": [
       "naranja",
@@ -572,8 +572,8 @@
       0.5603
     ],
     "leche": [
-      "caja",
-      0.5892
+      "medicamentos",
+      0.5592
     ],
     "huevos": [
       "monedas",
@@ -641,7 +641,7 @@
     ],
     "sobre": [
       "cuaderno",
-      0.5641
+      0.5334
     ],
     "grapadora": [
       "maquinilla",
@@ -649,15 +649,15 @@
     ],
     "celo": [
       "papel_higienico",
-      0.6419
+      0.595
     ],
     "caja": [
-      "leche",
-      0.5892
+      "maleta",
+      0.5339
     ],
     "bolsa": [
       "bolso",
-      0.6674
+      0.5648
     ],
     "cesta": [
       "cubo",
@@ -669,7 +669,7 @@
     ],
     "papelera": [
       "lata",
-      0.6723
+      0.6679
     ],
     "escoba": [
       "fregona",
@@ -724,8 +724,8 @@
       0.6654
     ],
     "tabaco": [
-      "cenicero",
-      0.6398
+      "medicamentos",
+      0.6125
     ],
     "mechero": [
       "perfume",
@@ -733,11 +733,11 @@
     ],
     "cenicero": [
       "tabaco",
-      0.6398
+      0.5883
     ],
     "candado": [
       "llaves",
-      0.5545
+      0.56
     ]
   }
 }
