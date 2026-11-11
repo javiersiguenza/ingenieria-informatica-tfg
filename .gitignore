@@ -16,3 +16,12 @@ poc/ios/*.xcodeproj/
 # Imágenes de resultados: pueden contener fotos del domicilio o de terceros (no publicar)
 poc/results/*.jpg
 poc/results/*.png
+# Datasets: imágenes, anotaciones y ficheros descargados por datos/*/preparar_*.py (no se versionan)
+datos/orbit/fotogramas/
+datos/orbit/anotaciones/
+datos/orbit/fuentes/
+datos/**/*.log
+# Salvaguarda: ninguna imagen ni ZIP de datasets, esté donde esté dentro de datos/
+datos/**/*.jpg
+datos/**/*.png
+datos/**/*.zip

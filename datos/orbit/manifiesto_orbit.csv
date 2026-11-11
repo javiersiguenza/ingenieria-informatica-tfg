@@ -1,0 +1,366 @@
+particion,usuario,objeto_orbit,grupo_orbit,entrada_diccionario,video,fotogramas,fotogramas_con_objeto,fotogramas_sin_objeto
+validation,P189,keys,0,llaves,P189--keys--clutter--kTWsTv8oIXam4Ge8SKPu6KzCPJ5y6eN1tzZ4eCvzXpU,599,599,0
+validation,P189,keys,0,llaves,P189--keys--clutter--o-OQ3tAnGPM2My61RC_t2lIonk_VEdZwACaboV7XxZ4,600,600,0
+validation,P194,apple-mobile-phone,18,móvil,P194--apple-mobile-phone--clutter--Z2pI2_pHKl-mpKBS-e66K9ZJ5ewZxcq5PStFyE0tB14,379,379,0
+validation,P194,door-keys,0,llaves,P194--door-keys--clutter--HJ3GPpDmNNO1GQwnQvNrcfxM60WRzNsEgwMxoF_gvrY,382,382,0
+validation,P194,ladies-purse,2,cartera,P194--ladies-purse--clutter--Cl5PsStzfwIvppb2LqRrCrZ_FxMaC3Spioew7haSBEk,426,426,0
+validation,P194,sunglasses,39,gafas de sol,P194--sunglasses--clutter--BC2bQM3ICRvtMJSCMb_UIEUOUQZVL0NJxOfip4DX8ZQ,409,392,17
+validation,P235,apple-tv-remote,10,mando a distancia,P235--apple-tv-remote--clutter--BzM2Dg1AJw6yDD84-afa7aHLZI9Sp9XdmTvszaXpHGA,401,401,0
+validation,P235,bose-wireless-headphones,6,auriculares,P235--bose-wireless-headphones--clutter--Et6XZwHtoRYhZ2lgdAbFywXmuW2vPW1NMf0sQpcKB9A,315,315,0
+validation,P235,bottle-of-alcoholic-drink,105,botella,P235--bottle-of-alcoholic-drink--clutter--pZzfugUJcOD8Klk7kKVp5-C1p1ns0r2Dd-xTmUOqyGM,256,256,0
+validation,P235,shoulder-bag,60,mochila,P235--shoulder-bag--clutter--BU_OC-x-dqWgHPDhm0VdPOeuKAkz82sM6Ply70ThzlI,320,320,0
+validation,P235,wallet,2,cartera,P235--wallet--clutter--kUYDl12bz8l9ka45higW9jmbptm_MeEaniCGnY5Jofg,326,326,0
+validation,P778,iphone-6,18,móvil,P778--iphone-6--clutter--iHSAorEaALMWnfdC1IP20ViQ6WGqpPlab3oR_x1T-Mg,321,321,0
+validation,P778,keys,0,llaves,P778--keys--clutter--1WPMC5u6e__DvZXUSjdP6MR1Rr_swGgV_phz1RJICSQ,306,306,0
+validation,P778,sunglasses,39,gafas de sol,P778--sunglasses--clutter--PdG1BsXZQMyiudg1iduswMlrDv3MrRCloDenb_Z44Rg,324,324,0
+validation,P778,wallet,2,cartera,P778--wallet--clutter--VleScxgwWIBi9le88PgUFeucHls5l4FwEUcnA_tbQoY,322,322,0
+validation,P867,boot,31,zapato,P867--boot--clutter--l5JkB6rLufQbLrMbxagnfbVQJBDX7ZPiXRaJbCqD_Vk,208,208,0
+validation,P867,front-door-keys,0,llaves,P867--front-door-keys--clutter--cUerWFylPAE1xfN2cvz1z_141sFPrniUhsbq6RTx398,251,251,0
+validation,P867,headphones,6,auriculares,P867--headphones--clutter--9IaxmkFDBoLwJAb14hkXLgrQKfIzonM8stbEEzIoMWU,246,211,35
+validation,P867,remote-control,10,mando a distancia,P867--remote-control--clutter--sTOrXEGzZgbCXb70RPvjedmekY7saj5bXdR2yCDr3-8,207,207,0
+validation,P867,toddler-cup,94,taza,P867--toddler-cup--clutter--3Hvu4sQ7viWy1OnGkduN-njRRRn9RW8_FBU0dtzkhow,257,257,0
+test,P177,bag,60,mochila,P177--bag--clutter--Zj_1HvmNWejSbmYf_m4YzxHhSUUl-ckBtQ-GSThX_4E,332,332,0
+test,P177,keys,0,llaves,P177--keys--clutter--to2MvSwWdLsBDuLJpT4tXCq9x5NoBYISIcRC1-C9aFg,299,299,0
+test,P177,phone,18,móvil,P177--phone--clutter--XmKq3mrIdnyrknepNgeGGbRUNTbrgVbjnyb-RrkWWw4,248,248,0
+test,P177,tv-remote,10,mando a distancia,P177--tv-remote--clutter--HGriRkJF9UFVmsbANZmFYgA19S-EnqCIo8MJ5EjD4Vo,275,275,0
+test,P198,house-keys,0,llaves,P198--house-keys--clutter--prVxUVuLI8MIyr7MA6dHC2u8tRCyxKskkqbfBfM6iZY,188,93,95
+test,P198,iphone-in-case,18,móvil,P198--iphone-in-case--clutter--JHIJJN4_hCUANczkd24KMpHlmPtc1oFUodTWM-oWo9g,178,124,54
+test,P198,ipod-in-wallet,2,cartera,P198--ipod-in-wallet--clutter--VRTN1_q1fWqMFd44Ugtn4DI16AEKv6KvLdxGgtopj0E,175,76,99
+test,P198,wallet-for-bus-pass-cards-and-money,2,cartera,P198--wallet-for-bus-pass-cards-and-money--clutter--zOMmETWTo859fvDy1uvndkMlJIdv5RQT_2DBGDDHc3Q,186,103,83
+test,P204,airpods,5,auriculares,P204--airpods--clutter--0g4Fx992xv6OZ3s8lkch8_eSE6ec0KIDLMEnvo_V8Y8,169,169,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--2qCvtBqKYZA9wmi357l3fXo4Lf8onbCBx4sTk3H7ED4,170,112,58
+test,P204,airpods,5,auriculares,P204--airpods--clutter--7o3FFqs0cWHiMjaz9tGtpr6f91OIlF6kLnj3h5L0MFQ,171,171,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--8xtbt38Q53Ug5GhxqdlXPJA9nMVqGKw9jc2FG_-Opwg,385,360,25
+test,P204,airpods,5,auriculares,P204--airpods--clutter--BguY7huFcphHfIf6fAavU6RvvQmDV09YKejBQQQGkiU,176,176,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--M3H_Sf8VWYLXPWzZUzlyf9PX1a0U12vCR-GSGT8w1GM,172,172,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--TrrhFBZ1LTbplTTtfKTFnydeS5jqCs0rV-j8y3sbHYs,197,197,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--ZvpbtVVNCQKfmlx61Zdt_YPO1ehilS0NqKWLLOJn0ks,174,174,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--_4SazfzIHjLqRWfvGQnmil3grElBtYu0hUTfP3FDxTI,170,170,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--af7oPLBnlVqFyuct8A9bjlYJfkObnDcaDxM7mQWT_Gk,170,170,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--fk8euu345Z_s8qacjMdt5XK7iP3XYaPjSZchQEPeVmc,169,169,0
+test,P204,airpods,5,auriculares,P204--airpods--clutter--wGBD2RsD7fJkuumvlLzsNgY1Su2M7NKSJO02-M4T59k,65,65,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--5qvDMRwLbIgYBNX7JbGVaWty2WkdnvsC_ui8UBDz23M,165,165,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--9lains2gMbzI_rBO1cdXpZMujcaubOaLoazNGwFqXdg,168,168,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--AZ2xfchObg2hAru8o-oL2s3dAzaEkpL387CMdIVE0f8,171,171,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--DnuhHsQgq_C2vTDZAzwxckmLA50tsz0UodeFQn1ExmA,40,40,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--E2_ybDUinu7zVuzisWT4yPGmvMIzxJ_ukKxFb5odzgI,171,171,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--IQPzcV2gmWxxd0bAxGx17CU73yzyw7TJ5MO9JaMKczU,381,381,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--LrWy_TOl1mdDffax3k5VZ_rDGX35by2WlPDTtSCPYUU,170,170,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--ZBPad5vU8ofLBTtp22w08KXzad3tTnvtb7BigQLIpug,168,115,53
+test,P204,backpack,60,mochila,P204--backpack--clutter--_HE65YxPHI2uMfd6esB5rY0aHf1VXk4Hej1zHGnvOTA,171,171,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--awyE-0p6Mbud_ah0yxrZ1DTbVG2X3sBxmzOqg5Zkm-g,844,844,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--exCyhDQnP5ZeiKm98saVbCn5WwMsux19UonDu4f4NPM,167,167,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--gcep9-nYVmc1fInQFqzQa-M-YU49-wBmgHHV3_y7J4Y,168,168,0
+test,P204,backpack,60,mochila,P204--backpack--clutter--k_X0FDGYR3xczQGGABq7HzoE37i9EZdKJyCPjjLBr18,172,172,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--Gf2jhmWNgFlfuj0ggJBLwlnlv6k1cXwMxKgRoGigPc8,176,176,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--GnakafjSieH20xlobNWkT7wFVL8mgi2qHB-1LG9Myq0,220,220,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--Gpk97AwbMLo8FFI4iYVeTAJYvrGYDksyv5SCKCegbaw,289,289,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--ZKsX0sD1Csyki10WmhDAikeZE1xzVnXFjYBdv_1Oc-4,284,284,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--ZbSIwjTg3m3H4TGxL8bqTh5nz0B4TfAiExJM79FMYNI,173,173,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--hDOGGQtu8fkS3s3MNO0SqzMGtXgf9H8qvem5jwtuO5g,171,171,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--kEzaiJgHEMXipJD74KdI2EOGFd4hf_oI8kiLOj5SMzM,173,173,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--qX26CTQQS834HauRa9AU_4CUxqrF9ZKzvG37sioxwss,172,172,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--wtC_MCXzbfuv9tAUSaD-E2RPjZfFuWGHulS0PQC3A5U,173,173,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--wz4REgJ2ulE291VrG3MHaYWxGwFmumIqSdUOjPhWnd4,173,173,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--yca0U-3Rw1SivqYnRJJpigBddsuKKoJaDRLYwx_MCas,172,172,0
+test,P204,i-phone-11-pro,18,móvil,P204--i-phone-11-pro--clutter--yrqQEZxYWPPKRrEttUC9In0kC_wVL-EjCOJDmxQZ7Uo,172,172,0
+test,P204,keys,0,llaves,P204--keys--clutter--3uM6ZMDvGevaf7kzj-N8-e0Q26DGqAHm4t24m_CXE6o,171,171,0
+test,P204,keys,0,llaves,P204--keys--clutter--5cT4NQB9Hn2E7hmFMIfu7UymPCf8ZkeaBHSHdz_ZAI4,178,178,0
+test,P204,keys,0,llaves,P204--keys--clutter--A-HMIPEGQb4selVMteOcx7YSOlZvwvzFMsmtxwiXVJk,172,172,0
+test,P204,keys,0,llaves,P204--keys--clutter--KobnftaA28-kIApNzTwgkPWYuDJ3w8vJqmUHQBI7yRY,214,214,0
+test,P204,keys,0,llaves,P204--keys--clutter--RNW6FfEwtDK2vr7bgHNYBe1nW75OUjJduN_29HfaK0A,178,178,0
+test,P204,keys,0,llaves,P204--keys--clutter--SGufcKR8dUNaTLq7hvmKFyo-3hQ4ugFhVBG43mRIFJ4,173,173,0
+test,P204,keys,0,llaves,P204--keys--clutter--U6sqGD5-WWcm4UWEDCenfcp0JD7McKrvsmxYlfC7N-8,270,270,0
+test,P204,keys,0,llaves,P204--keys--clutter--ntW7IzHEWd6JMlF8u6dZ-kqg5Dhj5s5n1hKQVIowM0g,171,171,0
+test,P204,keys,0,llaves,P204--keys--clutter--q8LL0Sjnvxcoem0ogVO5emdVcbT00nnuHEDhRkJxKCo,171,171,0
+test,P204,keys,0,llaves,P204--keys--clutter--r-GvEZHaW_HB1WAgOmwaW0t0CMgTB4aL6eJeOg2X2qE,173,173,0
+test,P204,keys,0,llaves,P204--keys--clutter--sErftuXRiMKmmut8JlpaqTN2BCn0ar9ccMz6l9VwWZ0,180,180,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--39XMvnk9M_n0bgNnlp3ouaOg9cTDHgwiobWjXGe_I9E,168,168,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--5b7MfJ9q-4bABbjllfmA_modQZhpopT66JBNOtDkPeg,169,169,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--BE73Gf-5hPr_vz7eOUA8DDUYx0glkfrWGG2y76HXTA8,171,171,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--C-ofe_yTHVSM3NrJ3MgJpRK7AAdIrX4rxGb94HioxyQ,170,170,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--J4rFqg0hYkaSyJaPv8DQbk7w4qQEaqBOyneTipttXsw,172,172,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--RSu_ILUcBXgoJkSKN6WquQ_StnMGCFxiihtLbaRgjCc,170,170,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--VHwnqN_kE_6nW1wur6OxIHt1OfDVAR0S-G6XXW32uQ8,170,170,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--e0ZdgoPT24Hxicvns1kL9XNmnIrXuubDYR9iLPpkG5Q,172,172,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--k7Lvk_1MdRPg7U0w_9il4TmqkCZatC3w6i4-EJ3Ylqk,284,265,19
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--liuJLi6j30k6r5lVagz98nUXGrwv8VAaKodbF4tX4mw,169,169,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--sCeBC64bJ9kO7wGNg1xTG2H5j5CezORTbNxY2v6VB5w,521,521,0
+test,P204,money-pouch,2,cartera,P204--money-pouch--clutter--sy61XeebIdpBcdpXzxQ8dKf3ATrc0uzD3Zd9YA-SozQ,296,296,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--5yEfRU44JB-ZBcvMSdVM-cesksacmNCHhw1mi--nXo0,173,173,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--Ent2sbo8mr_lpsIVEyjbkTLljziyrD4cakpZbAsEz7w,170,170,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--HSUSjp_IZGmiAoz9lUs_kr6zeNQ8CaeiEUNgoBnIo2w,174,174,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--IFvbsYs54vFWD5btWzOiG31i8YKkBekbIjqCKyFckLk,173,173,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--O7Bsq965QwvAiGxgMKL3ghjTSPy7i8UFHxG1vHfPYNQ,173,173,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--RuLVhR_cWqm6gNFo0Lob4aLj3NuKv2FoSNF6aw24fNE,654,593,61
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--S74x4K5hnSxXLvn_11NsBfea5aEElmW425uFOnDt49Q,182,182,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--_fZS0VqsbNA3hr4dZoBoOJM7zqJgijA3VaQPk4QFJFI,49,49,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--_xpGSefuhrRfoXEmTzGTdww3lpvEvjNTKGzexEtKKxU,171,171,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--jMYScYFRz4iQsh-0Ezm2sn6J_pRvKFPiG4bFQMh_isQ,171,171,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--n1BrDwvn8NEQjLJRE_v2MNB8MJyu6wJ1kQ4qZNYa2Zo,172,172,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--pxjb56diWIECXHu_Xz652RGWnKdHImSPlCIgcCkUpD0,172,172,0
+test,P204,virgin-remote-control,10,mando a distancia,P204--virgin-remote-control--clutter--xY0SQIl-ejwFcN8lLhyVwhhIrkTSSUc8d8BiTk_INbw,171,171,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--3PvT2YT_tuuHLcUfdcw2pDa9Qe0FaH2uETtBgq2KQIU,167,167,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--3aqhfBnM0gnamCpXbHCyq9TrrxJbqUZiZyI7K-CNK0k,170,170,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--4NiiANnUNecuYm-kEO8IIW9Zf0HJKpt9-7ClkqlgTmg,352,352,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--5m_Poixo_L2R0pdrEbKBi6FR1_4c8UXiZC0YFP7VCWg,172,172,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--KzpGcR8FWURrcGfYRBHzCYrdzUH2Q6V9jrKcJEyRsWA,174,174,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--Uj-KIdnEdoQ-qLKB6cFqv3AQgkWcwekxyjFxvTseAqY,175,175,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--j0WwUqQnBQQCV23IBSwd2EuYQI3NJb9GPQMwsNZKfB0,294,294,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--mZb8sUFa_64cp0O0q1FiMQJF8B8AumjqMhE1mrVn1no,170,170,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--rtkmgVdZHixYZWbQYAgWPNpGL9lJAUMRtVox6oNdhSM,170,170,0
+test,P204,wallet,2,cartera,P204--wallet--clutter--x5uj26sOtvrr5kaF1HEo_3E_9MTvkrnu9aE7aJFJopM,171,171,0
+test,P233,blue-headphones,6,auriculares,P233--blue-headphones--clutter--W1dnU6D-ADHjZeFcNzpqKhhmSeD4CrB3qayvUXj35C8,599,474,125
+test,P233,blue-headphones,6,auriculares,P233--blue-headphones--clutter--pkW96KLaP9PbMbJxQQQSLg7nUrm7oxABV_357RDHd4s,582,552,30
+test,P271,bose-earpods,7,auriculares,P271--bose-earpods--clutter--60eRa0wBnlYwaHmVwee4QauAgbUrLKEKT4hRNius5uY,509,509,0
+test,P271,keys,0,llaves,P271--keys--clutter--6-nqhmJ0iJYlnBQ4Z7oJ2BCYuxTcvQuxhI0dRCz2IKs,419,419,0
+test,P271,keys,0,llaves,P271--keys--clutter--YWKBnFUnMHUx60TnHK48ZN62_Um5ebfDkp36XzY-ucM,557,557,0
+test,P271,styrofoam-cup,94,taza,P271--styrofoam-cup--clutter--NMz8a4xySsolQqlwHYZeXaIVOdpknhhjU0f1OP_JWMs,564,517,47
+test,P271,styrofoam-cup,94,taza,P271--styrofoam-cup--clutter--i3sS-Kyf92FNRtXetAAiv4iovO3CqSFnqgQ28U0w4Sc,508,508,0
+test,P271,sunglasses,39,gafas de sol,P271--sunglasses--clutter--WXOccR2CXPjs92l4YuY189yM8JkOTmxaX-ah05dSXRM,350,350,0
+test,P271,sunglasses,39,gafas de sol,P271--sunglasses--clutter--nGLa90gqlwnPUP5B94mVnNiRNamlBSytwNMKa2vK1Es,350,350,0
+test,P271,tv-remote-control,10,mando a distancia,P271--tv-remote-control--clutter--TGViiq4wG2swyAyu9AdbvLg7YLr_3FWCW2xUUb87HCk,485,485,0
+test,P271,tv-remote-control,10,mando a distancia,P271--tv-remote-control--clutter--u7INrQTNyDjy_b853AbCgqntR6aQzasILq-f--3H_-0,598,570,28
+test,P271,wallet,2,cartera,P271--wallet--clutter--X4eqanpUCY5AIWxJCoiRL2LdQJHiKqojPlcJR_bLBa4,503,503,0
+test,P271,wallet,2,cartera,P271--wallet--clutter--jl4hNUBhN1o8yF1K2uUNHP8pTtnrb7Cp3eI4zWbEYU4,508,508,0
+test,P421,backpack,60,mochila,P421--backpack--clutter--i4DduCVFQU_7H7NGQC7WyL665S0zanOpa--bObA_fl4,371,371,0
+test,P421,cushion,78,cojín,P421--cushion--clutter--BSfd7a6VnvGHq_J--nR1dZf0EtvsindPcQiUX4229D8,569,569,0
+test,P452,apple-earpods,5,auriculares,P452--apple-earpods--clutter--TR72d3u8fwNNMK4komrtfxdS-AS1kXuq29hkadamf7w,317,317,0
+test,P452,personal-mug,94,taza,P452--personal-mug--clutter--9KFXGdHJrp-g8JkYP5yVC-YTXHI0OhpdDOQYAC9tVVA,363,363,0
+test,P452,personal-mug,94,taza,P452--personal-mug--clutter--UUA7TCKvADTgdyrkZLYuO_wGl1T_IwMpCTWoJJBQccg,278,278,0
+test,P452,personal-mug,94,taza,P452--personal-mug--clutter--c1-IswFPIvzxGUPhEP5wX77jRUUmx5idRqcStXRxIMk,246,246,0
+test,P452,samsung-tv-remote-control,10,mando a distancia,P452--samsung-tv-remote-control--clutter--YHyF-8HpZnqzNIL55h1HsrodWYK0kw1QUptyIkP2G_k,318,318,0
+test,P455,coin-purse,2,cartera,P455--coin-purse--clutter--TyRDt9yg6NUtQxzJeNvtkVDLRjlM1nact71Dsa9MxHM,834,680,154
+test,P455,i-d-wallet,2,cartera,P455--i-d-wallet--clutter--mom3acn5v1pRorjZzIJGBBtGXVchsbFu33DXpUNUmTk,1222,1222,0
+test,P485,iphone-air-pods,5,auriculares,P485--iphone-air-pods--clutter--XxE59-Lv2cQVB3lelSwdRQKcYsdHugCeTYsV5XrnUqk,599,599,0
+test,P485,iphone-air-pods,5,auriculares,P485--iphone-air-pods--clutter--mnhwNnDpCmi1SNjeVBdO0NKxAdqqx8OSTPMMwk_iub0,599,599,0
+test,P485,keys,0,llaves,P485--keys--clutter--33QCZ2HvkA_eTphGgn2O9tbe4DjoVDWDE-XcmAYDnMA,598,598,0
+test,P485,tv-remote-control,10,mando a distancia,P485--tv-remote-control--clutter--SZl1pdAsJ3ESU_qIRKZ4J5vGRL815iZhxVCkZVgBEUA,600,600,0
+test,P485,tv-remote-control,10,mando a distancia,P485--tv-remote-control--clutter--V7bEpFwBinN13oSgbVkoQnJrQEmIg8UMk7NUxgSlSL4,599,599,0
+test,P485,wallet,2,cartera,P485--wallet--clutter--0CYwj9FXkOs5GF9kgicgvCjr4zmSSYXrwM9s7OwHFos,600,600,0
+test,P485,wallet,2,cartera,P485--wallet--clutter--fYN2NhzC9KqWMGDVkmer6QgGkVsd-XW-a071lujReHQ,599,599,0
+test,P554,fire-stick-remote,10,mando a distancia,P554--fire-stick-remote--clutter--VBzc7eyUd8s52K0INlSkRtMa0xXNcJznkDsLvLj_CM8,596,565,31
+test,P554,fire-stick-remote,10,mando a distancia,P554--fire-stick-remote--clutter--_UfKrK_Bj20CCEg1YbCAjALGCudUhxDnB6Q3Kovw4sA,593,478,115
+test,P609,headphones,6,auriculares,P609--headphones--clutter--0h21_jJPFtNa2q2lsDiK6O_2PbUFRWui6UFx-q9AEQE,204,204,0
+test,P609,mug,94,taza,P609--mug--clutter--WBgGqu0m-BI80PlTuIv8-Da_TPqgb5vpyk2UD5-C9MI,136,107,29
+test,P609,my-shoes,31,zapato,P609--my-shoes--clutter--m6reYfrZdKL4uqzyZ5eARJt5jBiBVhYtwt3HEg5KT1U,161,161,0
+test,P609,slippers,31,zapato,P609--slippers--clutter--K-8X8qGn1ocQ4nmwFuzXuZUHA22yLwyF1GFPVewZ7OI,160,160,0
+test,P609,tv-remote,10,mando a distancia,P609--tv-remote--clutter--cYlV9K8KHDJvyjd_I9jrCqWtTocWXlAytsrBwUI-I2I,156,156,0
+test,P609,wallet,2,cartera,P609--wallet--clutter--OHppW3j_2t0Cn_zC2LxsRnXqQdr5mgOR_MZqh_eLTHI,135,135,0
+test,P642,keys,0,llaves,P642--keys--clutter--mPVx_rtcgMl2rBw2aICYlxz-ng6uDndUe0YNo9D-NdM,196,143,53
+test,P642,sunglasses,39,gafas de sol,P642--sunglasses--clutter--2XqlN-IMbVhMdf0wsCY-jP7LX73HybCDZPaiXxr6plI,206,206,0
+test,P642,television-remote-control,10,mando a distancia,P642--television-remote-control--clutter--Ug3ScxMfaxoYZDAraJnS3VohZWSVAGhguDMh5tEJQcY,184,184,0
+test,P900,keychain,0,llaves,P900--keychain--clutter--XKWYqPGNHdqp9nKBRTWy2uE7I1f8dn-Pzsu7tG58NDA,638,282,356
+test,P900,mug,94,taza,P900--mug--clutter--e1z7JgfgNZqP1zBrX2ru6HgUW__j6fwBU05P_tl5MB8,977,877,100
+test,P901,amazon-remote-control,10,mando a distancia,P901--amazon-remote-control--clutter--3fVs-eelYjkyUiu8fYhQ3_8GhnCU7-H-HIlTWHmyUk8,392,392,0
+test,P901,amazon-remote-control,10,mando a distancia,P901--amazon-remote-control--clutter--5iXRZFd-tlspvfNgdWRfBkHde5jZ8ls9rZKZoUM1lEI,400,169,231
+test,P901,amazon-remote-control,10,mando a distancia,P901--amazon-remote-control--clutter--oEAvAMRsrJog1kM4Mz2aj1It3uT6x18TtRd-uAN15AM,215,215,0
+test,P901,bone-conducting-headset,7,auriculares,P901--bone-conducting-headset--clutter--QQgoBmMSxSF0gLdg80KXgAz5AHPtYVDTNFEDJP4RFeo,488,486,2
+test,P901,bone-conducting-headset,7,auriculares,P901--bone-conducting-headset--clutter--w7FsEd1R5IMHbRxFzr4Eq5dkwJS_9z675MnpSjdTMZU,314,314,0
+test,P901,keys,0,llaves,P901--keys--clutter--UXLntdNX-RPDDatAjOwRyMBx_oUNQngLBiOsIY5lcdk,359,279,80
+test,P901,keys,0,llaves,P901--keys--clutter--UYOLP3c5XAx8ALUB9FguBt9nKduO1r0LUxBaz2HHV-0,396,320,76
+test,P901,keys,0,llaves,P901--keys--clutter--VCLESYbjOtKFySXgtEWPPda-0mTugyJeutxY0aAY5co,371,371,0
+test,P901,keys,0,llaves,P901--keys--clutter--YBd7Vuk7MYMSt_cgbuwbuH3QL2bO98cgNaOO5_zSRtM,371,371,0
+test,P901,keys,0,llaves,P901--keys--clutter--_SC0Xxzc4KRGuxrYvnLJR3wdjX-0BFtZgubiy9-PJvo,457,357,100
+test,P901,keys,0,llaves,P901--keys--clutter--sim9M7Geg2JMFkdQaR7VWd34MPA9EAZO3pO3SAjKCEs,513,310,203
+test,P901,keys,0,llaves,P901--keys--clutter--xOXiX5Z-LWVvKhdSTvbyxm_AkVBG-RaD2Tq5Dk_ZKk0,226,226,0
+test,P953,airpods,5,auriculares,P953--airpods--clutter--Q0ljAbt2lqiA70KH86aJ8DZ2tJ3I2OzGn3QiK86IhEA,469,469,0
+test,P953,airpods,5,auriculares,P953--airpods--clutter--X_rJLm3ApnrxWCI9iZwLFzgbRCRfMpmCOc8hxWWnZVo,327,327,0
+test,P953,glasses,40,gafas,P953--glasses--clutter--OAxwfrCfmCDGHYawNSuxyJTVHm--prC-8wbnr34X8zw,376,376,0
+test,P953,keys,0,llaves,P953--keys--clutter--C_ZrtOl-CNF7ayZvInYcymK3bOeBAXcDUh-Psif3xck,339,338,1
+test,P953,keys,0,llaves,P953--keys--clutter--n_9vCvoCoQ7w_1h59UL2mjahl-39K6dYX2cG5krGqLU,347,347,0
+test,P953,wallet,2,cartera,P953--wallet--clutter--sx73q4QiH1fThCMBUD57kEYrQAneUPAwtrNBAKrycqo,337,337,0
+test,P999,airpods,5,auriculares,P999--airpods--clutter--LrjIwDyAl7qG0-NdEN6GGqb7CoV0SYR2mvQ3ut8dKhQ,359,359,0
+test,P999,headphones,6,auriculares,P999--headphones--clutter--lo39NsraXnhHFb9wcKj81NR3ytuvHyN-9LIYHwYyt2c,231,231,0
+test,P999,jd-whisky-bottle,105,botella,P999--jd-whisky-bottle--clutter--fela6AMzdfGVAA8Udn6JfobeQleVhTVVEQ2C0ptwmas,427,427,0
+test,P999,keys,0,llaves,P999--keys--clutter--QzzQICHpoNiemSxzElA6SaiaRfVGlRv1eopxHbwryBA,318,318,0
+test,P999,remote,10,mando a distancia,P999--remote--clutter--Wjmex8jPxY5yYMxdCC2X4ugJLrSG_DIno18W4cbw_Bc,422,422,0
+test,P999,wallet,2,cartera,P999--wallet--clutter--Jut__y8atrzHEiu_SzNAxFjz6fxyid6ogZaWvxtIqkg,215,215,0
+train,P118,keys,0,llaves,P118--keys--clutter--ifLtEFDzVWfZxQKR3vvXNebH_7a1JuRGD-YQHiwpNS8,161,161,0
+train,P118,keys,0,llaves,P118--keys--clutter--rI9TZ76kz4lXdM5udiVoOkR0ALZUZvFfcAANHUSJkTg,159,159,0
+train,P118,mouse,19,ratón,P118--mouse--clutter--aDf8qTPPPf_KNLuBQu5dMhoFE4X8eDG7XFDA0E_nu5Y,589,589,0
+train,P118,mouse,19,ratón,P118--mouse--clutter--qeF3-e0HNIhFSnWcy-flJHh6OnyXfUG8pYKLgGiCBWE,192,181,11
+train,P141,glasses,40,gafas,P141--glasses--clutter--WhByvqCgHHF78BzaloPjyj9Mh8PbKmU9Z1gk2qrtdYo,510,510,0
+train,P141,glasses,40,gafas,P141--glasses--clutter--jQ7ePgVagS2glMorCpzdCAMzuvWN-7_VcPB-7QWV1tE,491,491,0
+train,P159,my-mug,94,taza,P159--my-mug--clutter--ZKX-L55jOu075sxr7ebo6glbPKOxirHlT5aRM8clDi8,597,597,0
+train,P159,my-mug,94,taza,P159--my-mug--clutter--u90mKB3VYDQCGWUNUttgdkEnBrSRrbQS2-YPBXbuKzw,594,594,0
+train,P174,mug,94,taza,P174--mug--clutter--EIoybk_TN_TwJvHgBW1dJdYoyyGH1lf3GuSbRU0PxF0,598,542,56
+train,P174,mug,94,taza,P174--mug--clutter--Fdu2j-Jak9lergaRk7bRB8FyMUNSSBK0z8BpYFPP3us,591,532,59
+train,P193,airpods,5,auriculares,P193--airpods--clutter--yF0NFv-KoEHMud0LfMOYbj51bAVfP8LSKSE9Y73BUVk,350,350,0
+train,P193,keys,0,llaves,P193--keys--clutter--bHBoCoXZVUdu2S4OQZb5ydkeuLXvGsfASEtH5alsgrg,215,215,0
+train,P193,mug,94,taza,P193--mug--clutter--JmaSbLey2ky8tjL1blqM24RTwy5-8RoOUbinzTCCMdo,270,270,0
+train,P193,prosecco,105,botella,P193--prosecco--clutter--pqFPMhpMnfpwRxd4K6A1cympSIepSb7gJGKtUXy90hU,204,204,0
+train,P241,black-small-wallet,2,cartera,P241--black-small-wallet--clutter--OM-J-XAFPTs8xeWs2cJV5y6JphwXClkn5sNyIDcvbWU,598,598,0
+train,P241,black-small-wallet,2,cartera,P241--black-small-wallet--clutter--mVehcT_u2aAdELTVvXI1ALZfX7V1H3yoViuW1SHtfiI,598,598,0
+train,P241,house-keys,0,llaves,P241--house-keys--clutter--RxL5zgWCO0dXqwItIReB8VnotbJGEQ9A8W0kSu489Rg,598,598,0
+train,P241,house-keys,0,llaves,P241--house-keys--clutter--XLLm0GeqZrghgUDtAUxJ2FG-nEG8pHCa4XNxFZnq-Y4,599,599,0
+train,P241,reading-glasses,40,gafas,P241--reading-glasses--clutter--N2QVJ0Pmssn-AJ0ulXkO_i5sKitMIiCzePzX7z7WRHg,599,599,0
+train,P241,reading-glasses,40,gafas,P241--reading-glasses--clutter--bqvhpyxYO0fDLeymTe-36fbQtQ4NJq2VV0BDM-f_URs,599,599,0
+train,P277,coffee-mug,94,taza,P277--coffee-mug--clutter--yQQ58YiAYKVUK8apvuMExdV77HqitQcLtNzOTabrUw0,596,596,0
+train,P277,coffee-mug,94,taza,P277--coffee-mug--clutter--ysLwcvQV2oFy-UJLOcw6QKRWEVsMzqFBjZRL_M2a7xc,599,599,0
+train,P277,glasses,40,gafas,P277--glasses--clutter--fQcFAVGOgbxaj75lhsjrXteAiCFwZJ85hYHg26N8cWs,598,598,0
+train,P277,glasses,40,gafas,P277--glasses--clutter--xIzF2MNdXED1EOah2xDeRa2-ir6393xT28Mn9f4IFS0,599,599,0
+train,P277,headphones,6,auriculares,P277--headphones--clutter--NCGsGPFZDLhW7M4DyRjB52R0clQ_pF2RPQzeZ-qVgwI,599,599,0
+train,P277,headphones,6,auriculares,P277--headphones--clutter--wIQpQ35HDGC-PKi6rsunCSplnBYXqE8qO9TC1Tk9QXw,597,597,0
+train,P277,phone,18,móvil,P277--phone--clutter--9_FrnoLLgcCtx0o6rgwJPdrmOS4Wn5eFSdowutirNt4,598,598,0
+train,P277,phone,18,móvil,P277--phone--clutter--gbV-M5v2Fnys7M3Pop2CtLZe5WlfVYcKDGUJEbQams8,598,598,0
+train,P277,slippers,31,zapato,P277--slippers--clutter--ax2CH7SVmVfebfqUEBnI2kvhhNH_3-aEcWhTVI_DfQU,598,598,0
+train,P277,slippers,31,zapato,P277--slippers--clutter--dmOli71z2Kvmw1sjQPn5KVOm5OtUFVCYW5qRIGKB3vY,599,599,0
+train,P282,cell-phone,18,móvil,P282--cell-phone--clutter--9Y6Avyza8hNwkvpQdmILWSzLwLlfNKeDTIanR47iSXo,597,255,342
+train,P282,cell-phone,18,móvil,P282--cell-phone--clutter--PF0VGLCHTPGQDIWWqyCRZWUMdfR4BahDO1rf95lpywc,597,558,39
+train,P282,glasses,40,gafas,P282--glasses--clutter--Gdj_gRdmWkYAs7WElUaGugU9__7uww5k_mR61q6QUvY,597,266,331
+train,P282,glasses,40,gafas,P282--glasses--clutter--m8A1xY8UT0SQ3p74FyYQDoQYoNzDA3aYxwJurwlnqnE,598,548,50
+train,P282,sunglasses,39,gafas de sol,P282--sunglasses--clutter--ILz0cNSVtBSyrwBOI5Kek6ZDtPVIUwEiYroq4ia0pYI,598,598,0
+train,P282,sunglasses,39,gafas de sol,P282--sunglasses--clutter--rKYZo8zEIyHNkvP85xSqgIQF5xscD1-xb0SzQuihHZo,597,516,81
+train,P284,apple-tv-remote,10,mando a distancia,P284--apple-tv-remote--clutter--0jeWFSfVIYFWnW0IXMraiwlChwAXY4LbUZbjowE9AsA,237,237,0
+train,P284,apple-tv-remote,10,mando a distancia,P284--apple-tv-remote--clutter--32lWWiOmZM3iHLfkHq7MnthCy7EEupTDn-ouZp2k-yQ,599,599,0
+train,P284,apple-tv-remote,10,mando a distancia,P284--apple-tv-remote--clutter--JqJxujZ3pGupQzQLqOoqaX_4cEbbW5DxQBF1F62uhGU,550,550,0
+train,P284,apple-tv-remote,10,mando a distancia,P284--apple-tv-remote--clutter--gJE902iRVcDY1Ll4J2bOv3IdE16WdhGYilIpRVZHZmo,565,565,0
+train,P284,headset,6,auriculares,P284--headset--clutter--RqjUzIZU6aMJ32qchGP81n3hAFbcEETsexqDjWnsDpg,600,600,0
+train,P284,headset,6,auriculares,P284--headset--clutter--rFNTTgq8tS5aKXlDYfe6OIT_Z3qsrvhLHNUEaERyjqA,600,600,0
+train,P284,iphone,18,móvil,P284--iphone--clutter--7htp8gXZLy41_Sl7tJcJDf3F-yXBqxbIY_9ZTdg9S3E,523,523,0
+train,P284,sunglasses,39,gafas de sol,P284--sunglasses--clutter--EsaOyLOJYJviD9_0V3nivxx5Z-S4I67x7hRLDPHzGj8,525,525,0
+train,P284,sunglasses,39,gafas de sol,P284--sunglasses--clutter--IGEXbeTreR8SOtvb-A-lx9Vz8e5FqQZIeUcA_T2OJ5Y,511,511,0
+train,P284,sunglasses,39,gafas de sol,P284--sunglasses--clutter--LFYUdmj38md3QbYqeWu858-RKqQx3G1ZYRlXZJt8K3M,516,516,0
+train,P284,sunglasses,39,gafas de sol,P284--sunglasses--clutter--MTp5lLPLhA5Z3Azv5gPfKGKFbQUl1Cz2kgESN95AI-w,515,497,18
+train,P284,sunglasses,39,gafas de sol,P284--sunglasses--clutter--iAoDDE2gD10TgEwzXD2xTLYt6gvv62-FcEw5uDMhguU,521,521,0
+train,P295,airpods,5,auriculares,P295--airpods--clutter--6K5dWCiJGrQzQ0sRZQwx1N4lpId9h7QXM-Ggjwz9V0A,595,595,0
+train,P295,airpods,5,auriculares,P295--airpods--clutter--CCcBC05U7qYlngNlfIytM-j4yLSl4TVHGI6vJ_6vmvg,598,598,0
+train,P295,headphones,6,auriculares,P295--headphones--clutter--TYhuPOO8WQvW0F8mleqYquItXjLZwc0YOcMd3HWkHPA,490,490,0
+train,P295,headphones,6,auriculares,P295--headphones--clutter--rliU-phUj_1RFCbZecgq_iYloX7FG2ATpYe_1Lm-bO4,483,483,0
+train,P295,wallet,2,cartera,P295--wallet--clutter--Z-Xm5wuuwPBbe29PavYgjF9x0UElRyvxoLa__TRongs,598,598,0
+train,P295,wallet,2,cartera,P295--wallet--clutter--gRtG6gPJ2KNDZqHndHR31mtlhcshvt2PwLnZIRsgkyw,599,599,0
+train,P303,earpods,5,auriculares,P303--earpods--clutter--8_7JoFo-ULR6bLioG4fQovwQKRnuMw_yDeYJxjVPQ3w,595,322,273
+train,P303,earpods,5,auriculares,P303--earpods--clutter--_kv7hudumXEq6gHvQyyntr2Y8ThWlNeE7ZF15ObZgSg,477,475,2
+train,P303,mountain-dew-can,114,botella,P303--mountain-dew-can--clutter--BK5q7LfqZrSZGrMWfkoU8jbVxcFLRpT1vt3C357KiwQ,599,461,138
+train,P303,mountain-dew-can,114,botella,P303--mountain-dew-can--clutter--G__ozMtilP05jU7dva6QXUVH21crYj9qw7V_WmV9jPU,598,380,218
+train,P332,my-airpod-pros-case,5,auriculares,P332--my-airpod-pros-case--clutter--02-2RwyvJx0zA3JdzTdiy6fSnaspnEd4psF6SH5SnNw,600,600,0
+train,P332,my-airpod-pros-case,5,auriculares,P332--my-airpod-pros-case--clutter--2Vd-_BpfiG8mXn0fwk9xDRZ7rLluaZhAFuA6fcOQHMw,599,561,38
+train,P332,my-laptop,15,portátil,P332--my-laptop--clutter--5uW9N7aYWYiiu1atzvdUpvaJ9PAznnUFfruAljsElSo,599,599,0
+train,P332,my-laptop,15,portátil,P332--my-laptop--clutter--IAReP6phI4JUoVScwkC6UAxhtCeOfQXQBI_0Wcxd1oo,600,580,20
+train,P332,my-purse,2,cartera,P332--my-purse--clutter--YxEzipicek2iDMXe9mjFyYDAOKBq3FkX1zoGki9jJq4,600,600,0
+train,P332,my-purse,2,cartera,P332--my-purse--clutter--y29PvhGaco5MNwrr1IngIhu6vIhKUfo6k_kW2CrjrKo,600,600,0
+train,P398,airpods,5,auriculares,P398--airpods--clutter--VcfltznBhPo52GMAg7Qs9TeIv3LjR_YQLrzUcVqI8_U,139,45,94
+train,P398,clickr,10,mando a distancia,P398--clickr--clutter--26ONKJnfji1wTmZ9RIvH8gVO3GIGwW1MxGFwIrfOh74,484,484,0
+train,P398,dark-glasses,39,gafas de sol,P398--dark-glasses--clutter---flVBpKFZr3bp9o2fj-n-nQlci8mjBf2Kq5Esg2ksVI,489,489,0
+train,P400,cup-again,94,taza,P400--cup-again--clutter--FwDwJNpbTNUhrZJTyeyadZVuxFEVsrWtgNpumhQi0q0,404,404,0
+train,P400,keys,0,llaves,P400--keys--clutter--mtM-yh-U8oEfUMm3-grWsZS422fgdmDQAdoTb_-wKSk,178,178,0
+train,P407,mobile-phone,18,móvil,P407--mobile-phone--clutter--R2-8M9C1dcyHj6hr4TJA6GvcKXO74VyjgYbQp7lTtqw,319,319,0
+train,P407,mug,94,taza,P407--mug--clutter--RJzD4OLKGHAWdv2v_Lus_qtIW0dOZobtn8zdfFcFSNY,412,412,0
+train,P407,set-of-keys,0,llaves,P407--set-of-keys--clutter--zUDJQ9qKLGSqyRGiy4HOSG4HRp6Ea1ZAlf48Rc4LJvo,333,333,0
+train,P407,tv-remote-control,10,mando a distancia,P407--tv-remote-control--clutter--fe_jYFzuKGiXhCK6UYfaWRlttcMDrdG8Ud-Qse4iu74,388,388,0
+train,P407,wireless-earphones,7,auriculares,P407--wireless-earphones--clutter--kRuOg7bYkWFlQEg_XVaz1hbMNnd7gedtPRIv2gEfSC4,314,314,0
+train,P447,keys,0,llaves,P447--keys--clutter--VzNv1RWQ4opwK-nxCTfxFiUSV_irquWOonKmqBmXnPw,250,250,0
+train,P447,keys,0,llaves,P447--keys--clutter--oAv2X9KW54NPlS8hrdEBKZ42lGJhqMGBWe2wIRQUqQU,314,314,0
+train,P447,remote-tv,10,mando a distancia,P447--remote-tv--clutter--YVA84MuEIGBF3i2IP0xR90yjMQVJmwjVGW5knvr9Ym0,473,473,0
+train,P447,remote-tv,10,mando a distancia,P447--remote-tv--clutter--uHuWd-N7k4TZ-xJ22ZYKxA2-Qa8XpiH0NzVcjkDYwto,451,451,0
+train,P463,airpods,5,auriculares,P463--airpods--clutter--DKfZoT8wI7G3chCKn3i6-mePsoc7sWy3r4xhrKI6eFk,179,179,0
+train,P463,apple-tv-remote,10,mando a distancia,P463--apple-tv-remote--clutter--TLoaElcxx3_T2X52b1Mq6ybjSPw6oHQy6RuGia4NOAk,293,293,0
+train,P463,house-keys,0,llaves,P463--house-keys--clutter--czGHQY1QFtEl3b5M5NsGEKM35sAW1LXAfGXXDRPUGBY,198,198,0
+train,P463,presentation-remote,10,mando a distancia,P463--presentation-remote--clutter--DPU2W06nHFZ5kuIZxqcB97uCB9zkrhX7fVMpdv0wndo,188,188,0
+train,P463,radar-key,0,llaves,P463--radar-key--clutter--gEN3EIyh2_PohM9U7K0A8uN5gaFgoMYg_E3IMZ5cG9s,175,175,0
+train,P463,tv-remote,10,mando a distancia,P463--tv-remote--clutter--jJZpCzgOpiSkvs5jx48wzXKsdRsKFaXG7Sx7eOnbXDg,183,183,0
+train,P470,my-wallet,2,cartera,P470--my-wallet--clutter--R2z8_6ktIgzFZDkyLClMdX2_rIg_4T9FYh6YYHNQazU,599,599,0
+train,P470,my-wallet,2,cartera,P470--my-wallet--clutter--Tp-WSvv8O49eDpc4GshJCjaj3VJgpKGrOm9at96yzzo,599,507,92
+train,P470,my-wallet,2,cartera,P470--my-wallet--clutter--Zc03ZsIUn0Ve9Y_e2-pfd0YA76uc0MMJ0FVmnTHCj_o,416,416,0
+train,P478,my-keys,0,llaves,P478--my-keys--clutter--IJaSUP1IyiTe7Vp-5kxZOzpMIFLUw3Y_TlzMlzMqD60,555,126,429
+train,P478,walletv,2,cartera,P478--walletv--clutter--_6C4lTqfN-ZhgokigFdFZn34GiTv3PIlEoElNmIeH_8,599,101,498
+train,P499,keys,0,llaves,P499--keys--clutter--Yd9cx8iJu0wqNm3q0HM6JPDLU4G5NfbhP1Zg9dBKy70,267,267,0
+train,P499,keys,0,llaves,P499--keys--clutter--glCjp6mxHdMH9OEdDUpV1pkwQyuDabZNQU-_GQTEfKI,330,260,70
+train,P538,slipper,31,zapato,P538--slipper--clutter--Lh13mAI7csKxZFwDFk1j-GKTeTYV1F_DOdaAVxv_Ius,598,506,92
+train,P538,slipper,31,zapato,P538--slipper--clutter--Yg9w65fUOZNb09chZ9osbongqjuyzY8s1GtoIJqgSAE,600,536,64
+train,P538,tv-remote,10,mando a distancia,P538--tv-remote--clutter--G1AAGC5Hfn3rno0HF2mh08kPtEfgQZsBHvkz7wgrIZM,599,599,0
+train,P538,tv-remote,10,mando a distancia,P538--tv-remote--clutter--Gsaf5MP9kAswAXbsMnOTMdGeqRD4vGxvHnWWN0ekH1M,601,601,0
+train,P544,headphone,6,auriculares,P544--headphone--clutter--vUxieS9pTGj5OZEA-KQs3JfZsQbk5xJ_7Y-EaeO66qY,812,728,84
+train,P544,purse,2,cartera,P544--purse--clutter--esOLUmAUwMpSg0CpVZV0WwcfKXq_i65yB80D9b7ybUw,769,769,0
+train,P544,remote,10,mando a distancia,P544--remote--clutter--BLVlXiYKhVZqYfVlztcDG_pN0aBQ9ut5L3O9zZAID-c,894,894,0
+train,P573,airpods-pro-charging-case,5,auriculares,P573--airpods-pro-charging-case--clutter--EiQ5-IpU3yn9ofxOnjJjygE5ygMIZP8rizTmeA9BfyM,430,430,0
+train,P573,airpods-pro-charging-case,5,auriculares,P573--airpods-pro-charging-case--clutter--JFopSCj-6q4K801qp5j0h9joPX3YT_WhAiC34fkpyTI,492,492,0
+train,P573,airpods-pro-charging-case,5,auriculares,P573--airpods-pro-charging-case--clutter--myFu230nTRmd_ANsJqXjxTdu2q73Xzz5ifTBxPneqLE,611,611,0
+train,P573,airpods-pro-charging-case,5,auriculares,P573--airpods-pro-charging-case--clutter--rNv4o8bgt7ZqSpu4RV-d9xWbaoOCxnT5zPKQN3djdAU,423,423,0
+train,P573,my-wraparound-sunglasses,39,gafas de sol,P573--my-wraparound-sunglasses--clutter--EfOuJExOUllRyTu5qKtIV-ZqeeFoNtT0lw-28QL0-VU,634,634,0
+train,P573,my-wraparound-sunglasses,39,gafas de sol,P573--my-wraparound-sunglasses--clutter--i2C5ANOBqMibVcsZQk5mPwROvORLGTey0o-APrtk3jQ,629,629,0
+train,P587,airpod-case,5,auriculares,P587--airpod-case--clutter--NA7C0LZkN7N1FkpqFh6cuIcKYairJXYakpyy9Pu6IM8,455,455,0
+train,P587,airpod-case,5,auriculares,P587--airpod-case--clutter--a89hyknFlRpxMlZdWy-Bggi5h7J3yYFu27gpJ4JfyvE,333,333,0
+train,P587,apple-tv-remote,10,mando a distancia,P587--apple-tv-remote--clutter--E_DjuCTNfpJcfNqgZTqOb2sQlLGvB_kLs6Azf2BYrvY,338,338,0
+train,P587,apple-tv-remote,10,mando a distancia,P587--apple-tv-remote--clutter--IZkzQbBLlrcQn1i9cmQXdvqHwz7S7rt0VnmmqpFykWw,373,373,0
+train,P587,headphones,6,auriculares,P587--headphones--clutter--dc-AJoWafLXEIc6GK2_Z4LxhxxdiL7B3elcMpWUt18g,477,477,0
+train,P587,headphones,6,auriculares,P587--headphones--clutter--jvQy1ctoySwNx4KNIiB_aWhGIyIN85w0vZlGA3-okRM,326,326,0
+train,P587,headphones,6,auriculares,P587--headphones--clutter--z9Ew_W6p2h44-y84P6RlRbXV2VhULjKyhIV3-ThOCDY,410,410,0
+train,P587,keys,0,llaves,P587--keys--clutter--HtU35mnOPw8SXM1Ccg9whyotoJuYvoim1s-vsM_2qSQ,398,398,0
+train,P587,keys,0,llaves,P587--keys--clutter--dOzmByell8nemH0VQ2TU6bcdwdrBbkAksbL_yllhlLY,337,337,0
+train,P587,purse,2,cartera,P587--purse--clutter--I1ophxUpb9Ux8bOOzOVkwFiEZTRVXPV8ShgBhLkeizY,475,475,0
+train,P587,work-bag,60,mochila,P587--work-bag--clutter--muHLGpRA8M6FYAxftzMI1iEcEkE8fe8N8D3n-9PdcI0,438,438,0
+train,P613,keys,0,llaves,P613--keys--clutter--xnj8_o-obPXx0O9IPN0cbY5UFY0Cr5qQAysAQNhqr8s,168,168,0
+train,P613,remote,10,mando a distancia,P613--remote--clutter--dQGuokjTRzI2PzX47MinwOpJZfPCZR8xS3xYPEdYssE,164,164,0
+train,P613,sunglasses,39,gafas de sol,P613--sunglasses--clutter--YsBOhs4sAXAFmiSMWpSPa1ZdNdCOd_qfgS5geEx0_vc,184,184,0
+train,P638,apple-tv-remote,10,mando a distancia,P638--apple-tv-remote--clutter--6yJWiXcMM4WRuYlkeSY74oLopIZ5GQmV-M8YPpDHEkA,334,334,0
+train,P638,apple-tv-remote,10,mando a distancia,P638--apple-tv-remote--clutter--EWosmDC_DKbIyjyZBVeVumYfjk5Zu0viNv12a5RWArk,448,448,0
+train,P638,mouse,19,ratón,P638--mouse--clutter--EJSQ5vRs8vSvkB4DPqUDvi5F4tkqv7oCz_PE18zyYJg,428,428,0
+train,P638,my-airpods,5,auriculares,P638--my-airpods--clutter--6nJaIhLfgXIOEhig-juxU63XVqXYvk1KgFQT0Wnb7-A,446,446,0
+train,P638,my-airpods,5,auriculares,P638--my-airpods--clutter--wjstS8E99GHcVPQc3xsTgfJuPBE_2_BxBbYSEwqK-BI,385,385,0
+train,P638,my-headphones,6,auriculares,P638--my-headphones--clutter--FC9jcjEybDlwCk_AfCYwW3YqCfklwwuFeJbUOU29YBY,548,548,0
+train,P638,my-keys,0,llaves,P638--my-keys--clutter--2E_lfvXtbeDQzB63GQVwAEpDVYXpID0EnIXGPsN_hVg,440,440,0
+train,P638,my-keys,0,llaves,P638--my-keys--clutter--TQYHpb74ibJebj3ceLmgCL8gi83EyeHlYnGtpIsGmeE,350,350,0
+train,P638,my-wallet,2,cartera,P638--my-wallet--clutter--6Y4GVf2R9-RHuxm3nMVtax35VZXG_UfFQ9g4t6Y4lOo,398,398,0
+train,P638,my-wallet,2,cartera,P638--my-wallet--clutter--7gjbSBXkjf3-KJ_yd_nJbc6LtExGp6Vb5vYyzozFxpg,470,470,0
+train,P638,my-work-backpack,60,mochila,P638--my-work-backpack--clutter--6Wp1gKfEgdknsftbgOTn3Dpei1L8DNvucrzaVLlrvQk,472,472,0
+train,P653,back-pack,60,mochila,P653--back-pack--clutter--Nb7_nlvfvNNiHsUF6RjAN2bxbqq9BuhWQg1V3evp-d8,157,157,0
+train,P653,back-pack,60,mochila,P653--back-pack--clutter--YudzlGGYVZ1M_VH57lp8EPQ_bcSBUwkiZZ7QubqDzKs,608,608,0
+train,P653,headphones,6,auriculares,P653--headphones--clutter--yvZIRxSZKJqnbMFN6w78Xe2vV2FnYT119f-3Gub5kWg,532,532,0
+train,P653,sunglasses,39,gafas de sol,P653--sunglasses--clutter--EhPytlJuTb7AFOG57zmpWIfL-czufyyiC-Lcjpno0R0,375,375,0
+train,P665,wallet,2,cartera,P665--wallet--clutter--6sN1XsQ76GOCaJOabx-5M3zl4qtDQCp3nryHcTW821Q,598,594,4
+train,P665,wallet,2,cartera,P665--wallet--clutter--UgogWQGCnjclam23pqhDX7lSeDz6gdcGZwpAK8f2HT0,594,594,0
+train,P681,my-mug,94,taza,P681--my-mug--clutter--yv11GweNa3jqjSCb489NdBnoWVHzFRv5ug5N96xP89w,492,492,0
+train,P681,my-mug,94,taza,P681--my-mug--clutter--zpkpJzsb0lNOdWng-PZQxr6npMzADDqZxdyC-b4NybA,115,113,2
+train,P681,work-phone,18,móvil,P681--work-phone--clutter--JmJIIsC0zKUJmixfy4IRWU2fcLT1nt0JvEobIwr8jgs,596,596,0
+train,P697,keys,0,llaves,P697--keys--clutter--D2W977Qeit-_6XcaVs3XtHWeMoD8WqBqjvtgWrsDEKw,191,191,0
+train,P697,phone,18,móvil,P697--phone--clutter--VXDRjcpHFM9GdKDD6CAagvjkCQfYmOkBCQweQj0agGw,215,215,0
+train,P697,remote,10,mando a distancia,P697--remote--clutter--AaAtW10S9qw1LOmNq86mw3QP8fyHExX8siWt0HcQVJY,180,180,0
+train,P697,wallet,2,cartera,P697--wallet--clutter--r4SZC4bkVUyE_vmgYMF4DEaC51msuoRgtEkfZNeBgxA,197,197,0
+train,P744,apple-headphones,5,auriculares,P744--apple-headphones--clutter--0Muh-xdtB2raRQBJyVvZAv6izCtFFxkyURHb8mu4pJc,332,197,135
+train,P744,nike-trainers,31,zapato,P744--nike-trainers--clutter--IdJhMiKh3E08MsNlqaqAZGGG6N0ATCq1rohcDiEfVDs,315,271,44
+train,P744,tv-remote,10,mando a distancia,P744--tv-remote--clutter--TnnbT740ZM4h3sy8QOJceeS9rQHNelJZGWjWSO-aEV4,314,264,50
+train,P767,mug,94,taza,P767--mug--clutter--EzXQ8ODRScUB-LtwqUoOTMBTLgyvtaKIr-37Z0ulxgA,187,113,74
+train,P767,shoulder-bag,60,mochila,P767--shoulder-bag--clutter--3-Z0dfrBh1_4WoaPZNO9XJjZMSUsWxkZqCEtRaCQPLQ,287,206,81
+train,P767,shoulder-bag,60,mochila,P767--shoulder-bag--clutter--VCP7xNeRubG981KbiL_S8b9UQnau-sNfeGnos5NS480,223,177,46
+train,P767,trainer-shoe,31,zapato,P767--trainer-shoe--clutter--GEE2BbIkhDUov6wYy1ApL0c0iDk15SmsF6mlUdztVoU,221,169,52
+train,P767,trainer-shoe,31,zapato,P767--trainer-shoe--clutter--smQpC5hdYFBlsi2A-xmV636EUGjoTcqw-_aWZxk9StA,181,87,94
+train,P767,vagabond-ale-bottle,105,botella,P767--vagabond-ale-bottle--clutter--6a_0sM0MdPHl_5pLHePNq1qx-aZz90FpVAXPofNn1i4,236,220,16
+train,P767,vagabond-ale-bottle,105,botella,P767--vagabond-ale-bottle--clutter--QfZ9c6w9EXSslLYQvC_beOywndTA0gIDNrpN1Nvl_g8,212,105,107
+train,P806,sky-q-remote,10,mando a distancia,P806--sky-q-remote--clutter--5TI7TBFpsRfLxpBcGc4KbDaqGL1flR9rfjWQtR5xqvU,542,542,0
+train,P806,sky-q-remote,10,mando a distancia,P806--sky-q-remote--clutter--Ko3UBHJ586IqEXKkJJOWZWX6FhEsVrMQstDZposrUI8,1140,1140,0
+train,P806,sky-q-remote,10,mando a distancia,P806--sky-q-remote--clutter--ZFZaGnfwK7bkIMBEcpLxcf_1O-K8PDjsRDR1LRQrcJc,94,94,0
+train,P806,slippers,31,zapato,P806--slippers--clutter--pDLEVxYcx8SzZbPaIMSl0YsyVxrlPoRYuW1a9JEowBE,717,717,0
+train,P806,slippers,31,zapato,P806--slippers--clutter--qV-iJq1ctgxzL3lKPhsbq4eEBpKF_fAvBJgPhs-pXlQ,660,660,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--5G8cm40hgLVx4m0tmDdWyKoy8u4gQo_8PdjjxNWJFqM,640,640,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--CFdHaN-p0OjnqDCFEknDA07Hg86V-LaXsgenve3N-oc,527,527,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--Ys82qUuI38y7PGr3fJ9GbqpazeINbntLqiakCOSFHSQ,1172,1172,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--ZX1gd0GIBuIwDdtlmwH-5oGaupvn-sYlQXG2OYXmQUQ,1150,1150,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--aoOBmX9oyrF2aqF-O8y5wdqlUQihfsNcWHa9V_LTeTk,1028,1028,0
+train,P806,sunglasses,39,gafas de sol,P806--sunglasses--clutter--w0oVlW34E3Jm2E7p7RLBfZlhqmoFMtXNX9WPparcjTE,2100,2100,0
+train,P833,my-keys,0,llaves,P833--my-keys--clutter--TvWTXA6tfCEuHIX_dsKsal0_JYjixm24aNlXXdUQaTg,598,433,165
+train,P833,my-keys,0,llaves,P833--my-keys--clutter--nCcn_YuCL5Jyt-DGPPl5dTTvpn0jzHWHkedP5ICJxhM,596,296,300
+train,P833,my-muse-s-headband,7,auriculares,P833--my-muse-s-headband--clutter--3rqcLC2y-u0eAm3jnm5qEytR9bG7S02yF7AILFjC2J8,598,598,0
+train,P833,my-muse-s-headband,7,auriculares,P833--my-muse-s-headband--clutter--ZyEb641xZXcDtTRiH1OvV5mNFrFn19Yy6plbHwCCTgE,597,597,0
+train,P833,my-sennheiser-pxc-350-2,6,auriculares,P833--my-sennheiser-pxc-350-2--clutter--Bj8_MtfTHN69DNSLZdZmyuMlMTvR7QCnLaMIvOBYMkg,599,599,0
+train,P833,my-sennheiser-pxc-350-2,6,auriculares,P833--my-sennheiser-pxc-350-2--clutter--cU3cLIb4kyuRE6d0sjxep9k0eICwWTffUt8NJaeeE-0,599,599,0
+train,P865,eye-glasses,40,gafas,P865--eye-glasses--clutter--EX2Sdsqho6iW7_Mbtk9ZMS8Z4zVb5-_2p5GrzkWpxMs,256,256,0
+train,P865,eye-glasses,40,gafas,P865--eye-glasses--clutter--doDgOnR8qHOunrh5efXQKvjv2MHmwFZH_2IaBdhHYoQ,270,270,0
+train,P865,keys,0,llaves,P865--keys--clutter--nEArszF-w4sDirO7k5d_NNy42q2qHJ08-cDIZdodfko,509,509,0
+train,P865,phone-case,18,móvil,P865--phone-case--clutter--F3PWnDX8X_xZxZE8ARZCuF0mdmH6h2la21dQtMsGXos,325,325,0
+train,P865,phone-case,18,móvil,P865--phone-case--clutter--olsvZOJ_MsaI6KJq9Ta5uZzo6kAp-YLffi7BZJoTu6Q,287,287,0
+train,P865,remote,10,mando a distancia,P865--remote--clutter--yUE7qNCtKlFMva5K6_hMvh17jZM5s0EthD9OyGwBCVA,397,397,0
+train,P940,back-pack,60,mochila,P940--back-pack--clutter--c-7kDfGyuG2-fL5FV0isTqMMlofXzGC7CvXKu4lg7ug,438,438,0
+train,P940,sunglasses,39,gafas de sol,P940--sunglasses--clutter--5MgUA7etpmIblA9rdBfGV7u_cfKWiSPrtWTZYSfJ4Tk,303,303,0
+train,P940,sunglasses,39,gafas de sol,P940--sunglasses--clutter--GzNJxgeQBmzQw9ZIoFQ9qzo_3MP7dcQUGi5zKbS3Jmk,239,239,0
+train,P980,keys,0,llaves,P980--keys--clutter--bWLked3GQsJ5iCokNBoc5K3J4gEX-GkHknTfcs4h2R8,768,768,0
+train,P980,keys,0,llaves,P980--keys--clutter--mHKv9qJ8U6EVInAj7pl63dWlSi0s_A6QnRfhhlzRPxc,855,855,0
+train,P980,mobile-phone,18,móvil,P980--mobile-phone--clutter--FN7SmpK8lboEX-Mc0xrLAz9v-WAfLw9fl8-_JooE-vU,884,884,0
+train,P980,reading-glasses,40,gafas,P980--reading-glasses--clutter--YUisoAKBbFFUkj_Ow9aX7FiSaNWWy_FnJeP7U3fWEqc,749,749,0
+train,P980,remote-control,10,mando a distancia,P980--remote-control--clutter--7-TqWB9TmpOUf9rWkwdkscAS9I9nrhru-YuLmsRRA4I,997,997,0
+train,P996,earphones,5,auriculares,P996--earphones--clutter--OaZ_JBLCNLL0oKoI-2Eu37pDyXEt-_aCbzaKVjBh44Q,598,598,0
+train,P996,earphones,5,auriculares,P996--earphones--clutter--VsgWEr4SQQYBqeb2DDXjGQUVm1rUiRITiQbkm7e-e50,303,303,0
+train,P996,earphones,5,auriculares,P996--earphones--clutter--tHXYUVcg2PTU2z4nQwBcMkFKj-WL7j_VFP-kOkrY_PM,597,597,0
+train,P996,key,0,llaves,P996--key--clutter--goWvpaQ4wKv5WIu-le9m75VzMysONcKQB-I8d6HnbQA,598,598,0
+train,P996,key,0,llaves,P996--key--clutter--hzVDEoOghQjZcggTsRW16_d7KDER0Vn570AgxDpDx6U,598,598,0

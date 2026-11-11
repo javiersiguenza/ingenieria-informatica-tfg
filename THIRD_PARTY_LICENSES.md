@@ -5,7 +5,7 @@ bajo la licencia **GNU AGPL-3.0** (ver [`LICENSE`](LICENSE)). Utiliza los compon
 siguientes, cada uno con su propia licencia. Licencias comprobadas el 2026-11-11.
 
 **Ningún fichero de pesos, modelo convertido ni imagen de dataset se incluye en este repositorio**:
-se descargan o generan con los scripts de `poc/scripts/` y quedan excluidos por `.gitignore`.
+se descargan o generan con los scripts de `poc/scripts/` y `datos/` y quedan excluidos por `.gitignore`.
 
 ## Modelos y librerías de visión
 
@@ -35,6 +35,7 @@ Fuentes: https://github.com/apple/ml-fastvlm · https://github.com/apple/ml-mobi
 | COCO 2017 | CC BY 4.0 (COCO Consortium) | Propiedad de sus autores; uso sujeto a los términos de Flickr | https://cocodataset.org/#termsofuse |
 | LVIS v1.0 | CC BY 4.0 | Las de COCO (mismos términos) | https://www.lvisdataset.org/dataset |
 | ORBIT | CC BY 4.0 | CC BY 4.0 (DOI 10.25383/city.14294597.v3) | https://city.figshare.com/articles/dataset/_/14294597 |
+| ORBIT — anotaciones extra (cajas por fotograma) y grupos de objetos | MIT — Copyright (c) Microsoft Corporation | MIT | https://github.com/microsoft/ORBIT-Dataset (`data/`) |
 
 ## Servidor (plataforma de métricas)
 

@@ -13,6 +13,7 @@ ejecuta en el dispositivo: ninguna imagen sale del teléfono.
 |---|---|
 | `poc/` | Prueba de concepto: conversión del detector de vocabulario abierto (YOLO-World) a Core ML con el texto como entrada |
 | `poc/ios/` | App iOS de la prueba de concepto: aviso de obstáculos con LiDAR, ARKit, Core Haptics y voz |
+| `datos/orbit/` | Conjunto de validación realista a partir de ORBIT (vídeos de personas ciegas): script de descarga selectiva y manifiesto |
 
 ## Licencia
 
@@ -30,6 +31,6 @@ el servidor, que se usa por red.
 ## Modelos y datos de terceros
 
 Los pesos de los modelos, los modelos convertidos a Core ML y las imágenes de los datasets **no se
-incluyen** en el repositorio: se descargan o generan con los scripts de `poc/scripts/`. Sus licencias
+incluyen** en el repositorio: se descargan o generan con los scripts de `poc/scripts/` y `datos/`. Sus licencias
 (Ultralytics AGPL-3.0, YOLO-World GPL-3.0, CLIP MIT, COCO/LVIS/ORBIT CC BY 4.0…) están en
 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
