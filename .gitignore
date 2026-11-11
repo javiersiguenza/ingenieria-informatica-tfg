@@ -25,3 +25,6 @@ datos/**/*.log
 datos/**/*.jpg
 datos/**/*.png
 datos/**/*.zip
+datos/coco_lvis/fuentes/
+datos/coco_lvis/imagenes/
+datos/coco_lvis/anotaciones/
