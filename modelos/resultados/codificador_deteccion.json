@@ -1,0 +1,360 @@
+{
+  "detector": "pal8",
+  "particion": "evaluacion",
+  "configuraciones": {
+    "pytorch": {
+      "mAP50": 0.5452,
+      "mAP50_95": 0.3747,
+      "objetos": {
+        "gafas": {
+          "imagenes": 484,
+          "cajas": 507,
+          "AP50": 0.7481,
+          "AP50_95": 0.4292,
+          "coseno_con_pytorch": 1.0
+        },
+        "gafas de sol": {
+          "imagenes": 509,
+          "cajas": 1014,
+          "AP50": 0.3765,
+          "AP50_95": 0.1843,
+          "coseno_con_pytorch": 1.0
+        },
+        "llaves": {
+          "imagenes": 226,
+          "cajas": 104,
+          "AP50": 0.1044,
+          "AP50_95": 0.0486,
+          "coseno_con_pytorch": 1.0
+        },
+        "mando a distancia": {
+          "imagenes": 1023,
+          "cajas": 817,
+          "AP50": 0.5024,
+          "AP50_95": 0.3378,
+          "coseno_con_pytorch": 1.0
+        },
+        "móvil": {
+          "imagenes": 1154,
+          "cajas": 751,
+          "AP50": 0.6287,
+          "AP50_95": 0.4163,
+          "coseno_con_pytorch": 1.0
+        },
+        "cartera": {
+          "imagenes": 210,
+          "cajas": 29,
+          "AP50": 0.503,
+          "AP50_95": 0.4281,
+          "coseno_con_pytorch": 1.0
+        },
+        "libro": {
+          "imagenes": 1243,
+          "cajas": 3093,
+          "AP50": 0.2265,
+          "AP50_95": 0.1356,
+          "coseno_con_pytorch": 1.0
+        },
+        "taza": {
+          "imagenes": 1479,
+          "cajas": 1964,
+          "AP50": 0.7094,
+          "AP50_95": 0.5138,
+          "coseno_con_pytorch": 1.0
+        },
+        "botella": {
+          "imagenes": 1413,
+          "cajas": 2263,
+          "AP50": 0.638,
+          "AP50_95": 0.4393,
+          "coseno_con_pytorch": 1.0
+        },
+        "mochila": {
+          "imagenes": 1117,
+          "cajas": 835,
+          "AP50": 0.5148,
+          "AP50_95": 0.2878,
+          "coseno_con_pytorch": 1.0
+        },
+        "zapato": {
+          "imagenes": 646,
+          "cajas": 1987,
+          "AP50": 0.55,
+          "AP50_95": 0.3394,
+          "coseno_con_pytorch": 1.0
+        },
+        "auriculares": {
+          "imagenes": 309,
+          "cajas": 147,
+          "AP50": 0.3573,
+          "AP50_95": 0.2492,
+          "coseno_con_pytorch": 1.0
+        },
+        "portátil": {
+          "imagenes": 1142,
+          "cajas": 695,
+          "AP50": 0.9198,
+          "AP50_95": 0.7745,
+          "coseno_con_pytorch": 1.0
+        },
+        "ratón": {
+          "imagenes": 926,
+          "cajas": 385,
+          "AP50": 0.8416,
+          "AP50_95": 0.6327,
+          "coseno_con_pytorch": 1.0
+        },
+        "silla": {
+          "imagenes": 1861,
+          "cajas": 3616,
+          "AP50": 0.6066,
+          "AP50_95": 0.4099,
+          "coseno_con_pytorch": 1.0
+        },
+        "cojín": {
+          "imagenes": 358,
+          "cajas": 1303,
+          "AP50": 0.4968,
+          "AP50_95": 0.3688,
+          "coseno_con_pytorch": 1.0
+        }
+      }
+    },
+    "pal8": {
+      "mAP50": 0.5452,
+      "mAP50_95": 0.3747,
+      "objetos": {
+        "gafas": {
+          "imagenes": 484,
+          "cajas": 507,
+          "AP50": 0.7485,
+          "AP50_95": 0.429,
+          "coseno_con_pytorch": 0.99986
+        },
+        "gafas de sol": {
+          "imagenes": 509,
+          "cajas": 1014,
+          "AP50": 0.3781,
+          "AP50_95": 0.1851,
+          "coseno_con_pytorch": 0.9999
+        },
+        "llaves": {
+          "imagenes": 226,
+          "cajas": 104,
+          "AP50": 0.1042,
+          "AP50_95": 0.0483,
+          "coseno_con_pytorch": 0.99989
+        },
+        "mando a distancia": {
+          "imagenes": 1023,
+          "cajas": 817,
+          "AP50": 0.5022,
+          "AP50_95": 0.3378,
+          "coseno_con_pytorch": 0.99987
+        },
+        "móvil": {
+          "imagenes": 1154,
+          "cajas": 751,
+          "AP50": 0.6283,
+          "AP50_95": 0.4156,
+          "coseno_con_pytorch": 0.99992
+        },
+        "cartera": {
+          "imagenes": 210,
+          "cajas": 29,
+          "AP50": 0.5013,
+          "AP50_95": 0.4268,
+          "coseno_con_pytorch": 0.99986
+        },
+        "libro": {
+          "imagenes": 1243,
+          "cajas": 3093,
+          "AP50": 0.2259,
+          "AP50_95": 0.1353,
+          "coseno_con_pytorch": 0.9996
+        },
+        "taza": {
+          "imagenes": 1479,
+          "cajas": 1964,
+          "AP50": 0.7089,
+          "AP50_95": 0.5133,
+          "coseno_con_pytorch": 0.99986
+        },
+        "botella": {
+          "imagenes": 1413,
+          "cajas": 2263,
+          "AP50": 0.6373,
+          "AP50_95": 0.439,
+          "coseno_con_pytorch": 0.99988
+        },
+        "mochila": {
+          "imagenes": 1117,
+          "cajas": 835,
+          "AP50": 0.5146,
+          "AP50_95": 0.2878,
+          "coseno_con_pytorch": 0.99986
+        },
+        "zapato": {
+          "imagenes": 646,
+          "cajas": 1987,
+          "AP50": 0.5509,
+          "AP50_95": 0.3395,
+          "coseno_con_pytorch": 0.99986
+        },
+        "auriculares": {
+          "imagenes": 309,
+          "cajas": 147,
+          "AP50": 0.3578,
+          "AP50_95": 0.249,
+          "coseno_con_pytorch": 0.99989
+        },
+        "portátil": {
+          "imagenes": 1142,
+          "cajas": 695,
+          "AP50": 0.9196,
+          "AP50_95": 0.7746,
+          "coseno_con_pytorch": 0.99981
+        },
+        "ratón": {
+          "imagenes": 926,
+          "cajas": 385,
+          "AP50": 0.8421,
+          "AP50_95": 0.6332,
+          "coseno_con_pytorch": 0.99993
+        },
+        "silla": {
+          "imagenes": 1861,
+          "cajas": 3616,
+          "AP50": 0.6069,
+          "AP50_95": 0.4105,
+          "coseno_con_pytorch": 0.99988
+        },
+        "cojín": {
+          "imagenes": 358,
+          "cajas": 1303,
+          "AP50": 0.4967,
+          "AP50_95": 0.3704,
+          "coseno_con_pytorch": 0.99989
+        }
+      }
+    },
+    "lin8": {
+      "mAP50": 0.5455,
+      "mAP50_95": 0.375,
+      "objetos": {
+        "gafas": {
+          "imagenes": 484,
+          "cajas": 507,
+          "AP50": 0.747,
+          "AP50_95": 0.4286,
+          "coseno_con_pytorch": 0.99973
+        },
+        "gafas de sol": {
+          "imagenes": 509,
+          "cajas": 1014,
+          "AP50": 0.3801,
+          "AP50_95": 0.1844,
+          "coseno_con_pytorch": 0.99984
+        },
+        "llaves": {
+          "imagenes": 226,
+          "cajas": 104,
+          "AP50": 0.1048,
+          "AP50_95": 0.0485,
+          "coseno_con_pytorch": 0.99978
+        },
+        "mando a distancia": {
+          "imagenes": 1023,
+          "cajas": 817,
+          "AP50": 0.5028,
+          "AP50_95": 0.3378,
+          "coseno_con_pytorch": 0.99975
+        },
+        "móvil": {
+          "imagenes": 1154,
+          "cajas": 751,
+          "AP50": 0.6295,
+          "AP50_95": 0.4181,
+          "coseno_con_pytorch": 0.99978
+        },
+        "cartera": {
+          "imagenes": 210,
+          "cajas": 29,
+          "AP50": 0.5041,
+          "AP50_95": 0.4291,
+          "coseno_con_pytorch": 0.99982
+        },
+        "libro": {
+          "imagenes": 1243,
+          "cajas": 3093,
+          "AP50": 0.2268,
+          "AP50_95": 0.1357,
+          "coseno_con_pytorch": 0.99953
+        },
+        "taza": {
+          "imagenes": 1479,
+          "cajas": 1964,
+          "AP50": 0.7095,
+          "AP50_95": 0.5145,
+          "coseno_con_pytorch": 0.99983
+        },
+        "botella": {
+          "imagenes": 1413,
+          "cajas": 2263,
+          "AP50": 0.6371,
+          "AP50_95": 0.4389,
+          "coseno_con_pytorch": 0.99983
+        },
+        "mochila": {
+          "imagenes": 1117,
+          "cajas": 835,
+          "AP50": 0.5144,
+          "AP50_95": 0.2881,
+          "coseno_con_pytorch": 0.99979
+        },
+        "zapato": {
+          "imagenes": 646,
+          "cajas": 1987,
+          "AP50": 0.5498,
+          "AP50_95": 0.339,
+          "coseno_con_pytorch": 0.99982
+        },
+        "auriculares": {
+          "imagenes": 309,
+          "cajas": 147,
+          "AP50": 0.3571,
+          "AP50_95": 0.249,
+          "coseno_con_pytorch": 0.99982
+        },
+        "portátil": {
+          "imagenes": 1142,
+          "cajas": 695,
+          "AP50": 0.9197,
+          "AP50_95": 0.7746,
+          "coseno_con_pytorch": 0.99977
+        },
+        "ratón": {
+          "imagenes": 926,
+          "cajas": 385,
+          "AP50": 0.8411,
+          "AP50_95": 0.6332,
+          "coseno_con_pytorch": 0.99986
+        },
+        "silla": {
+          "imagenes": 1861,
+          "cajas": 3616,
+          "AP50": 0.607,
+          "AP50_95": 0.4099,
+          "coseno_con_pytorch": 0.99983
+        },
+        "cojín": {
+          "imagenes": 358,
+          "cajas": 1303,
+          "AP50": 0.4965,
+          "AP50_95": 0.3706,
+          "coseno_con_pytorch": 0.99981
+        }
+      }
+    }
+  }
+}

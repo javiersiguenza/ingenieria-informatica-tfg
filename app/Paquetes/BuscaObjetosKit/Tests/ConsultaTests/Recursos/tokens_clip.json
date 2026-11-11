@@ -1,0 +1,2115 @@
+[
+{
+"texto": "adhesive tape",
+"tokens": [
+49406,
+38429,
+5749,
+49407
+]
+},
+{
+"texto": "alarm clock",
+"tokens": [
+49406,
+11321,
+6716,
+49407
+]
+},
+{
+"texto": "apple",
+"tokens": [
+49406,
+3055,
+49407
+]
+},
+{
+"texto": "ashtray",
+"tokens": [
+49406,
+2067,
+14621,
+49407
+]
+},
+{
+"texto": "backpack",
+"tokens": [
+49406,
+14894,
+49407
+]
+},
+{
+"texto": "ball",
+"tokens": [
+49406,
+1069,
+49407
+]
+},
+{
+"texto": "banana",
+"tokens": [
+49406,
+8922,
+49407
+]
+},
+{
+"texto": "banknotes",
+"tokens": [
+49406,
+49201,
+3609,
+49407
+]
+},
+{
+"texto": "baseball cap",
+"tokens": [
+49406,
+3470,
+3938,
+49407
+]
+},
+{
+"texto": "basket",
+"tokens": [
+49406,
+10338,
+49407
+]
+},
+{
+"texto": "bathroom scale",
+"tokens": [
+49406,
+8470,
+5879,
+49407
+]
+},
+{
+"texto": "batteries",
+"tokens": [
+49406,
+16666,
+49407
+]
+},
+{
+"texto": "beanie",
+"tokens": [
+49406,
+21534,
+49407
+]
+},
+{
+"texto": "belt",
+"tokens": [
+49406,
+7373,
+49407
+]
+},
+{
+"texto": "black glasses",
+"tokens": [
+49406,
+1449,
+6116,
+49407
+]
+},
+{
+"texto": "blanket",
+"tokens": [
+49406,
+12878,
+49407
+]
+},
+{
+"texto": "blender",
+"tokens": [
+49406,
+25066,
+49407
+]
+},
+{
+"texto": "book",
+"tokens": [
+49406,
+1116,
+49407
+]
+},
+{
+"texto": "boots",
+"tokens": [
+49406,
+7319,
+49407
+]
+},
+{
+"texto": "bottle",
+"tokens": [
+49406,
+5392,
+49407
+]
+},
+{
+"texto": "bowl",
+"tokens": [
+49406,
+3814,
+49407
+]
+},
+{
+"texto": "box",
+"tokens": [
+49406,
+2063,
+49407
+]
+},
+{
+"texto": "box of pills",
+"tokens": [
+49406,
+2063,
+539,
+23964,
+49407
+]
+},
+{
+"texto": "bracelet",
+"tokens": [
+49406,
+8969,
+49407
+]
+},
+{
+"texto": "bread",
+"tokens": [
+49406,
+5066,
+49407
+]
+},
+{
+"texto": "broom",
+"tokens": [
+49406,
+28008,
+49407
+]
+},
+{
+"texto": "bucket",
+"tokens": [
+49406,
+10498,
+49407
+]
+},
+{
+"texto": "calculator",
+"tokens": [
+49406,
+26093,
+49407
+]
+},
+{
+"texto": "camera",
+"tokens": [
+49406,
+3934,
+49407
+]
+},
+{
+"texto": "can",
+"tokens": [
+49406,
+753,
+49407
+]
+},
+{
+"texto": "candle",
+"tokens": [
+49406,
+12674,
+49407
+]
+},
+{
+"texto": "chair",
+"tokens": [
+49406,
+4269,
+49407
+]
+},
+{
+"texto": "charging cable",
+"tokens": [
+49406,
+12514,
+7925,
+49407
+]
+},
+{
+"texto": "clothes hanger",
+"tokens": [
+49406,
+7080,
+28905,
+49407
+]
+},
+{
+"texto": "coat",
+"tokens": [
+49406,
+7356,
+49407
+]
+},
+{
+"texto": "coffee maker",
+"tokens": [
+49406,
+2453,
+4836,
+49407
+]
+},
+{
+"texto": "coins",
+"tokens": [
+49406,
+10530,
+49407
+]
+},
+{
+"texto": "comb",
+"tokens": [
+49406,
+16380,
+49407
+]
+},
+{
+"texto": "computer keyboard",
+"tokens": [
+49406,
+11639,
+652,
+13017,
+49407
+]
+},
+{
+"texto": "computer mouse",
+"tokens": [
+49406,
+11639,
+652,
+9301,
+49407
+]
+},
+{
+"texto": "cooking pot",
+"tokens": [
+49406,
+6283,
+5168,
+49407
+]
+},
+{
+"texto": "credit card",
+"tokens": [
+49406,
+3900,
+2601,
+49407
+]
+},
+{
+"texto": "cup",
+"tokens": [
+49406,
+1937,
+49407
+]
+},
+{
+"texto": "cushion",
+"tokens": [
+49406,
+20853,
+49407
+]
+},
+{
+"texto": "cutting board",
+"tokens": [
+49406,
+7266,
+1972,
+49407
+]
+},
+{
+"texto": "dish towel",
+"tokens": [
+49406,
+4531,
+15953,
+49407
+]
+},
+{
+"texto": "dog collar",
+"tokens": [
+49406,
+1929,
+13497,
+49407
+]
+},
+{
+"texto": "drinking glass",
+"tokens": [
+49406,
+5778,
+3313,
+49407
+]
+},
+{
+"texto": "earphones",
+"tokens": [
+49406,
+44905,
+49407
+]
+},
+{
+"texto": "earrings",
+"tokens": [
+49406,
+9136,
+49407
+]
+},
+{
+"texto": "eggs",
+"tokens": [
+49406,
+7099,
+49407
+]
+},
+{
+"texto": "electric fan",
+"tokens": [
+49406,
+5031,
+2261,
+49407
+]
+},
+{
+"texto": "electric kettle",
+"tokens": [
+49406,
+5031,
+24303,
+49407
+]
+},
+{
+"texto": "electric shaver",
+"tokens": [
+49406,
+5031,
+1514,
+667,
+49407
+]
+},
+{
+"texto": "envelope",
+"tokens": [
+49406,
+27358,
+49407
+]
+},
+{
+"texto": "flashlight",
+"tokens": [
+49406,
+37256,
+49407
+]
+},
+{
+"texto": "flip-flops",
+"tokens": [
+49406,
+11035,
+268,
+29146,
+49407
+]
+},
+{
+"texto": "fork",
+"tokens": [
+49406,
+13700,
+49407
+]
+},
+{
+"texto": "frying pan",
+"tokens": [
+49406,
+38516,
+7437,
+49407
+]
+},
+{
+"texto": "glasses",
+"tokens": [
+49406,
+6116,
+49407
+]
+},
+{
+"texto": "gloves",
+"tokens": [
+49406,
+12363,
+49407
+]
+},
+{
+"texto": "hair dryer",
+"tokens": [
+49406,
+2225,
+24425,
+49407
+]
+},
+{
+"texto": "hairbrush",
+"tokens": [
+49406,
+4658,
+8594,
+49407
+]
+},
+{
+"texto": "handbag",
+"tokens": [
+49406,
+22654,
+49407
+]
+},
+{
+"texto": "handkerchief",
+"tokens": [
+49406,
+1722,
+2352,
+3455,
+49407
+]
+},
+{
+"texto": "hat",
+"tokens": [
+49406,
+3801,
+49407
+]
+},
+{
+"texto": "headband",
+"tokens": [
+49406,
+28556,
+49407
+]
+},
+{
+"texto": "headphones",
+"tokens": [
+49406,
+14906,
+49407
+]
+},
+{
+"texto": "identity card",
+"tokens": [
+49406,
+8892,
+2601,
+49407
+]
+},
+{
+"texto": "jacket",
+"tokens": [
+49406,
+6164,
+49407
+]
+},
+{
+"texto": "jar",
+"tokens": [
+49406,
+10837,
+49407
+]
+},
+{
+"texto": "keys",
+"tokens": [
+49406,
+6355,
+49407
+]
+},
+{
+"texto": "knife",
+"tokens": [
+49406,
+8960,
+49407
+]
+},
+{
+"texto": "ladle",
+"tokens": [
+49406,
+572,
+3287,
+49407
+]
+},
+{
+"texto": "lamp",
+"tokens": [
+49406,
+10725,
+49407
+]
+},
+{
+"texto": "laptop",
+"tokens": [
+49406,
+10464,
+49407
+]
+},
+{
+"texto": "light bulb",
+"tokens": [
+49406,
+1395,
+22373,
+49407
+]
+},
+{
+"texto": "lighter",
+"tokens": [
+49406,
+14102,
+49407
+]
+},
+{
+"texto": "magnifying glass",
+"tokens": [
+49406,
+24297,
+5294,
+3313,
+49407
+]
+},
+{
+"texto": "marker pen",
+"tokens": [
+49406,
+18170,
+5356,
+49407
+]
+},
+{
+"texto": "medicine",
+"tokens": [
+49406,
+5616,
+49407
+]
+},
+{
+"texto": "microwave oven",
+"tokens": [
+49406,
+24240,
+12579,
+49407
+]
+},
+{
+"texto": "milk carton",
+"tokens": [
+49406,
+5205,
+41812,
+49407
+]
+},
+{
+"texto": "mirror",
+"tokens": [
+49406,
+7220,
+49407
+]
+},
+{
+"texto": "mobile phone",
+"tokens": [
+49406,
+3451,
+1951,
+49407
+]
+},
+{
+"texto": "mop",
+"tokens": [
+49406,
+33900,
+49407
+]
+},
+{
+"texto": "mug",
+"tokens": [
+49406,
+9722,
+49407
+]
+},
+{
+"texto": "necklace",
+"tokens": [
+49406,
+7385,
+49407
+]
+},
+{
+"texto": "necktie",
+"tokens": [
+49406,
+6066,
+3422,
+49407
+]
+},
+{
+"texto": "notebook",
+"tokens": [
+49406,
+16365,
+49407
+]
+},
+{
+"texto": "notepad",
+"tokens": [
+49406,
+10910,
+7601,
+49407
+]
+},
+{
+"texto": "orange",
+"tokens": [
+49406,
+4287,
+49407
+]
+},
+{
+"texto": "pack of cigarettes",
+"tokens": [
+49406,
+3420,
+539,
+22750,
+49407
+]
+},
+{
+"texto": "padlock",
+"tokens": [
+49406,
+3798,
+4381,
+49407
+]
+},
+{
+"texto": "paper towel roll",
+"tokens": [
+49406,
+2802,
+15953,
+3341,
+49407
+]
+},
+{
+"texto": "passport",
+"tokens": [
+49406,
+14739,
+49407
+]
+},
+{
+"texto": "pen",
+"tokens": [
+49406,
+5356,
+49407
+]
+},
+{
+"texto": "pencil",
+"tokens": [
+49406,
+11200,
+49407
+]
+},
+{
+"texto": "pepper mill",
+"tokens": [
+49406,
+8253,
+6637,
+49407
+]
+},
+{
+"texto": "pepper shaker",
+"tokens": [
+49406,
+8253,
+26210,
+49407
+]
+},
+{
+"texto": "perfume bottle",
+"tokens": [
+49406,
+17525,
+5392,
+49407
+]
+},
+{
+"texto": "phone charger",
+"tokens": [
+49406,
+1951,
+13090,
+49407
+]
+},
+{
+"texto": "pill bottle",
+"tokens": [
+49406,
+19226,
+5392,
+49407
+]
+},
+{
+"texto": "pillow",
+"tokens": [
+49406,
+12182,
+49407
+]
+},
+{
+"texto": "pitcher",
+"tokens": [
+49406,
+13445,
+49407
+]
+},
+{
+"texto": "plastic bag",
+"tokens": [
+49406,
+6102,
+3365,
+49407
+]
+},
+{
+"texto": "plate",
+"tokens": [
+49406,
+5135,
+49407
+]
+},
+{
+"texto": "radio",
+"tokens": [
+49406,
+2638,
+49407
+]
+},
+{
+"texto": "razor",
+"tokens": [
+49406,
+21300,
+49407
+]
+},
+{
+"texto": "remote control",
+"tokens": [
+49406,
+9687,
+3366,
+49407
+]
+},
+{
+"texto": "ring",
+"tokens": [
+49406,
+2540,
+49407
+]
+},
+{
+"texto": "salt shaker",
+"tokens": [
+49406,
+6611,
+26210,
+49407
+]
+},
+{
+"texto": "sandals",
+"tokens": [
+49406,
+20731,
+49407
+]
+},
+{
+"texto": "saucepan",
+"tokens": [
+49406,
+2096,
+2632,
+550,
+49407
+]
+},
+{
+"texto": "scarf",
+"tokens": [
+49406,
+13365,
+49407
+]
+},
+{
+"texto": "scissors",
+"tokens": [
+49406,
+30867,
+49407
+]
+},
+{
+"texto": "shampoo bottle",
+"tokens": [
+49406,
+23944,
+5392,
+49407
+]
+},
+{
+"texto": "shirt",
+"tokens": [
+49406,
+2523,
+49407
+]
+},
+{
+"texto": "shoe",
+"tokens": [
+49406,
+7342,
+49407
+]
+},
+{
+"texto": "slippers",
+"tokens": [
+49406,
+26509,
+49407
+]
+},
+{
+"texto": "soap",
+"tokens": [
+49406,
+11088,
+49407
+]
+},
+{
+"texto": "soap bottle",
+"tokens": [
+49406,
+11088,
+5392,
+49407
+]
+},
+{
+"texto": "socks",
+"tokens": [
+49406,
+8774,
+49407
+]
+},
+{
+"texto": "spatula",
+"tokens": [
+49406,
+588,
+1744,
+320,
+49407
+]
+},
+{
+"texto": "speaker",
+"tokens": [
+49406,
+4914,
+49407
+]
+},
+{
+"texto": "sponge",
+"tokens": [
+49406,
+24345,
+49407
+]
+},
+{
+"texto": "spoon",
+"tokens": [
+49406,
+14024,
+49407
+]
+},
+{
+"texto": "stapler",
+"tokens": [
+49406,
+10438,
+1803,
+49407
+]
+},
+{
+"texto": "stool",
+"tokens": [
+49406,
+22314,
+49407
+]
+},
+{
+"texto": "stuffed animal",
+"tokens": [
+49406,
+11781,
+4668,
+49407
+]
+},
+{
+"texto": "suitcase",
+"tokens": [
+49406,
+27792,
+49407
+]
+},
+{
+"texto": "sunglasses",
+"tokens": [
+49406,
+12906,
+49407
+]
+},
+{
+"texto": "sweater",
+"tokens": [
+49406,
+11455,
+49407
+]
+},
+{
+"texto": "tablet computer",
+"tokens": [
+49406,
+12494,
+11639,
+652,
+49407
+]
+},
+{
+"texto": "teapot",
+"tokens": [
+49406,
+40749,
+49407
+]
+},
+{
+"texto": "teddy bear",
+"tokens": [
+49406,
+11798,
+4298,
+49407
+]
+},
+{
+"texto": "telephone",
+"tokens": [
+49406,
+17243,
+49407
+]
+},
+{
+"texto": "television",
+"tokens": [
+49406,
+8608,
+49407
+]
+},
+{
+"texto": "thermometer",
+"tokens": [
+49406,
+38172,
+49407
+]
+},
+{
+"texto": "thermos",
+"tokens": [
+49406,
+1160,
+9593,
+49407
+]
+},
+{
+"texto": "tissues",
+"tokens": [
+49406,
+32172,
+49407
+]
+},
+{
+"texto": "toaster",
+"tokens": [
+49406,
+39061,
+49407
+]
+},
+{
+"texto": "toilet paper",
+"tokens": [
+49406,
+11071,
+2802,
+49407
+]
+},
+{
+"texto": "toothbrush",
+"tokens": [
+49406,
+36841,
+49407
+]
+},
+{
+"texto": "toothpaste",
+"tokens": [
+49406,
+37322,
+49407
+]
+},
+{
+"texto": "towel",
+"tokens": [
+49406,
+15953,
+49407
+]
+},
+{
+"texto": "toy",
+"tokens": [
+49406,
+5988,
+49407
+]
+},
+{
+"texto": "trash can",
+"tokens": [
+49406,
+9798,
+753,
+49407
+]
+},
+{
+"texto": "tray",
+"tokens": [
+49406,
+14621,
+49407
+]
+},
+{
+"texto": "trousers",
+"tokens": [
+49406,
+23172,
+49407
+]
+},
+{
+"texto": "umbrella",
+"tokens": [
+49406,
+17143,
+49407
+]
+},
+{
+"texto": "vase",
+"tokens": [
+49406,
+20431,
+49407
+]
+},
+{
+"texto": "walking cane",
+"tokens": [
+49406,
+3941,
+14716,
+49407
+]
+},
+{
+"texto": "wall clock",
+"tokens": [
+49406,
+2569,
+6716,
+49407
+]
+},
+{
+"texto": "wall socket",
+"tokens": [
+49406,
+2569,
+28657,
+49407
+]
+},
+{
+"texto": "wallet",
+"tokens": [
+49406,
+12154,
+49407
+]
+},
+{
+"texto": "white cane",
+"tokens": [
+49406,
+1579,
+14716,
+49407
+]
+},
+{
+"texto": "wine glass",
+"tokens": [
+49406,
+2604,
+3313,
+49407
+]
+},
+{
+"texto": "wristwatch",
+"tokens": [
+49406,
+19243,
+1239,
+49407
+]
+},
+{
+"texto": "stapler",
+"tokens": [
+49406,
+10438,
+1803,
+49407
+]
+},
+{
+"texto": "harmonica",
+"tokens": [
+49406,
+10828,
+2576,
+49407
+]
+},
+{
+"texto": "rubik's cube",
+"tokens": [
+49406,
+27856,
+330,
+568,
+11353,
+49407
+]
+},
+{
+"texto": "tape measure",
+"tokens": [
+49406,
+5749,
+10579,
+49407
+]
+},
+{
+"texto": "screwdriver",
+"tokens": [
+49406,
+48748,
+49407
+]
+},
+{
+"texto": "hairbrush",
+"tokens": [
+49406,
+4658,
+8594,
+49407
+]
+},
+{
+"texto": "nail clipper",
+"tokens": [
+49406,
+9059,
+42245,
+49407
+]
+},
+{
+"texto": "pill organizer",
+"tokens": [
+49406,
+19226,
+23905,
+49407
+]
+},
+{
+"texto": "hearing aid case",
+"tokens": [
+49406,
+5541,
+5182,
+2068,
+49407
+]
+},
+{
+"texto": "braille display",
+"tokens": [
+49406,
+1195,
+5559,
+4456,
+49407
+]
+},
+{
+"texto": "guitar pick",
+"tokens": [
+49406,
+5084,
+3142,
+49407
+]
+},
+{
+"texto": "dog leash",
+"tokens": [
+49406,
+1929,
+36192,
+49407
+]
+},
+{
+"texto": "baby bottle",
+"tokens": [
+49406,
+1794,
+5392,
+49407
+]
+},
+{
+"texto": "measuring cup",
+"tokens": [
+49406,
+18064,
+1937,
+49407
+]
+},
+{
+"texto": "corkscrew",
+"tokens": [
+49406,
+18148,
+14225,
+49407
+]
+},
+{
+"texto": "flashlight",
+"tokens": [
+49406,
+37256,
+49407
+]
+},
+{
+"texto": "usb stick",
+"tokens": [
+49406,
+10281,
+4987,
+49407
+]
+},
+{
+"texto": "sd card",
+"tokens": [
+49406,
+4159,
+2601,
+49407
+]
+},
+{
+"texto": "board game",
+"tokens": [
+49406,
+1972,
+1063,
+49407
+]
+},
+{
+"texto": "yoga mat",
+"tokens": [
+49406,
+5523,
+9063,
+49407
+]
+},
+{
+"texto": "black glasses",
+"tokens": [
+49406,
+1449,
+6116,
+49407
+]
+},
+{
+"texto": "red mug",
+"tokens": [
+49406,
+736,
+9722,
+49407
+]
+},
+{
+"texto": "blue umbrella",
+"tokens": [
+49406,
+1746,
+17143,
+49407
+]
+},
+{
+"texto": "my brown leather wallet",
+"tokens": [
+49406,
+607,
+2866,
+5862,
+12154,
+49407
+]
+},
+{
+"texto": "white earphones case",
+"tokens": [
+49406,
+1579,
+44905,
+2068,
+49407
+]
+},
+{
+"texto": "small silver key",
+"tokens": [
+49406,
+2442,
+3467,
+1458,
+49407
+]
+},
+{
+"texto": "green water bottle",
+"tokens": [
+49406,
+1901,
+1573,
+5392,
+49407
+]
+},
+{
+"texto": "striped scarf",
+"tokens": [
+49406,
+22192,
+13365,
+49407
+]
+},
+{
+"texto": "pink phone with a cracked screen",
+"tokens": [
+49406,
+3360,
+1951,
+593,
+320,
+19826,
+3750,
+49407
+]
+},
+{
+"texto": "the tv remote",
+"tokens": [
+49406,
+518,
+1583,
+9687,
+49407
+]
+},
+{
+"texto": "an orange pill bottle",
+"tokens": [
+49406,
+550,
+4287,
+19226,
+5392,
+49407
+]
+},
+{
+"texto": "grey hoodie",
+"tokens": [
+49406,
+5046,
+13444,
+49407
+]
+},
+{
+"texto": "yellow rubber duck",
+"tokens": [
+49406,
+4481,
+11331,
+6910,
+49407
+]
+},
+{
+"texto": "wooden spoon",
+"tokens": [
+49406,
+9057,
+14024,
+49407
+]
+},
+{
+"texto": "black-framed reading glasses",
+"tokens": [
+49406,
+1449,
+268,
+13135,
+2337,
+6116,
+49407
+]
+},
+{
+"texto": "car keys with a red keychain",
+"tokens": [
+49406,
+1615,
+6355,
+593,
+320,
+736,
+31050,
+49407
+]
+},
+{
+"texto": "Black Glasses",
+"tokens": [
+49406,
+1449,
+6116,
+49407
+]
+},
+{
+"texto": "  red   mug  ",
+"tokens": [
+49406,
+736,
+9722,
+49407
+]
+},
+{
+"texto": "rubik's cube",
+"tokens": [
+49406,
+27856,
+330,
+568,
+11353,
+49407
+]
+},
+{
+"texto": "rubik’s cube",
+"tokens": [
+49406,
+27856,
+330,
+568,
+11353,
+49407
+]
+},
+{
+"texto": "“quoted” remote",
+"tokens": [
+49406,
+257,
+27706,
+257,
+9687,
+49407
+]
+},
+{
+"texto": "don't",
+"tokens": [
+49406,
+847,
+713,
+49407
+]
+},
+{
+"texto": "3d glasses",
+"tokens": [
+49406,
+274,
+323,
+6116,
+49407
+]
+},
+{
+"texto": "iPhone 14 Pro Max",
+"tokens": [
+49406,
+4314,
+272,
+275,
+2630,
+3902,
+49407
+]
+},
+{
+"texto": "AirPods",
+"tokens": [
+49406,
+1281,
+18776,
+49407
+]
+},
+{
+"texto": "usb-c cable",
+"tokens": [
+49406,
+10281,
+268,
+322,
+7925,
+49407
+]
+},
+{
+"texto": "salt & pepper",
+"tokens": [
+49406,
+6611,
+261,
+8253,
+49407
+]
+},
+{
+"texto": "salt &amp; pepper",
+"tokens": [
+49406,
+6611,
+261,
+8253,
+49407
+]
+},
+{
+"texto": "café mug",
+"tokens": [
+49406,
+15304,
+9722,
+49407
+]
+},
+{
+"texto": "naïve façade",
+"tokens": [
+49406,
+1097,
+35689,
+563,
+778,
+10067,
+1928,
+49407
+]
+},
+{
+"texto": "glasses!!!",
+"tokens": [
+49406,
+6116,
+995,
+49407
+]
+},
+{
+"texto": "a/c remote",
+"tokens": [
+49406,
+320,
+270,
+322,
+9687,
+49407
+]
+},
+{
+"texto": "keys, wallet and phone",
+"tokens": [
+49406,
+6355,
+267,
+12154,
+537,
+1951,
+49407
+]
+},
+{
+"texto": "½ cup",
+"tokens": [
+49406,
+33613,
+1937,
+49407
+]
+},
+{
+"texto": "pill-box",
+"tokens": [
+49406,
+19226,
+268,
+2063,
+49407
+]
+},
+{
+"texto": "tv\tremote\ncontrol",
+"tokens": [
+49406,
+1583,
+9687,
+3366,
+49407
+]
+},
+{
+"texto": "ﬁsh tank",
+"tokens": [
+49406,
+2759,
+6172,
+49407
+]
+},
+{
+"texto": "Ｆｕｌｌｗｉｄｔｈ mug",
+"tokens": [
+49406,
+9407,
+23571,
+9722,
+49407
+]
+},
+{
+"texto": "日本の箸",
+"tokens": [
+49406,
+39121,
+44353,
+21575,
+163,
+106,
+372,
+49407
+]
+},
+{
+"texto": "emoji 🔑 keys",
+"tokens": [
+49406,
+16327,
+35127,
+6355,
+49407
+]
+},
+{
+"texto": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"tokens": [
+49406,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+32035,
+22819,
+49407
+]
+},
+{
+"texto": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+"tokens": [
+49406,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+2653,
+49407
+]
+},
+{
+"texto": "",
+"tokens": [
+49406,
+49407
+]
+}
+]

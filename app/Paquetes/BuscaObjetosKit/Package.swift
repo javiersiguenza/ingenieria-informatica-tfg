@@ -18,7 +18,7 @@ let package = Package(
         // Tipos de dominio y lógica pura (solo Foundation y simd): todo lo que se puede probar sin dispositivo.
         .target(name: "Nucleo"),
         // Una vez por búsqueda: voz → objeto → inglés → vector (D03, D05, D06, D07).
-        .target(name: "Consulta", dependencies: ["Nucleo"]),
+        .target(name: "Consulta", dependencies: ["Nucleo"], resources: [.copy("Recursos/clip_fusiones_bpe.txt")]),
         // Cada fotograma: sesión ARKit, detector, filtros y fusión 3D (D02, D04, D08).
         .target(name: "Percepcion", dependencies: ["Nucleo"]),
         // Cada fotograma: obstáculos con LiDAR y fallo seguro (RF-06).
@@ -32,7 +32,7 @@ let package = Package(
 
         .testTarget(name: "NucleoTests", dependencies: ["Nucleo"]),
         .testTarget(name: "GuiadoTests", dependencies: ["Guiado", "Nucleo"]),
-        .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"]),
+        .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"], resources: [.copy("Recursos/tokens_clip.json")]),
         .testTarget(name: "PercepcionTests", dependencies: ["Percepcion", "Nucleo"]),
     ],
     swiftLanguageModes: [.v5]

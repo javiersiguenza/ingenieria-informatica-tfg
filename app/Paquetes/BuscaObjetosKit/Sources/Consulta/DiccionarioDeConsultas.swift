@@ -91,6 +91,13 @@ public struct DiccionarioDeConsultas: Sendable {
         porNombre[Self.normalizar(nombre)]
     }
 
+    /// Busca por el texto en inglés con el que se calculó el vector ("mug"), sin distinguir mayúsculas.
+    /// La usa el codificador (D05) para no recalcular un vector que ya está en el diccionario.
+    public func entrada(ingles texto: String) -> EntradaDiccionario? {
+        let clave = Self.normalizar(texto)
+        return entradas.first { Self.normalizar($0.en) == clave }
+    }
+
     public func consulta(para nombre: String) -> ConsultaDeObjeto? {
         guard let e = entrada(para: nombre) else { return nil }
         let rango = e.tamano.map { $0[0]...$0[1] }

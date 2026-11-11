@@ -73,6 +73,7 @@ public struct PantallaPrincipal: View {
         let tipo = estado.tipo ?? "sin clasificar"
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
             + String(format: "%.1f ms", coordinador.msAnalisisObstaculos)
+            + "\n" + coordinador.estadoCodificador
     }
 
     private var colorFondo: Color {
@@ -89,6 +90,8 @@ public struct PantallaPrincipal: View {
 /// Selector del objeto (modo de pruebas hasta D07) y diagnóstico del detector.
 struct BarraBusqueda: View {
     let coordinador: CoordinadorDeBusqueda
+    @State private var pidiendoTexto = false
+    @State private var textoLibre = ""
 
     var body: some View {
         HStack(alignment: .top) {
@@ -105,6 +108,10 @@ struct BarraBusqueda: View {
                             }
                         }
                     }
+                    // Objetos fuera del diccionario (codificador de respaldo, D05). En inglés hasta
+                    // que llegue la traducción (D06).
+                    Button("Otro objeto (en inglés)…", systemImage: "character.cursor.ibeam") { pidiendoTexto = true }
+                        .disabled(!coordinador.codificadorListo)
                 } label: {
                     Label(coordinador.consulta.map { "Buscando: \($0.nombre)" } ?? "Buscar objeto",
                           systemImage: "magnifyingglass")
@@ -129,6 +136,18 @@ struct BarraBusqueda: View {
         }
         .padding(12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .alert("Buscar otro objeto", isPresented: $pidiendoTexto) {
+            TextField("p. ej. stapler, red mug", text: $textoLibre)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Buscar") {
+                let texto = textoLibre.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !texto.isEmpty { coordinador.buscarTexto(texto) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Descripción en inglés; el vector lo calcula el codificador del dispositivo.")
+        }
     }
 }
 
@@ -166,6 +185,7 @@ extension CoordinadorDeBusqueda {
     /// Nombre del modelo compilado y del diccionario dentro del paquete de la app (los genera modelos/).
     static let recursoModelo = "DetectorYOLOE26L"
     static let recursoDiccionario = "consultas"
+    static let recursoCodificador = "CodificadorMobileCLIP2B"
 
     /// Carga el detector y el diccionario del paquete de la app; si falta alguno, la app sigue
     /// funcionando con el aviso de obstáculos y avisa en pantalla.
@@ -176,7 +196,8 @@ extension CoordinadorDeBusqueda {
         let diccionario = Bundle.main.url(forResource: recursoDiccionario, withExtension: "json")
             .flatMap { try? Data(contentsOf: $0) }
             .flatMap { try? DiccionarioDeConsultas(json: $0) }
-        return CoordinadorDeBusqueda(detector: detector, diccionario: diccionario)
+        let codificador = Bundle.main.url(forResource: recursoCodificador, withExtension: "mlmodelc")
+        return CoordinadorDeBusqueda(detector: detector, diccionario: diccionario, urlCodificador: codificador)
     }
 }
 

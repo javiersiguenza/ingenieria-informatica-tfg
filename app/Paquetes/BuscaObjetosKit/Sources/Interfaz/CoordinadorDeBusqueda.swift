@@ -3,7 +3,8 @@
 //
 // Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica y voz. La máquina
 // de estados completa de la búsqueda (figura A6) se implementa con D07 (voz) y D08–D10 (guiado);
-// por ahora: reposo → buscando ⇄ guiando, con el objeto elegido en un selector (modo de pruebas).
+// por ahora: reposo → buscando ⇄ guiando, con el objeto elegido en un selector o escrito en inglés
+// (modo de pruebas; el texto libre usa el codificador de respaldo, D05).
 
 import ARKit
 import Consulta
@@ -35,11 +36,15 @@ public final class CoordinadorDeBusqueda {
         didSet { arbitro.vozActiva = vozActiva }
     }
     public var errorSoporte: String? { sesion.errorSoporte }
+    /// Estado del codificador de texto de respaldo (carga, autocomprobación y último tiempo).
+    public private(set) var estadoCodificador = "Codificador de texto: no incluido en la app"
+    public private(set) var codificadorListo = false
 
     @ObservationIgnored let sesion = SesionAR()
     @ObservationIgnored private let monitor = MonitorDeObstaculos()
     @ObservationIgnored private let detector: DetectorDeObjetos
     @ObservationIgnored private let diccionario: DiccionarioDeConsultas?
+    @ObservationIgnored private var codificador: CodificadorConDiccionario
     @ObservationIgnored private var marcasDetector: [CFTimeInterval] = []
     @ObservationIgnored private let metricas: RegistroDeMetricas
     @ObservationIgnored private var arbitro = ArbitroDeSalida()
@@ -51,14 +56,50 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private var detectorOcupado = false
 
     public init(detector: DetectorDeObjetos, diccionario: DiccionarioDeConsultas?,
-                metricas: RegistroDeMetricas = RegistroDeMetricasNulo()) {
+                urlCodificador: URL? = nil, metricas: RegistroDeMetricas = RegistroDeMetricasNulo()) {
         self.detector = detector
         self.diccionario = diccionario
         self.metricas = metricas
+        codificador = CodificadorConDiccionario(diccionario: diccionario, respaldo: nil)
         objetos = diccionario?.entradas.compactMap(\.es.first) ?? []
         grupos = diccionario?.grupos ?? []
         sesion.alCambiarAnclas { [weak self] anclas in self?.monitor.actualizarSuelo(con: anclas) }
         sesion.alRecibirFotograma { [weak self] frame in self?.procesar(frame) }
+        if let urlCodificador { cargarCodificador(urlCodificador) }
+    }
+
+    /// Carga el codificador (65 MB) en segundo plano para no retrasar el arranque y comprueba en el
+    /// propio dispositivo que tokenizador + modelo reproducen los vectores del diccionario.
+    private func cargarCodificador(_ url: URL) {
+        estadoCodificador = "Codificador de texto: cargando…"
+        let referencias = ["gafas", "llaves", "cartera", "paraguas", "raton"]
+            .compactMap { diccionario?.entrada(para: $0) }
+        Task.detached(priority: .utility) { [weak self] in
+            let inicio = CACurrentMediaTime()
+            do {
+                let modelo = try CodificadorMobileCLIP(url: url, tokenizador: TokenizadorCLIP())
+                let msCarga = (CACurrentMediaTime() - inicio) * 1000
+                var cosenos: [Float] = [], tiempos: [Double] = []
+                for e in referencias {
+                    let t0 = CACurrentMediaTime()
+                    cosenos.append(VectorDeTexto.coseno(try modelo.vector(para: e.en), e.vector))
+                    tiempos.append((CACurrentMediaTime() - t0) * 1000)
+                }
+                // La primera inferencia incluye la preparación del Neural Engine: se informa aparte.
+                let texto = String(format: "Codificador de texto: listo (carga %.1f s; 1.ª inferencia %.0f ms, después %.1f ms; coseno mín. con el diccionario %.4f)",
+                                   msCarga / 1000, tiempos.first ?? 0, tiempos.dropFirst().min() ?? 0, cosenos.min() ?? 0)
+                await self?.codificadorCargado(modelo, estado: texto)
+            } catch {
+                await self?.codificadorCargado(nil, estado: "Codificador de texto: error al cargar (\(error))")
+            }
+        }
+    }
+
+    private func codificadorCargado(_ modelo: CodificadorMobileCLIP?, estado: String) {
+        codificador = CodificadorConDiccionario(diccionario: diccionario, respaldo: modelo)
+        codificadorListo = modelo != nil
+        estadoCodificador = estado
+        print("[codificador] \(estado)")  // visible en la consola de Xcode / devicectl --console
     }
 
     /// Arranca la cámara y la háptica con la sesión de la vista AR.
@@ -76,6 +117,33 @@ public final class CoordinadorDeBusqueda {
 
     public func buscar(_ nombre: String) {
         guard let consulta = diccionario?.consulta(para: nombre) else { return }
+        iniciar(consulta)
+    }
+
+    /// Búsqueda por texto en inglés (modo de pruebas hasta D06/D07): si no está en el diccionario,
+    /// el vector lo calcula el codificador de respaldo.
+    public func buscarTexto(_ ingles: String) {
+        let codificador = self.codificador
+        Task { [weak self] in
+            let inicio = CACurrentMediaTime()
+            do {
+                // La inferencia es síncrona: fuera del hilo principal.
+                let consulta = try await Task.detached(priority: .userInitiated) {
+                    try await codificador.consulta(para: ingles, nombre: ingles)
+                }.value
+                let ms = (CACurrentMediaTime() - inicio) * 1000
+                self?.metricas.registrarLatencia(etapa: "codificador", milisegundos: ms)
+                self?.estadoCodificador = String(format: "Codificador de texto: «%@» en %.1f ms (%@)", ingles, ms,
+                                                 self?.diccionario?.entrada(ingles: ingles) != nil ? "diccionario" : "modelo")
+                self?.iniciar(consulta)
+            } catch {
+                self?.estadoCodificador = "Codificador de texto: no se pudo calcular «\(ingles)» (\(error))"
+            }
+        }
+    }
+
+    private func iniciar(_ consulta: ConsultaDeObjeto) {
+        let nombre = consulta.nombre
         if estado != .reposo { metricas.finalizarSesion(resultado: .cancelado, ahora: Date()) }
         self.consulta = consulta
         detector.fijar(consulta)

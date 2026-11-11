@@ -61,7 +61,8 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | FiltroDeDetecciones (umbral por objeto) | Nucleo | Con pruebas; umbral común provisional 0,25 hasta calibrar | D04 |
 | Fusion3D | Percepcion | Pendiente | D08 |
 | DiccionarioDeConsultas | Consulta | Hecho, con pruebas: formato v2 (id, categoría), búsqueda sin tildes con sinónimos y plurales, grupos para el selector; 145 objetos generados por `modelos/diccionario/` (umbral común provisional hasta D04) | D03 |
-| Codificador, Traductor, Voz, Extractor | Consulta | Contratos | D05, D06, D07 |
+| TokenizadorCLIP + CodificadorMobileCLIP + CodificadorConDiccionario | Consulta | Hecho, con pruebas: tokenizador BPE idéntico al de Python en 222 casos; MobileCLIP2-B pal8 (65 MB) en CPU + GPU, 20 ms por consulta en el iPhone; diccionario primero y modelo de respaldo. En el modo de pruebas, «Otro objeto (en inglés)…» | D05 |
+| Traductor, Voz, Extractor | Consulta | Contratos | D06, D07 |
 | RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
 | CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda con selector (modo de pruebas); falta la máquina de estados completa | D07–D10, D15 |
@@ -71,7 +72,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 
 Los modelos Core ML no se versionan. El detector (YOLOE-26 L pal8) se genera con `modelos/` y
 `preparar_app.py` lo copia a `BuscaObjetos/Generado/` (ver `modelos/README.md`); el codificador de
-texto MobileCLIP2-B llega en D05. Licencias en `THIRD_PARTY_LICENSES.md`.
+texto MobileCLIP2-B (pal8) también: `preparar_app.py` copia los dos. Licencias en `THIRD_PARTY_LICENSES.md`.
 
 ## Cabeceras
 

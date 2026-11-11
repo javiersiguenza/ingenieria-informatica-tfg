@@ -1,0 +1,382 @@
+{
+  "umbral_coseno": 0.98,
+  "frases": {
+    "diccionario": 159,
+    "fuera_del_diccionario": 20,
+    "con_atributos": 16
+  },
+  "variantes": {
+    "fp16": {
+      "fichero": "codificador-fp16.mlpackage",
+      "tamano_mb": 130.2,
+      "segundos_exportacion": 0.0,
+      "cpu": {
+        "coseno_min": 0.99993,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.99993,
+            "coseno_medio": 0.99998
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.99996,
+            "coseno_medio": 0.99997
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.99995,
+            "coseno_medio": 0.99998
+          }
+        },
+        "peores": [
+          {
+            "texto": "passport",
+            "coseno": 0.99993
+          },
+          {
+            "texto": "black-framed reading glasses",
+            "coseno": 0.99995
+          },
+          {
+            "texto": "padlock",
+            "coseno": 0.99996
+          },
+          {
+            "texto": "measuring cup",
+            "coseno": 0.99996
+          },
+          {
+            "texto": "coffee maker",
+            "coseno": 0.99996
+          }
+        ],
+        "mac_ms_mediana": 3.73
+      },
+      "all": {
+        "coseno_min": 1.0,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 1.0,
+            "coseno_medio": 1.0
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 1.0,
+            "coseno_medio": 1.0
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 1.0,
+            "coseno_medio": 1.0
+          }
+        },
+        "peores": [
+          {
+            "texto": "laptop",
+            "coseno": 1.0
+          },
+          {
+            "texto": "baseball cap",
+            "coseno": 1.0
+          },
+          {
+            "texto": "broom",
+            "coseno": 1.0
+          },
+          {
+            "texto": "can",
+            "coseno": 1.0
+          },
+          {
+            "texto": "razor",
+            "coseno": 1.0
+          }
+        ],
+        "mac_ms_mediana": 2.76
+      }
+    },
+    "pal8": {
+      "fichero": "codificador-pal8.mlpackage",
+      "tamano_mb": 65.3,
+      "segundos_exportacion": 29.5,
+      "cpu": {
+        "coseno_min": 0.9996,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.9996,
+            "coseno_medio": 0.99984
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.9998,
+            "coseno_medio": 0.99985
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.99985,
+            "coseno_medio": 0.99991
+          }
+        },
+        "peores": [
+          {
+            "texto": "book",
+            "coseno": 0.9996
+          },
+          {
+            "texto": "flip-flops",
+            "coseno": 0.99968
+          },
+          {
+            "texto": "can",
+            "coseno": 0.99968
+          },
+          {
+            "texto": "speaker",
+            "coseno": 0.99969
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.99969
+          }
+        ],
+        "mac_ms_mediana": 3.69
+      },
+      "all": {
+        "coseno_min": 0.9996,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.9996,
+            "coseno_medio": 0.99987
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.99984,
+            "coseno_medio": 0.99988
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.99988,
+            "coseno_medio": 0.99993
+          }
+        },
+        "peores": [
+          {
+            "texto": "book",
+            "coseno": 0.9996
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.99969
+          },
+          {
+            "texto": "can",
+            "coseno": 0.99969
+          },
+          {
+            "texto": "flip-flops",
+            "coseno": 0.9997
+          },
+          {
+            "texto": "speaker",
+            "coseno": 0.99971
+          }
+        ],
+        "mac_ms_mediana": 4.36
+      }
+    },
+    "lin8": {
+      "fichero": "codificador-lin8.mlpackage",
+      "tamano_mb": 65.5,
+      "segundos_exportacion": 3.4,
+      "cpu": {
+        "coseno_min": 0.99919,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.99919,
+            "coseno_medio": 0.99975
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.99952,
+            "coseno_medio": 0.99972
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.99963,
+            "coseno_medio": 0.99982
+          }
+        },
+        "peores": [
+          {
+            "texto": "telephone",
+            "coseno": 0.99919
+          },
+          {
+            "texto": "can",
+            "coseno": 0.99935
+          },
+          {
+            "texto": "book",
+            "coseno": 0.99946
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.99948
+          },
+          {
+            "texto": "stapler",
+            "coseno": 0.99952
+          }
+        ],
+        "mac_ms_mediana": 3.62
+      },
+      "all": {
+        "coseno_min": 0.99925,
+        "cumple": true,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.99925,
+            "coseno_medio": 0.99977
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.99961,
+            "coseno_medio": 0.99974
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.9995,
+            "coseno_medio": 0.99983
+          }
+        },
+        "peores": [
+          {
+            "texto": "telephone",
+            "coseno": 0.99925
+          },
+          {
+            "texto": "can",
+            "coseno": 0.99942
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.99949
+          },
+          {
+            "texto": "black-framed reading glasses",
+            "coseno": 0.9995
+          },
+          {
+            "texto": "book",
+            "coseno": 0.99953
+          }
+        ],
+        "mac_ms_mediana": 5.22
+      }
+    },
+    "pal6": {
+      "fichero": "codificador-pal6.mlpackage",
+      "tamano_mb": 49.0,
+      "segundos_exportacion": 11.6,
+      "cpu": {
+        "coseno_min": 0.94134,
+        "cumple": false,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.94134,
+            "coseno_medio": 0.98784
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.97042,
+            "coseno_medio": 0.99172
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.98557,
+            "coseno_medio": 0.9947
+          }
+        },
+        "peores": [
+          {
+            "texto": "telephone",
+            "coseno": 0.94134
+          },
+          {
+            "texto": "thermometer",
+            "coseno": 0.96184
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.96618
+          },
+          {
+            "texto": "book",
+            "coseno": 0.96709
+          },
+          {
+            "texto": "flashlight",
+            "coseno": 0.97042
+          }
+        ],
+        "mac_ms_mediana": 3.61
+      },
+      "all": {
+        "coseno_min": 0.94162,
+        "cumple": false,
+        "grupos": {
+          "diccionario": {
+            "frases": 159,
+            "coseno_min": 0.94162,
+            "coseno_medio": 0.9879
+          },
+          "fuera_del_diccionario": {
+            "frases": 20,
+            "coseno_min": 0.97021,
+            "coseno_medio": 0.99182
+          },
+          "con_atributos": {
+            "frases": 16,
+            "coseno_min": 0.9852,
+            "coseno_medio": 0.9947
+          }
+        },
+        "peores": [
+          {
+            "texto": "telephone",
+            "coseno": 0.94162
+          },
+          {
+            "texto": "thermometer",
+            "coseno": 0.96317
+          },
+          {
+            "texto": "camera",
+            "coseno": 0.96601
+          },
+          {
+            "texto": "book",
+            "coseno": 0.96721
+          },
+          {
+            "texto": "flashlight",
+            "coseno": 0.97021
+          }
+        ],
+        "mac_ms_mediana": 2.63
+      }
+    }
+  }
+}

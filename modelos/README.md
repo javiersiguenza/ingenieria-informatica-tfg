@@ -1,4 +1,4 @@
-# Modelos de la app (tarea D02)
+# Modelos de la app (tareas D02, D03 y D05)
 
 Proyecto desarrollado como parte del **Trabajo de Fin de Estudios del Grado en Ingeniería
 Informática de UNIR**.
@@ -11,13 +11,19 @@ Scripts que generan los modelos Core ML de la app. Los pesos y los `.mlpackage` 
 |---|---|
 | `exportar_detector.py` | YOLOE-26 L → Core ML (iOS 18) en FP16 y cuatro variantes con los pesos comprimidos |
 | `evaluar_coreml.py` | mAP50 de cada variante **ejecutando Core ML** en la partición de evaluación de COCO/LVIS (protocolo de T03) |
-| `preparar_app.py` | Copia la variante elegida a la app como `DetectorYOLOE26L.mlpackage` |
+| `exportar_codificador.py` | Codificador de texto MobileCLIP2-B + RepRTA → Core ML (FP16 y 3 variantes comprimidas) y coseno frente a PyTorch (D05) |
+| `evaluar_codificador.py` | mAP50 del detector con los vectores del codificador Core ML frente a los de PyTorch (D05) |
+| `generar_tokenizador.py` | Tabla BPE de CLIP para el tokenizador Swift y 222 casos de prueba con los tokens de referencia (D05) |
+| `preparar_app.py` | Copia las variantes elegidas a la app (`DetectorYOLOE26L.mlpackage`, `CodificadorMobileCLIP2B.mlpackage`) |
 | `diccionario/` | Diccionario de 145 objetos y generador de `consultas.json` (D03, ver su [README](diccionario/README.md)) |
 
 ```bash
 poc/.venv/bin/python modelos/exportar_detector.py      # ~2 min (necesita scikit-learn para la paletización)
 poc/.venv/bin/python modelos/evaluar_coreml.py         # ~3 min por variante en un Mac M5
-poc/.venv/bin/python modelos/preparar_app.py --variante pal8
+poc/.venv/bin/python modelos/exportar_codificador.py   # ~2 min; desde la raíz (necesita mobileclip2_b.ts)
+poc/.venv/bin/python modelos/evaluar_codificador.py    # ~8 min
+poc/.venv/bin/python modelos/generar_tokenizador.py    # recursos del tokenizador Swift
+poc/.venv/bin/python modelos/preparar_app.py --variante pal8 --codificador pal8
 poc/.venv/bin/python modelos/diccionario/generar_diccionario.py
 cd app && xcodegen generate                            # y compilar en Xcode
 ```
@@ -52,3 +58,44 @@ Observaciones:
 - La variabilidad entre pasadas del iPhone (±2–4 ms, ya vista en T03) es del orden de la diferencia
   entre variantes rápidas; la de pal8 frente a FP16 se repite en las dos pasadas.
 - No se prueba W8A8 (cuantización de activaciones): necesita calibración y el A16 no la acelera.
+
+## Codificador de texto (D05, 2026-11-11)
+
+Respaldo del diccionario (AD-04): si el objeto pedido no está en `consultas.json`, la app tokeniza el
+texto en inglés en Swift (`TokenizadorCLIP`) y el codificador devuelve el mismo vector que
+`get_text_pe` de Ultralytics: `tokens (1, 77) int32 → MobileCLIP2-B → RepRTA → L2 → vector (1, 512)`.
+Resultados en `resultados/codificador.json` y `resultados/codificador_deteccion.json`.
+
+Coseno frente a PyTorch FP32 en 195 frases: las 159 formulaciones del diccionario, 20 objetos fuera de
+él y 16 descripciones con atributos («black glasses», «car keys with a red keychain»). Criterio de
+RF-02: ≥ 0,98.
+
+| Variante | Tamaño (MB) | Coseno mínimo (Mac, CPU) | Coseno mínimo (Mac, todas las unidades) | mAP50 del detector |
+|---|--:|--:|--:|--:|
+| PyTorch (referencia) | 254 (TorchScript FP32) | 1 | 1 | 0,545 |
+| fp16 | 130,2 | 0,9999 | 1,0000 | — |
+| **pal8** | **65,3** | **0,9996** | **0,9996** | **0,545** |
+| lin8 | 65,5 | 0,9992 | 0,9992 | 0,546 |
+| pal6 | 49,0 | 0,9413 | 0,9416 | — |
+
+mAP50: detector de la app (pal8) en los 16 objetos de la partición de evaluación, con el vector de cada
+objeto calculado por PyTorch o por el codificador Core ML; diferencia máxima por objeto 0,002 (pal8).
+
+**En el iPhone 14 Pro Max** (autocomprobación de la app con 5 objetos del diccionario):
+
+| Unidad de cómputo | Coseno con el diccionario | Carga | Por consulta |
+|---|--:|--:|--:|
+| CPU | 0,9998 | — | — |
+| CPU + GPU (**elegida**) | 0,9999 | 1,2 s | 19,9 ms (1.ª: 530 ms) |
+| CPU + Neural Engine | **0,12–0,15** | 19–35 s (compilación) | 9–11 ms |
+
+Observaciones:
+- **Variante elegida: pal8**: cumple el criterio con margen, la mitad que
+  FP16 y coincide con la estimación de arquitectura.md §5 (≈ 64 MB). lin8 es equivalente; pal6 ya no
+  cumple. La app pasa a ocupar 89 MB (límite de RNF-15: 200 MB).
+- **El Neural Engine del A16 calcula mal este modelo** y el Mac M5 no: la comprobación en el Mac no
+  bastaba. Se ejecuta en CPU + GPU, que como solo corre una vez por consulta no afecta a la búsqueda
+  (20 ms frente al ~1 s del reconocimiento de voz). La causa exacta no se ha aislado; una sospecha, el
+  `argmax` sobre los ids de los tokens (en FP16 49406 y 49407 son iguales), se corrigió en el grafo
+  (`corregir_argmax`) sin que cambiara el resultado en el Neural Engine.
+- La máscara causal de la atención (constante con −∞) se excluye de la compresión.
