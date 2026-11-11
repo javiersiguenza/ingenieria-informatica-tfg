@@ -1,0 +1,190 @@
+{
+  "modelo": "yoloe-26m",
+  "particion": "evaluacion",
+  "max_negativos": 600,
+  "imgsz": 640,
+  "dispositivo": "mps",
+  "segundos": 556,
+  "mAP50": 0.5171,
+  "mAP50_95": 0.3486,
+  "mR100_50": 0.811,
+  "objetos": {
+    "gafas": {
+      "imagenes": 484,
+      "positivas": 330,
+      "cajas": 507,
+      "AP50": 0.7379,
+      "AP50_95": 0.4152,
+      "R100_50": 0.8462,
+      "formulaciones": [
+        "glasses",
+        "a pair of glasses"
+      ]
+    },
+    "gafas de sol": {
+      "imagenes": 509,
+      "positivas": 332,
+      "cajas": 1014,
+      "AP50": 0.3667,
+      "AP50_95": 0.1838,
+      "R100_50": 0.5227,
+      "formulaciones": [
+        "sunglasses"
+      ]
+    },
+    "llaves": {
+      "imagenes": 226,
+      "positivas": 43,
+      "cajas": 104,
+      "AP50": 0.0892,
+      "AP50_95": 0.0405,
+      "R100_50": 0.5769,
+      "formulaciones": [
+        "keys"
+      ]
+    },
+    "mando a distancia": {
+      "imagenes": 1023,
+      "positivas": 423,
+      "cajas": 817,
+      "AP50": 0.4691,
+      "AP50_95": 0.3111,
+      "R100_50": 0.8323,
+      "formulaciones": [
+        "remote control"
+      ]
+    },
+    "móvil": {
+      "imagenes": 1154,
+      "positivas": 554,
+      "cajas": 751,
+      "AP50": 0.5936,
+      "AP50_95": 0.397,
+      "R100_50": 0.8202,
+      "formulaciones": [
+        "mobile phone"
+      ]
+    },
+    "cartera": {
+      "imagenes": 210,
+      "positivas": 24,
+      "cajas": 29,
+      "AP50": 0.3974,
+      "AP50_95": 0.3204,
+      "R100_50": 1.0,
+      "formulaciones": [
+        "wallet"
+      ]
+    },
+    "libro": {
+      "imagenes": 1243,
+      "positivas": 643,
+      "cajas": 3093,
+      "AP50": 0.2191,
+      "AP50_95": 0.1275,
+      "R100_50": 0.6809,
+      "formulaciones": [
+        "book"
+      ]
+    },
+    "taza": {
+      "imagenes": 1479,
+      "positivas": 879,
+      "cajas": 1964,
+      "AP50": 0.583,
+      "AP50_95": 0.4087,
+      "R100_50": 0.8824,
+      "formulaciones": [
+        "mug"
+      ]
+    },
+    "botella": {
+      "imagenes": 1413,
+      "positivas": 813,
+      "cajas": 2263,
+      "AP50": 0.6287,
+      "AP50_95": 0.4238,
+      "R100_50": 0.9116,
+      "formulaciones": [
+        "bottle"
+      ]
+    },
+    "mochila": {
+      "imagenes": 1117,
+      "positivas": 517,
+      "cajas": 835,
+      "AP50": 0.4929,
+      "AP50_95": 0.2758,
+      "R100_50": 0.8335,
+      "formulaciones": [
+        "backpack"
+      ]
+    },
+    "zapato": {
+      "imagenes": 646,
+      "positivas": 495,
+      "cajas": 1987,
+      "AP50": 0.5294,
+      "AP50_95": 0.3237,
+      "R100_50": 0.7755,
+      "formulaciones": [
+        "shoe"
+      ]
+    },
+    "auriculares": {
+      "imagenes": 309,
+      "positivas": 109,
+      "cajas": 147,
+      "AP50": 0.3352,
+      "AP50_95": 0.2159,
+      "R100_50": 0.7075,
+      "formulaciones": [
+        "headphones"
+      ]
+    },
+    "portátil": {
+      "imagenes": 1142,
+      "positivas": 542,
+      "cajas": 695,
+      "AP50": 0.9099,
+      "AP50_95": 0.7542,
+      "R100_50": 0.9784,
+      "formulaciones": [
+        "laptop"
+      ]
+    },
+    "ratón": {
+      "imagenes": 926,
+      "positivas": 326,
+      "cajas": 385,
+      "AP50": 0.8373,
+      "AP50_95": 0.6296,
+      "R100_50": 0.9506,
+      "formulaciones": [
+        "computer mouse"
+      ]
+    },
+    "silla": {
+      "imagenes": 1861,
+      "positivas": 1261,
+      "cajas": 3616,
+      "AP50": 0.5902,
+      "AP50_95": 0.3892,
+      "R100_50": 0.9093,
+      "formulaciones": [
+        "chair"
+      ]
+    },
+    "cojín": {
+      "imagenes": 358,
+      "positivas": 212,
+      "cajas": 1303,
+      "AP50": 0.4939,
+      "AP50_95": 0.3609,
+      "R100_50": 0.7483,
+      "formulaciones": [
+        "cushion"
+      ]
+    }
+  }
+}

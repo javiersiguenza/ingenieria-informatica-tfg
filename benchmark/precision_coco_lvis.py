@@ -30,6 +30,7 @@ Uso (desde la raíz del repo, con el entorno de poc/):
 from __future__ import annotations
 
 import argparse
+import gc
 import importlib.util
 import json
 import random
@@ -99,6 +100,9 @@ def fijar_consulta(modelo, nombre: str, objeto: str, vector: torch.Tensor) -> No
     # El predictor de ultralytics guarda su propia copia (fusionada) de la red al crearse: se
     # descarta para que la siguiente predicción use la consulta nueva.
     modelo.predictor = None
+    gc.collect()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()  # sin esto, cada predictor descartado deja su memoria en la GPU (14 GB tras 3 modelos)
 
 
 def iou(cajas_a: np.ndarray, cajas_b: np.ndarray) -> np.ndarray:

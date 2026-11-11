@@ -63,3 +63,49 @@ benchmark/
 ├── modelos/            ← ignorado: pesos .pt, codificadores MobileCLIP y coreml/*.mlpackage
 └── resultados/         ← JSON de métricas, tabla_comparativa.md y la figura (sin imágenes de datasets)
 ```
+
+## Resultados (2026-11-11)
+
+Tablas completas en [`resultados/tabla_comparativa.md`](resultados/tabla_comparativa.md) y figura
+en `resultados/precision_latencia.png`. Latencia en ms: mediana con `computeUnits = .all`; en el
+iPhone y el iPad, media de dos pasadas (orden directo e inverso).
+
+| Modelo | mAP50 | mAP50:95 | Core ML (MB) | iPhone 14 Pro Max | iPad Pro M1 | Ruta de la app (Vision), iPhone |
+|---|--:|--:|--:|--:|--:|--:|
+| YOLO-World v2 S / M / L | 0,397 / 0,462 / 0,459 | 0,263 / 0,315 / 0,316 | 26 / 57 / 94 | 7,5 / 13,7 / 22,8 | 6,8 / 12,3 / 20,3 | 21 / 26 / 32 |
+| YOLOE-11 S / M / L | 0,434 / 0,509 / 0,527 | 0,286 / 0,344 / 0,361 | 20 / 41 / 52 | 7,1 / 14,0 / 16,1 | 4,9 / 13,4 / 15,8 | 24 / 28 / 32 |
+| YOLOE-26 S / M / L | 0,462 / 0,517 / **0,539** | 0,308 / 0,349 / **0,370** | 20 / 42 / 51 | 7,6 / 15,6 / 18,0 | 5,2 / 13,7 / 15,8 | 24 / 31 / 34 |
+
+Observaciones:
+
+1. **YOLOE supera a YOLO-World a igual tamaño** (+0,04 a +0,08 de mAP50) y el L de YOLO-World
+   no mejora al M. YOLOE-26 L gana en 12 de los 16 objetos.
+2. **Todos los modelos caben en tiempo real en el Neural Engine** (≤ 23 ms). En GPU sola son 4–6
+   veces más lentos: el Neural Engine es imprescindible.
+3. **La ruta completa de la app (Vision + fotograma 1920×1440 de ARKit) cuesta 18–34 ms**: la
+   preparación de la imagen pesa tanto como el detector, sobre todo en los S. Optimizarla
+   (reescalado propio, resolución de captura menor) es trabajo de D02.
+4. **Variabilidad en el iPhone:** de una pasada a otra los modelos S varían ±2–5 ms, sin relación
+   clara con el estado térmico (una pasada en caliente, guardada en `resultados/caliente/`, no se
+   promedia). El iPad M1 es estable (±0,1 ms). Las diferencias entre familias del mismo tamaño
+   están dentro de ese ruido; las diferencias entre tamaños, no.
+5. Objetos difíciles para todos: **llaves** (AP50 ≤ 0,11, 43 positivas), **libro** (≤ 0,23,
+   muchos libros pequeños en estanterías) y **gafas de sol** (≤ 0,38). Anomalía de YOLO-World L:
+   cojín 0,059 y auriculares 0,143, por debajo de su propio S.
+
+**Recomendación: YOLOE-26 L.** Es el más preciso
+(mAP50 0,539, R@100 0,821), cuesta 18 ms en el iPhone (≈ 30 fps con la ruta de la app) y pesa
+51 MB, menos que YOLO-World M. Alternativa ligera si hiciera falta liberar el Neural Engine para
+la ruta lenta (VLM, D14): **YOLOE-26 S** (0,462, igual que YOLO-World M, 5–8 ms, 20 MB).
+
+Consecuencias de cambiar de YOLO-World a YOLOE-26:
+- El codificador de texto pasa de CLIP ViT-B/32 a **MobileCLIP2-B**, con pesos bajo la *Apple ML
+  Research Model License* (solo investigación no comercial; válido para el TFG, pesos fuera del
+  repo). Los vectores del diccionario se recalculan con MobileCLIP2 + RepRTA (D03).
+- El codificador de respaldo dentro de la app (opción A) tendría que ser MobileCLIP2-B en Core ML:
+  hay que comprobar su exportación y tamaño en D02.
+
+Limitaciones: precisión medida en PyTorch FP32 (Core ML FP16 difiere < 0,015 en la prueba de
+exportación); negativas submuestreadas a 600 por objeto; fotos de Flickr, no de personas ciegas
+(ORBIT se evalúa en V02); posible solapamiento entre el preentrenamiento de ambos detectores
+(GoldG incluye imágenes de COCO a través de GQA/Flickr30k) y las imágenes de evaluación.
