@@ -20,12 +20,17 @@ public struct EstadoObstaculo: Equatable, Sendable {
     public var nivel: NivelAviso
     /// Explicación hablada cuando el nivel es `desconocido`.
     public var motivo: String?
+    /// Algo tapa buena parte de la cámara a menos de 15 cm de profundidad (fallo seguro). Es distinto
+    /// de un obstáculo a poca distancia horizontal, como el borde de la mesa al apuntar hacia abajo.
+    public var pegadoACamara: Bool
 
-    public init(distancia: Float? = nil, tipo: String? = nil, nivel: NivelAviso = .libre, motivo: String? = nil) {
+    public init(distancia: Float? = nil, tipo: String? = nil, nivel: NivelAviso = .libre, motivo: String? = nil,
+                pegadoACamara: Bool = false) {
         self.distancia = distancia
         self.tipo = tipo
         self.nivel = nivel
         self.motivo = motivo
+        self.pegadoACamara = pegadoACamara
     }
 
     public static func desconocido(_ motivo: String) -> EstadoObstaculo {

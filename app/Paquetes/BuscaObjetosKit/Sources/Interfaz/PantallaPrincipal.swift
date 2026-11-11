@@ -51,7 +51,13 @@ public struct PantallaPrincipal: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var guiando: Bool { coordinador.estado == .guiando || coordinador.estado == .inspeccion }
+
     private var titulo: String {
+        if guiando, let consulta = coordinador.consulta {
+            let distancia = coordinador.deteccion?.distancia.map { String(format: " a %.2f m", $0) } ?? ""
+            return (coordinador.estado == .inspeccion ? "Muy cerca: " : "Guiando: ") + consulta.nombre + distancia
+        }
         let estado = coordinador.obstaculo
         switch estado.nivel {
         case .desconocido: return estado.motivo ?? "Sin medida fiable"
@@ -70,6 +76,7 @@ public struct PantallaPrincipal: View {
     }
 
     private var colorFondo: Color {
+        if guiando { return .green }
         switch coordinador.obstaculo.nivel {
         case .desconocido: return .gray
         case .libre: return Color(.systemBackground)

@@ -133,7 +133,7 @@ public final class MonitorDeObstaculos {
         if Float(pegadas) / Float(max(muestras, 1)) > fraccionPegado {
             profundidadesPegadas.sort()
             let mediana = profundidadesPegadas[profundidadesPegadas.count / 2]
-            return EstadoObstaculo(distancia: mediana, tipo: nil, nivel: .peligro)
+            return EstadoObstaculo(distancia: mediana, tipo: nil, nivel: .peligro, pegadoACamara: true)
         }
         // Fallo seguro 2: demasiado pocos píxeles medidos para afirmar que el camino está libre.
         guard Float(validas) / Float(max(muestras, 1)) > fraccionMinimaValida else {

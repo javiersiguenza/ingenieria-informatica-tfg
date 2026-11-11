@@ -76,6 +76,7 @@ public final class CoordinadorDeBusqueda {
         if estado != .reposo { metricas.finalizarSesion(resultado: .cancelado, ahora: Date()) }
         self.consulta = consulta
         detector.fijar(consulta)
+        arbitro.reiniciarGuiado()
         deteccion = nil
         estado = .buscando
         metricas.iniciarSesion(objeto: consulta.textoIngles, ahora: Date())
@@ -89,6 +90,8 @@ public final class CoordinadorDeBusqueda {
         consulta = nil
         deteccion = nil
         diagnostico = DiagnosticoDetector()
+        arbitro.reiniciarGuiado()
+        haptica.aplicar(arbitro.haptica(Date()))
     }
 
     // MARK: - Bucle por fotograma
@@ -138,18 +141,16 @@ public final class CoordinadorDeBusqueda {
                                           descartadosPorTamano: resultado.filtro.descartadosPorTamano)
         metricas.registrarLatencia(etapa: "detector", milisegundos: resultado.msTotal)
         deteccion = resultado.filtro.deteccion
-        if let deteccion {
-            estado = .guiando
-            if let mensaje = arbitro.alDetectarObjeto(deteccion, nombre: consulta.nombre, obstaculo: obstaculo) {
-                locutor.decir(mensaje)
-            }
-        } else if estado == .guiando {
-            estado = .buscando  // el guiado con el objeto fuera del encuadre llega con D08
+        aplicar(arbitro.alDetectarObjeto(deteccion, nombre: consulta.nombre))
+        if deteccion != nil {
+            estado = arbitro.enInspeccion() ? .inspeccion : .guiando
+        } else if !arbitro.guiandoAhora(Date()) {
+            estado = .buscando  // el guiado con el objeto fuera del encuadre (ancla 3D) llega con D08
         }
     }
 
     private func aplicar(_ decision: DecisionDeSalida) {
-        if let salida = decision.haptica { haptica.aplicar(salida) }
+        haptica.aplicar(decision.haptica)
         if let voz = decision.voz { locutor.decir(voz) }
     }
 }

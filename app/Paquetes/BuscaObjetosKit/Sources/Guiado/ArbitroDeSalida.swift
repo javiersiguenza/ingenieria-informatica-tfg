@@ -2,11 +2,16 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Árbitro único de salida (AD-09, arquitectura.md §7): decide qué se comunica en cada instante para
-// que obstáculos y guiado no se contradigan. Es lógica pura (sin hardware) y tiene pruebas.
-// Incluye memoria de lo ya anunciado (la clasificación de ARKit parpadea entre «mesa» y sin clasificar,
-// y el nivel entre precaución y peligro) y una versión mínima del modo inspección (RF-18): con el
-// objeto a menos de 0,6 m, la superficie donde se apoya no cuenta como peligro. El guiado continuo y
-// el modo inspección completo (geometría del plano) llegan con D09 y D10.
+// que obstáculos y guiado no se contradigan. Es lógica pura (sin hardware, con el reloj inyectado) y
+// tiene pruebas. Prioridades de la vibración:
+//   1. Peligro real (pared, puerta, algo pegado a la cámara…) → alarma.
+//   2. Guiado hacia el objeto → ritmo según su distancia, intensidad según lo centrado que esté.
+//   3. Sin medida fiable → pulso suave (nunca silencio: RF-06).
+//   4. Precaución → ritmo según la distancia del obstáculo.
+//   5. Camino libre → silencio.
+// Modo inspección (RF-18, versión mínima): con el objeto a menos de 0,6 m, la superficie donde se
+// apoya (mesa, asiento o sin clasificar) no es peligro. El modo completo con la geometría del plano
+// llega con D10; la voz con prioridades finas y el sonido espacial, con D09.
 
 import Foundation
 import Nucleo
@@ -37,31 +42,39 @@ public struct MensajeHablado: Equatable, Sendable {
 }
 
 public struct DecisionDeSalida: Equatable, Sendable {
-    /// nil = mantener la vibración actual.
-    public var haptica: SalidaHaptica?
+    /// Vibración que debe sonar ahora (el árbitro siempre la decide entera).
+    public var haptica: SalidaHaptica
     public var voz: MensajeHablado?
 }
 
 public struct ArbitroDeSalida: Sendable {
-    /// Distancia a la que empieza el aviso de precaución (m); fija la escala del ritmo háptico.
+    /// Distancia a la que empieza el aviso de precaución (m); fija la escala del ritmo de obstáculos.
     public let distanciaPrecaucion: Float
-    /// Separación mínima entre avisos hablados del objeto (s).
+    /// Separación mínima entre frases de guiado (s).
     public let separacionAvisosObjeto: TimeInterval
     public var vozActiva = true
 
+    /// A esta distancia del objeto (o más) el guiado vibra al ritmo más lento (m).
+    public let distanciaGuiadoMaxima: Float = 2.0
     /// RF-18: distancia al objeto por debajo de la cual se entra en modo inspección (m).
     public let distanciaInspeccion: Float = 0.6
-    /// El modo inspección dura este tiempo tras la última detección cercana (las detecciones parpadean).
-    public let graciaInspeccion: TimeInterval = 1.5
-    /// Por debajo de esta distancia hay algo pegado a la cámara: es peligro siempre (fallo seguro).
-    public let distanciaPegado: Float = 0.15
+    /// Objeto a menos de esta distancia y centrado → "lo tienes delante" (m, figura A6).
+    public let distanciaEncontrado: Float = 0.3
+    /// Se considera que se sigue guiando hasta este tiempo después de la última detección (s).
+    public let graciaGuiado: TimeInterval = 1.5
+    /// Sin ver el objeto durante este tiempo tras guiar, se avisa de que se ha perdido (s).
+    public let tiempoPerdido: TimeInterval = 2.5
     /// Separación mínima entre avisos del mismo obstáculo, salvo que pase a peligro (s).
     public let separacionAvisosObstaculo: TimeInterval = 4
     /// Pasado este tiempo sin avisar, se recuerda el obstáculo aunque sea el mismo (s).
     public let recordatorioObstaculo: TimeInterval = 10
 
+    private var obstaculo = EstadoObstaculo()
+    private var ultimaDeteccion: Deteccion?
+    private var momentoUltimaDeteccion = Date.distantPast
+    private var guiando = false
+    private var encontradoAnunciado = false
     private var ultimoAvisoObjeto = Date.distantPast
-    private var ultimoObjetoCercano = Date.distantPast
     private var ultimoAvisoObstaculo = Date.distantPast
     private var ultimoTipoAnunciado: String?
     private var ultimoNivelAnunciado: NivelAviso = .libre
@@ -71,52 +84,76 @@ public struct ArbitroDeSalida: Sendable {
         self.separacionAvisosObjeto = separacionAvisosObjeto
     }
 
-    /// Modo inspección: el objeto buscado se ha detectado hace poco a menos de \(distanciaInspeccion).
-    public func enInspeccion(_ ahora: Date = Date()) -> Bool {
-        ahora.timeIntervalSince(ultimoObjetoCercano) <= graciaInspeccion
+    // MARK: - Consultas
+
+    /// Hay una detección reciente del objeto que se busca.
+    public func guiandoAhora(_ ahora: Date) -> Bool {
+        ultimaDeteccion != nil && ahora.timeIntervalSince(momentoUltimaDeteccion) <= graciaGuiado
     }
 
-    /// En modo inspección, un peligro que puede ser la superficie de apoyo del objeto (mesa, asiento o
-    /// sin clasificar, que es lo habitual al apuntar de cerca) no cuenta; pared, puerta o algo pegado a
-    /// la cámara sí.
+    /// Modo inspección: el objeto se ha visto hace poco a menos de `distanciaInspeccion`.
+    public func enInspeccion(_ ahora: Date = Date()) -> Bool {
+        guard guiandoAhora(ahora), let d = ultimaDeteccion?.distancia else { return false }
+        return d < distanciaInspeccion
+    }
+
+    /// En modo inspección, un peligro que puede ser la superficie de apoyo del objeto no cuenta.
     func esApoyoDelObjeto(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
-        guard enInspeccion(ahora), estado.nivel == .peligro,
-              let distancia = estado.distancia, distancia >= distanciaPegado else { return false }
+        guard enInspeccion(ahora), estado.nivel == .peligro, !estado.pegadoACamara else { return false }
         return estado.tipo == nil || estado.tipo == "mesa" || estado.tipo == "asiento"
     }
+
+    func peligroReal(_ ahora: Date) -> Bool {
+        obstaculo.nivel == .peligro && !esApoyoDelObjeto(obstaculo, ahora: ahora)
+    }
+
+    // MARK: - Vibración
+
+    /// Vibración que corresponde ahora, combinando obstáculos y guiado (prioridades de la cabecera).
+    public func haptica(_ ahora: Date) -> SalidaHaptica {
+        let ritmoObstaculo = obstaculo.distancia.flatMap {
+            PatronHaptico.intervalo(paraDistancia: $0, maxima: distanciaPrecaucion)
+        } ?? PatronHaptico.intervaloMinimo
+        if peligroReal(ahora) {
+            return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0)
+        }
+        if guiandoAhora(ahora), let d = ultimaDeteccion {
+            let distancia = d.distancia ?? distanciaGuiadoMaxima
+            let intervalo = PatronHaptico.intervalo(paraDistancia: distancia, maxima: distanciaGuiadoMaxima)
+                ?? PatronHaptico.intervaloMaximo
+            // Centrado = vibración fuerte; hacia un lado = más débil (hay que girar el móvil).
+            return SalidaHaptica(intervalo: intervalo, intensidad: d.direccion == .delante ? 1.0 : 0.55)
+        }
+        switch obstaculo.nivel {
+        case .desconocido: return .desconocido
+        case .precaucion, .peligro: return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0)
+        case .libre: return .silencio
+        }
+    }
+
+    // MARK: - Eventos
 
     /// Cambio en el estado de obstáculos → vibración y, si procede, aviso hablado.
     public mutating func alCambiarObstaculo(de anterior: EstadoObstaculo, a nuevo: EstadoObstaculo,
                                             ahora: Date = Date()) -> DecisionDeSalida {
-        var decision = DecisionDeSalida()
-        let apoyo = esApoyoDelObjeto(nuevo, ahora: ahora)
-        switch nuevo.nivel {
-        case .desconocido:
-            decision.haptica = .desconocido
-        case .precaucion, .peligro:
-            let intervalo = nuevo.distancia.flatMap {
-                PatronHaptico.intervalo(paraDistancia: $0, maxima: distanciaPrecaucion)
-            } ?? PatronHaptico.intervaloMinimo
-            // La superficie de apoyo vibra suave para no tapar el guiado hacia el objeto.
-            decision.haptica = SalidaHaptica(intervalo: apoyo ? max(intervalo, 0.3) : intervalo,
-                                             intensidad: apoyo ? 0.5 : 1.0)
-        case .libre:
-            decision.haptica = .silencio
-        }
-
+        obstaculo = nuevo
+        var decision = DecisionDeSalida(haptica: haptica(ahora))
         // Tras un rato en camino libre se olvida el nivel anunciado: al volver a acercarse se avisa de nuevo.
         if nuevo.nivel == .libre, ahora.timeIntervalSince(ultimoAvisoObstaculo) > separacionAvisosObstaculo {
             ultimoNivelAnunciado = .libre
         }
         guard vozActiva else { return decision }
         if nuevo.nivel == .desconocido {
-            // Se avisa al entrar en el estado, no en cada fotograma.
-            if anterior.nivel != .desconocido, let motivo = nuevo.motivo {
+            // Se avisa al entrar en el estado y solo si no se está guiando.
+            if anterior.nivel != .desconocido, !guiandoAhora(ahora), let motivo = nuevo.motivo {
                 decision.voz = MensajeHablado(motivo)
             }
             return decision
         }
-        guard nuevo.nivel != .libre, !apoyo, let distancia = nuevo.distancia else { return decision }
+        guard nuevo.nivel != .libre, !esApoyoDelObjeto(nuevo, ahora: ahora),
+              let distancia = nuevo.distancia else { return decision }
+        // Mientras se guía, la precaución no se dice: solo el peligro interrumpe el guiado.
+        if guiandoAhora(ahora), nuevo.nivel != .peligro { return decision }
         let transcurrido = ahora.timeIntervalSince(ultimoAvisoObstaculo)
         let tipoNuevo = nuevo.tipo != nil && nuevo.tipo != ultimoTipoAnunciado
         // Solo cuenta lo que es nuevo respecto a lo último que se dijo, no respecto al fotograma anterior.
@@ -126,27 +163,64 @@ public struct ArbitroDeSalida: Sendable {
             || (sube && transcurrido > separacionAvisosObstaculo)
             || transcurrido > recordatorioObstaculo
         guard anunciar else { return decision }
-        let que = nuevo.tipo ?? ultimoTipoAnunciado ?? "obstáculo"
-        decision.voz = MensajeHablado("Cuidado, \(que) a \(Formatos.distanciaHablada(distancia))",
-                                      urgente: nuevo.nivel == .peligro)
+        let texto = nuevo.pegadoACamara
+            ? "Cuidado, algo pegado a la cámara"
+            : "Cuidado, \(nuevo.tipo ?? ultimoTipoAnunciado ?? "obstáculo") a \(Formatos.distanciaHablada(distancia))"
+        decision.voz = MensajeHablado(texto, urgente: nuevo.nivel == .peligro)
         ultimoAvisoObstaculo = ahora
         if let tipo = nuevo.tipo { ultimoTipoAnunciado = tipo }
         ultimoNivelAnunciado = nuevo.nivel
         return decision
     }
 
-    /// Nueva detección confirmada del objeto → aviso hablado, salvo que haya un peligro real (prioridad 1).
-    public mutating func alDetectarObjeto(_ deteccion: Deteccion, nombre: String,
-                                          obstaculo: EstadoObstaculo, ahora: Date = Date()) -> MensajeHablado? {
-        if let d = deteccion.distancia, d < distanciaInspeccion { ultimoObjetoCercano = ahora }
-        let bloquea = obstaculo.nivel == .peligro && !esApoyoDelObjeto(obstaculo, ahora: ahora)
-        guard vozActiva, !bloquea,
-              ahora.timeIntervalSince(ultimoAvisoObjeto) > separacionAvisosObjeto else { return nil }
-        var frase = "\(nombre.prefix(1).uppercased())\(nombre.dropFirst()), \(deteccion.direccion.hablada)"
-        if let distancia = deteccion.distancia {
-            frase += ", a \(Formatos.distanciaHablada(distancia))"
+    /// Resultado del detector en cada fotograma procesado (nil = no se ve el objeto) → vibración de
+    /// guiado y frases: dirección y distancia cada pocos segundos, "lo tienes delante" al llegar y
+    /// "lo he perdido" si deja de verse.
+    public mutating func alDetectarObjeto(_ deteccion: Deteccion?, nombre: String,
+                                          ahora: Date = Date()) -> DecisionDeSalida {
+        guard let deteccion else {
+            var decision = DecisionDeSalida(haptica: haptica(ahora))
+            if guiando, ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
+                guiando = false
+                encontradoAnunciado = false
+                ultimaDeteccion = nil
+                decision.haptica = haptica(ahora)
+                if vozActiva, !peligroReal(ahora) {
+                    decision.voz = MensajeHablado("Lo he perdido, mueve el móvil despacio")
+                }
+            }
+            return decision
         }
-        ultimoAvisoObjeto = ahora
-        return MensajeHablado(frase)
+        let reencontrado = !guiando
+        guiando = true
+        ultimaDeteccion = deteccion
+        momentoUltimaDeteccion = ahora
+        var decision = DecisionDeSalida(haptica: haptica(ahora))
+        guard vozActiva, !peligroReal(ahora) else { return decision }
+
+        let distancia = deteccion.distancia
+        let encontrado = deteccion.direccion == .delante && (distancia.map { $0 < distanciaEncontrado } ?? false)
+        if let distancia, distancia > distanciaEncontrado + 0.15 { encontradoAnunciado = false }  // se ha alejado
+        let distanciaHablada = distancia.map { ", a \(Formatos.distanciaHablada($0))" } ?? ""
+        if encontrado, !encontradoAnunciado {
+            encontradoAnunciado = true
+            decision.voz = MensajeHablado("Lo tienes delante\(distanciaHablada). Extiende la mano.", urgente: true)
+        } else if reencontrado || ahora.timeIntervalSince(ultimoAvisoObjeto) > separacionAvisosObjeto {
+            let frase = encontrado
+                ? "Delante\(distanciaHablada)"
+                : "\(nombre.prefix(1).uppercased())\(nombre.dropFirst()), \(deteccion.direccion.hablada)\(distanciaHablada)"
+            decision.voz = MensajeHablado(frase, urgente: reencontrado)
+        }
+        if decision.voz != nil { ultimoAvisoObjeto = ahora }
+        return decision
+    }
+
+    /// Nueva búsqueda: olvida el objeto anterior.
+    public mutating func reiniciarGuiado() {
+        ultimaDeteccion = nil
+        momentoUltimaDeteccion = .distantPast
+        guiando = false
+        encontradoAnunciado = false
+        ultimoAvisoObjeto = .distantPast
     }
 }
