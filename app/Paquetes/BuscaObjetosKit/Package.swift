@@ -33,6 +33,7 @@ let package = Package(
         .testTarget(name: "NucleoTests", dependencies: ["Nucleo"]),
         .testTarget(name: "GuiadoTests", dependencies: ["Guiado", "Nucleo"]),
         .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"]),
+        .testTarget(name: "PercepcionTests", dependencies: ["Percepcion", "Nucleo"]),
     ],
     swiftLanguageModes: [.v5]
 )

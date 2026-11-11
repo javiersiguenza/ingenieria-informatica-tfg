@@ -6,7 +6,7 @@ name: BenchmarkModelos
 options:
   bundleIdPrefix: com.javiersiguenza.tfg
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"  # las variantes de D02 se exportan para iOS 18 (pal4 por grupos lo exige)
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -27,6 +27,12 @@ targets:
       - path: ../modelos/coreml/yoloe-26s.mlpackage
       - path: ../modelos/coreml/yoloe-26m.mlpackage
       - path: ../modelos/coreml/yoloe-26l.mlpackage
+      # D02: variantes comprimidas (modelos/exportar_detector.py); medir con -modelos yoloe-26l-fp16,...
+      - path: ../../modelos/coreml/yoloe-26l-fp16.mlpackage
+      - path: ../../modelos/coreml/yoloe-26l-pal8.mlpackage
+      - path: ../../modelos/coreml/yoloe-26l-lin8.mlpackage
+      - path: ../../modelos/coreml/yoloe-26l-pal6.mlpackage
+      - path: ../../modelos/coreml/yoloe-26l-pal4.mlpackage
     info:
       path: Sources/Info.plist
       properties:

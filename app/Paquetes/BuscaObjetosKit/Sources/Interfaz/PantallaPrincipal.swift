@@ -1,16 +1,19 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Pantalla principal. En D01 muestra la cámara y el estado de obstáculos; los controles de búsqueda
-// por voz (D07) y la accesibilidad completa con VoiceOver (D11) se añaden en sus tareas.
+// Pantalla principal: cámara, estado de obstáculos y, en modo de pruebas, selector del objeto con la
+// caja detectada y los tiempos del detector. La búsqueda por voz (D07) sustituirá al selector y la
+// accesibilidad completa con VoiceOver llega con D11.
 
 import ARKit
+import Consulta
 import Nucleo
+import Percepcion
 import RealityKit
 import SwiftUI
 
 public struct PantallaPrincipal: View {
-    @State private var coordinador = CoordinadorDeBusqueda()
+    @State private var coordinador = CoordinadorDeBusqueda.desdeElPaqueteDeLaApp()
 
     public init() {}
 
@@ -19,7 +22,11 @@ public struct PantallaPrincipal: View {
             VistaAR(coordinador: coordinador)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
+            CajaDeteccion(coordinador: coordinador)
+                .ignoresSafeArea()
             VStack {
+                BarraBusqueda(coordinador: coordinador)
+                    .padding(.horizontal)
                 Spacer()
                 panel
             }
@@ -69,6 +76,94 @@ public struct PantallaPrincipal: View {
         case .precaucion: return .yellow
         case .peligro: return .red
         }
+    }
+}
+
+/// Selector del objeto (modo de pruebas hasta D07) y diagnóstico del detector.
+struct BarraBusqueda: View {
+    let coordinador: CoordinadorDeBusqueda
+
+    var body: some View {
+        HStack(alignment: .top) {
+            if !coordinador.detectorDisponible || coordinador.objetos.isEmpty {
+                Text("Detector no disponible: falta el modelo o el diccionario en la app").font(.headline)
+            } else {
+                Menu {
+                    ForEach(coordinador.objetos, id: \.self) { objeto in
+                        Button(objeto) { coordinador.buscar(objeto) }
+                    }
+                } label: {
+                    Label(coordinador.consulta.map { "Buscando: \($0.nombre)" } ?? "Buscar objeto",
+                          systemImage: "magnifyingglass")
+                        .font(.headline)
+                }
+                if coordinador.estado != .reposo {
+                    Button("Parar", systemImage: "xmark.circle.fill") { coordinador.cancelar() }
+                        .labelStyle(.iconOnly)
+                        .font(.title2)
+                }
+                Spacer()
+                if coordinador.estado != .reposo {
+                    let d = coordinador.diagnostico
+                    Text(String(format: "%.0f ms (prep %.1f · modelo %.0f) · %.0f Hz\nmáx %.3f · desc. %d",
+                                d.msTotal, d.msPreparacion, d.msModelo, d.hz, d.mejorPuntuacion,
+                                d.descartadosPorTamano))
+                        .font(.caption.monospacedDigit())
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// Caja del objeto detectado sobre la cámara (solo visual; la persona ciega recibe voz y vibración).
+struct CajaDeteccion: View {
+    let coordinador: CoordinadorDeBusqueda
+
+    var body: some View {
+        GeometryReader { geometria in
+            if let d = coordinador.deteccion, let consulta = coordinador.consulta {
+                let imagen = coordinador.tamanoImagen
+                let esquina = AspectFill.aVista(x: d.x, y: d.y, anchoImagen: imagen.width, altoImagen: imagen.height,
+                                                anchoVista: geometria.size.width, altoVista: geometria.size.height)
+                let opuesta = AspectFill.aVista(x: d.x + d.ancho, y: d.y + d.alto, anchoImagen: imagen.width,
+                                                altoImagen: imagen.height, anchoVista: geometria.size.width,
+                                                altoVista: geometria.size.height)
+                let etiqueta = String(format: "%@ %.2f", consulta.nombre, d.puntuacion)
+                    + (d.distancia.map { String(format: " · %.2f m", $0) } ?? "")
+                Rectangle()
+                    .stroke(Color.green, lineWidth: 4)
+                    .frame(width: opuesta.x - esquina.x, height: opuesta.y - esquina.y)
+                    .overlay(alignment: .topLeading) {
+                        Text(etiqueta).font(.caption.bold()).padding(4)
+                            .background(Color.green).foregroundStyle(.black).offset(y: -24)
+                    }
+                    .position(x: (esquina.x + opuesta.x) / 2, y: (esquina.y + opuesta.y) / 2)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension CoordinadorDeBusqueda {
+    /// Nombre del modelo compilado y del diccionario dentro del paquete de la app (los genera modelos/).
+    static let recursoModelo = "DetectorYOLOE26L"
+    static let recursoDiccionario = "consultas"
+
+    /// Carga el detector y el diccionario del paquete de la app; si falta alguno, la app sigue
+    /// funcionando con el aviso de obstáculos y avisa en pantalla.
+    @MainActor
+    static func desdeElPaqueteDeLaApp() -> CoordinadorDeBusqueda {
+        let detector: DetectorDeObjetos = Bundle.main.url(forResource: recursoModelo, withExtension: "mlmodelc")
+            .flatMap { try? DetectorYOLOE(url: $0) } ?? DetectorNoDisponible()
+        let diccionario = Bundle.main.url(forResource: recursoDiccionario, withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? DiccionarioDeConsultas(json: $0) }
+        return CoordinadorDeBusqueda(detector: detector, diccionario: diccionario)
     }
 }
 

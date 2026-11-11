@@ -19,7 +19,8 @@ targets:
     type: application
     platform: iOS
     sources:
-      - BuscaObjetos
+      - path: BuscaObjetos
+        excludes: [Generado/LEEME.txt]
     dependencies:
       - package: BuscaObjetosKit
         product: Interfaz

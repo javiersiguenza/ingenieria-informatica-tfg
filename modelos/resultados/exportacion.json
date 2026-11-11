@@ -1,0 +1,42 @@
+{
+  "fp16": {
+    "fichero": "yoloe-26l-fp16.mlpackage",
+    "tamano_mb": 50.7,
+    "bus_pytorch": 0.9066,
+    "bus_coreml": 0.9053,
+    "error_medio_puntuacion": 1e-05,
+    "segundos": 1.8
+  },
+  "pal8": {
+    "fichero": "yoloe-26l-pal8.mlpackage",
+    "tamano_mb": 25.7,
+    "bus_pytorch": 0.9066,
+    "bus_coreml": 0.9082,
+    "error_medio_puntuacion": 1e-05,
+    "segundos": 60.3
+  },
+  "lin8": {
+    "fichero": "yoloe-26l-lin8.mlpackage",
+    "tamano_mb": 25.6,
+    "bus_pytorch": 0.9066,
+    "bus_coreml": 0.9038,
+    "error_medio_puntuacion": 1e-05,
+    "segundos": 5.6
+  },
+  "pal6": {
+    "fichero": "yoloe-26l-pal6.mlpackage",
+    "tamano_mb": 19.3,
+    "bus_pytorch": 0.9066,
+    "bus_coreml": 0.8779,
+    "error_medio_puntuacion": 6e-05,
+    "segundos": 20.9
+  },
+  "pal4": {
+    "fichero": "yoloe-26l-pal4.mlpackage",
+    "tamano_mb": 13.1,
+    "bus_pytorch": 0.9066,
+    "bus_coreml": 0.8291,
+    "error_medio_puntuacion": 0.00089,
+    "segundos": 19.1
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "fp16": {
+    "mAP50": 0.5844,
+    "mAP50_95": 0.4127,
+    "segundos": 6,
+    "objetos": {
+      "gafas": {
+        "imagenes": 20,
+        "cajas": 12,
+        "AP50": 0.9738,
+        "AP50_95": 0.7201
+      },
+      "gafas de sol": {
+        "imagenes": 20,
+        "cajas": 21,
+        "AP50": 0.4497,
+        "AP50_95": 0.174
+      },
+      "llaves": {
+        "imagenes": 20,
+        "cajas": 18,
+        "AP50": 0.1124,
+        "AP50_95": 0.0575
+      },
+      "mando a distancia": {
+        "imagenes": 20,
+        "cajas": 23,
+        "AP50": 0.7596,
+        "AP50_95": 0.5389
+      },
+      "móvil": {
+        "imagenes": 20,
+        "cajas": 15,
+        "AP50": 0.6815,
+        "AP50_95": 0.4965
+      },
+      "cartera": {
+        "imagenes": 20,
+        "cajas": 11,
+        "AP50": 0.5432,
+        "AP50_95": 0.4366
+      },
+      "libro": {
+        "imagenes": 20,
+        "cajas": 84,
+        "AP50": 0.2014,
+        "AP50_95": 0.1273
+      },
+      "taza": {
+        "imagenes": 20,
+        "cajas": 16,
+        "AP50": 0.4881,
+        "AP50_95": 0.3792
+      },
+      "botella": {
+        "imagenes": 20,
+        "cajas": 33,
+        "AP50": 0.6118,
+        "AP50_95": 0.4246
+      },
+      "mochila": {
+        "imagenes": 20,
+        "cajas": 16,
+        "AP50": 0.5515,
+        "AP50_95": 0.2951
+      },
+      "zapato": {
+        "imagenes": 20,
+        "cajas": 61,
+        "AP50": 0.618,
+        "AP50_95": 0.4222
+      },
+      "auriculares": {
+        "imagenes": 20,
+        "cajas": 14,
+        "AP50": 0.2901,
+        "AP50_95": 0.2366
+      },
+      "portátil": {
+        "imagenes": 20,
+        "cajas": 15,
+        "AP50": 0.8375,
+        "AP50_95": 0.6811
+      },
+      "ratón": {
+        "imagenes": 20,
+        "cajas": 12,
+        "AP50": 0.9741,
+        "AP50_95": 0.6906
+      },
+      "silla": {
+        "imagenes": 20,
+        "cajas": 18,
+        "AP50": 0.7508,
+        "AP50_95": 0.5193
+      },
+      "cojín": {
+        "imagenes": 20,
+        "cajas": 51,
+        "AP50": 0.5066,
+        "AP50_95": 0.4041
+      }
+    }
+  }
+}

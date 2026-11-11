@@ -71,6 +71,8 @@ final class Benchmark: ObservableObject {
     let repeticiones = UserDefaults.standard.integer(forKey: "reps") > 0 ? UserDefaults.standard.integer(forKey: "reps") : 100
     let calentamiento = 10
     let soloModelo = UserDefaults.standard.string(forKey: "solo")
+    /// -modelos a,b,c: lista explícita (D02 la usa para las variantes comprimidas de YOLOE-26 L).
+    let listaModelos = UserDefaults.standard.string(forKey: "modelos")?.split(separator: ",").map(String.init)
     var autoejecutar: Bool { UserDefaults.standard.bool(forKey: "autorun") }
 
     static let modelos = [
@@ -87,7 +89,8 @@ final class Benchmark: ObservableObject {
         let reps = repeticiones, warm = calentamiento
         let inverso = UserDefaults.standard.bool(forKey: "inverso")
         let pausa = UserDefaults.standard.integer(forKey: "pausa") > 0 ? UserDefaults.standard.integer(forKey: "pausa") : 2
-        let modelos = soloModelo.map { [$0] } ?? (inverso ? Self.modelos.reversed() : Self.modelos)
+        let base = listaModelos ?? Self.modelos
+        let modelos = soloModelo.map { [$0] } ?? (inverso ? base.reversed() : base)
         Task.detached(priority: .userInitiated) {
             var informe = Informe(dispositivo: Self.identificadorDispositivo(),
                                   sistema: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
