@@ -1,3 +1,5 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Prueba 3: buscar un objeto en una foto con la misma cadena que usará la app.
 
 Proyecto desarrollado como parte del Trabajo de Fin de Estudios del

@@ -1,3 +1,5 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Prueba 1 (plan B): exportar YOLO-World a Core ML con un vocabulario fijo.
 
 Proyecto desarrollado como parte del Trabajo de Fin de Estudios del

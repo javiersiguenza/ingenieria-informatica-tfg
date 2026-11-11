@@ -1,5 +1,5 @@
-// Proyecto desarrollado como parte del Trabajo de Fin de Estudios
-// del Grado en Ingeniería Informática de UNIR.
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Detector de vocabulario abierto (YOLO-World v2 S en Core ML) con el vector de la consulta como
 // entrada. Busca un único objeto por fotograma y calcula su dirección y su distancia con el LiDAR.

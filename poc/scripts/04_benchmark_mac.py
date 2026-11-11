@@ -1,3 +1,5 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Prueba 4: tiempos de inferencia de los modelos Core ML en el Mac (referencia, no sustituye al iPhone).
 
 Proyecto desarrollado como parte del Trabajo de Fin de Estudios del

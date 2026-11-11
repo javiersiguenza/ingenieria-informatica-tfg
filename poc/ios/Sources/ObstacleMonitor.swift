@@ -1,5 +1,5 @@
-// Proyecto desarrollado como parte del Trabajo de Fin de Estudios
-// del Grado en Ingeniería Informática de UNIR.
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Detecta obstáculos delante del usuario con la profundidad del LiDAR (ARKit)
 // y los clasifica con los planos que reconoce ARKit (mesa, asiento, pared...).

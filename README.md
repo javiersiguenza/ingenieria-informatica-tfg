@@ -11,9 +11,12 @@ ejecuta en el dispositivo: ninguna imagen sale del teléfono.
 
 | Carpeta | Contenido |
 |---|---|
-| `poc/` | Prueba de concepto: conversión del detector de vocabulario abierto (YOLO-World) a Core ML con el texto como entrada |
-| `poc/ios/` | App iOS de la prueba de concepto: aviso de obstáculos con LiDAR, ARKit, Core Haptics y voz |
+| `app/` | **App iOS definitiva**: proyecto XcodeGen + paquete Swift con los módulos de la arquitectura (ver `app/README.md`) |
+| `benchmark/` | Comparativa de detectores (YOLO-World, YOLOE-11, YOLOE-26) en precisión y latencia en iPhone, iPad y Mac |
+| `datos/coco_lvis/` | Subconjunto de COCO 2017 + LVIS v1 para calibrar y evaluar el detector: script y manifiesto |
 | `datos/orbit/` | Conjunto de validación realista a partir de ORBIT (vídeos de personas ciegas): script de descarga selectiva y manifiesto |
+| `poc/` | Prueba de concepto (congelada): conversión del detector a Core ML con el texto como entrada y app iOS inicial |
+| `scripts/` | Utilidades del repositorio (comprobación de cabeceras de licencia) |
 
 ## Licencia
 

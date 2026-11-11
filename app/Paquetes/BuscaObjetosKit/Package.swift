@@ -1,0 +1,38 @@
+// swift-tools-version: 6.0
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Módulos de la app (arquitectura.md §4, AD-17). Las dependencias van siempre hacia Nucleo y
+// ningún módulo de dominio depende de Interfaz.
+
+import PackageDescription
+
+let package = Package(
+    name: "BuscaObjetosKit",
+    defaultLocalization: "es",
+    platforms: [.iOS(.v18)],
+    products: [
+        .library(name: "Interfaz", targets: ["Interfaz"]),
+    ],
+    targets: [
+        // Tipos de dominio y lógica pura (solo Foundation y simd): todo lo que se puede probar sin dispositivo.
+        .target(name: "Nucleo"),
+        // Una vez por búsqueda: voz → objeto → inglés → vector (D03, D05, D06, D07).
+        .target(name: "Consulta", dependencies: ["Nucleo"]),
+        // Cada fotograma: sesión ARKit, detector, filtros y fusión 3D (D02, D04, D08).
+        .target(name: "Percepcion", dependencies: ["Nucleo"]),
+        // Cada fotograma: obstáculos con LiDAR y fallo seguro (RF-06).
+        .target(name: "Seguridad", dependencies: ["Nucleo"]),
+        // Árbitro de salida, háptica y voz (D09, D10).
+        .target(name: "Guiado", dependencies: ["Nucleo"]),
+        // Métricas locales y cliente de la API (D12, D13).
+        .target(name: "Datos", dependencies: ["Nucleo"]),
+        // SwiftUI y coordinador de la búsqueda.
+        .target(name: "Interfaz", dependencies: ["Nucleo", "Consulta", "Percepcion", "Seguridad", "Guiado", "Datos"]),
+
+        .testTarget(name: "NucleoTests", dependencies: ["Nucleo"]),
+        .testTarget(name: "GuiadoTests", dependencies: ["Guiado", "Nucleo"]),
+        .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"]),
+    ],
+    swiftLanguageModes: [.v5]
+)

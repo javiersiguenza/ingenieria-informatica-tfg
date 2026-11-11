@@ -1,3 +1,5 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Prueba 2 (plan A): YOLO-World en Core ML con el texto como entrada en tiempo de ejecución.
 
 Proyecto desarrollado como parte del Trabajo de Fin de Estudios del

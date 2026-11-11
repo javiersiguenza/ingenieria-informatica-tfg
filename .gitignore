@@ -35,3 +35,8 @@ benchmark/ios/build/
 benchmark/ios/build-sim/
 benchmark/resultados/*.log
 mobileclip*.ts
+# App definitiva: proyecto generado por XcodeGen y compilaciones
+app/*.xcodeproj/
+app/build/
+app/Paquetes/*/.build/
+app/Paquetes/*/.swiftpm/

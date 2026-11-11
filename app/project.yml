@@ -1,0 +1,47 @@
+# App definitiva (tarea D01) — TFG Grado en Ingeniería Informática, UNIR.
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+# Generar el proyecto con: xcodegen generate   (el .xcodeproj no se versiona)
+name: BuscaObjetos
+options:
+  bundleIdPrefix: com.javiersiguenza.tfg
+  deploymentTarget:
+    iOS: "18.0"   # AD-18: la API programática de Translation exige iOS 18
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 37955N56C3
+packages:
+  BuscaObjetosKit:
+    path: Paquetes/BuscaObjetosKit
+targets:
+  BuscaObjetos:
+    type: application
+    platform: iOS
+    sources:
+      - BuscaObjetos
+    dependencies:
+      - package: BuscaObjetosKit
+        product: Interfaz
+    info:
+      path: BuscaObjetos/Info.plist
+      properties:
+        CFBundleDisplayName: BuscaObjetos
+        CFBundleDevelopmentRegion: es
+        NSCameraUsageDescription: "La cámara y el sensor LiDAR se usan para encontrar objetos y avisar de obstáculos. Las imágenes no salen del dispositivo."
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arkit]
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.javiersiguenza.tfg.buscaobjetos
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+schemes:
+  BuscaObjetos:
+    build:
+      targets:
+        BuscaObjetos: all
+    run:
+      config: Debug

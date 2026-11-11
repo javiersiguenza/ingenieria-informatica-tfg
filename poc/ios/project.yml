@@ -1,4 +1,5 @@
 # Prueba de concepto iOS — TFG Grado en Ingeniería Informática, UNIR.
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 # Generar el proyecto con: xcodegen generate
 name: BuscaObjetosPoC
 options:
