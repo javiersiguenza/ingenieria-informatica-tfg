@@ -11,12 +11,14 @@ Scripts que generan los modelos Core ML de la app. Los pesos y los `.mlpackage` 
 |---|---|
 | `exportar_detector.py` | YOLOE-26 L → Core ML (iOS 18) en FP16 y cuatro variantes con los pesos comprimidos |
 | `evaluar_coreml.py` | mAP50 de cada variante **ejecutando Core ML** en la partición de evaluación de COCO/LVIS (protocolo de T03) |
-| `preparar_app.py` | Copia la variante elegida a la app como `DetectorYOLOE26L.mlpackage` y genera un `consultas.json` provisional |
+| `preparar_app.py` | Copia la variante elegida a la app como `DetectorYOLOE26L.mlpackage` |
+| `diccionario/` | Diccionario de 145 objetos y generador de `consultas.json` (D03, ver su [README](diccionario/README.md)) |
 
 ```bash
 poc/.venv/bin/python modelos/exportar_detector.py      # ~2 min (necesita scikit-learn para la paletización)
 poc/.venv/bin/python modelos/evaluar_coreml.py         # ~3 min por variante en un Mac M5
 poc/.venv/bin/python modelos/preparar_app.py --variante pal8
+poc/.venv/bin/python modelos/diccionario/generar_diccionario.py
 cd app && xcodegen generate                            # y compilar en Xcode
 ```
 

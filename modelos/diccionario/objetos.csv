@@ -1,0 +1,146 @@
+id;categoria;es;en;tam_min;tam_max;coco;lvis;lvis_rel;notas
+gafas;Personal;gafas|lentes|anteojos|gafas graduadas|gafas de ver;glasses|eyeglasses;0.08;0.22;;995;1035|98;Objeto más citado en los estudios de búsqueda
+gafas_negras;Personal;gafas negras|lentes negras;black glasses;0.08;0.22;;995;1035|98;Ejemplo de descripción por atributos (RF-15); COCO/LVIS no anotan color: comparte etiquetas con gafas
+gafas_sol;Personal;gafas de sol|lentes de sol;sunglasses;0.08;0.22;;1035;995;
+llaves;Personal;llaves|llave|llavero|las llaves de casa;keys|a bunch of keys;0.03;0.18;;605;606;
+cartera;Personal;cartera|billetera|monedero;wallet;0.06;0.25;;1156;35|841;
+bolso;Personal;bolso|bolsa de mano;handbag|purse;0.15;0.60;handbag;35;218|1156|153|841;COCO handbag manda en presencia/ausencia
+mochila;Personal;mochila;backpack;0.25;0.75;backpack;34;35;
+maleta;Personal;maleta|equipaje;suitcase;0.35;1.00;suitcase;36;153;
+reloj;Personal;reloj|reloj de pulsera|reloj inteligente;wristwatch|watch;0.03;0.30;;1161;1197|1198|271;"reloj" a secas = de pulsera; el de pared es otra entrada
+pulsera;Personal;pulsera|brazalete;bracelet;0.04;0.25;;146;1198|1197;
+anillo;Personal;anillo|sortija|alianza;ring;0.01;0.05;;885;;Muy pequeño: detección difícil a distancia
+collar;Personal;collar|colgante|cadena;necklace;0.05;0.60;;715;;
+pendientes;Personal;pendientes|pendiente|aretes|zarcillos;earrings;0.01;0.10;;411;;Muy pequeño
+paraguas;Personal;paraguas;umbrella;0.25;1.10;umbrella;1133;;
+baston;Personal;bastón|bastón blanco|bastón plegable;white cane|walking cane;0.25;1.60;;198;1153;Plegado mide unos 0,3 m
+tarjeta;Personal;tarjeta|tarjeta de crédito|tarjeta bancaria|DNI|carné;credit card|identity card;0.05;0.12;;211|212;174|606;LVIS no tiene tarjeta de crédito: se usan identity_card y card
+monedas;Personal;monedas|moneda|suelto;coins;0.01;0.04;;288;697;
+dinero;Personal;dinero|billetes|billete;banknotes|money;0.10;0.20;;697;288;
+pasaporte;Personal;pasaporte;passport;0.09;0.20;;770;;
+panuelo;Personal;pañuelo;handkerchief;0.15;0.50;;539;921|48;
+panuelos_papel;Personal;pañuelos de papel|kleenex|clínex;tissues|tissue paper;0.08;0.30;;1093;1098|757;
+medicamentos;Salud;medicamentos|medicinas|pastillas|caja de pastillas|pastillero|medicina;medicine|pill bottle|box of pills;0.03;0.20;;683;;Relevante para la autonomía; pocas imágenes en LVIS
+termometro;Salud;termómetro;thermometer;0.08;0.30;;1081;;
+lupa;Salud;lupa;magnifying glass;0.08;0.30;;;;Sin categoría en COCO/LVIS: umbral por defecto (D04)
+movil;Electrónica;móvil|teléfono móvil|celular|smartphone|iphone;mobile phone|smartphone;0.08;0.22;cell phone;230;1072;
+telefono;Electrónica;teléfono|teléfono fijo|teléfono inalámbrico;telephone|cordless phone;0.10;0.35;;1072;230;"teléfono" a secas = fijo; el móvil tiene su entrada
+mando;Electrónica;mando|mando a distancia|mando de la tele|control remoto;remote control|TV remote;0.08;0.30;remote;881;;
+auriculares;Electrónica;auriculares|cascos|cascos de música;headphones|earphones;0.03;0.30;;409|551;;
+portatil;Electrónica;portátil|ordenador portátil;laptop;0.25;0.55;laptop;631;;
+tableta;Electrónica;tableta|tablet|ipad;tablet computer|iPad;0.15;0.40;;;631|230;Sin categoría en COCO/LVIS: umbral por defecto (D04)
+raton;Electrónica;ratón|ratón del ordenador;computer mouse;0.05;0.18;mouse;705;;
+teclado;Electrónica;teclado;computer keyboard;0.25;0.60;keyboard;296;;
+cargador;Electrónica;cargador|cargador del móvil;phone charger|charger;0.03;0.15;;;;Sin categoría en COCO/LVIS: umbral por defecto (D04)
+cable;Electrónica;cable|cable del cargador;charging cable|cable;0.10;2.00;;;;Sin categoría en COCO/LVIS: umbral por defecto (D04)
+pilas;Electrónica;pilas|pila|baterías;batteries;0.01;0.10;;70;;
+linterna;Electrónica;linterna;flashlight;0.08;0.40;;457;;
+camara;Electrónica;cámara|cámara de fotos;camera;0.06;0.30;;189;190;
+altavoz;Electrónica;altavoz|altavoz inteligente;speaker|smart speaker;0.05;0.60;;655;866;
+radio;Electrónica;radio|transistor;radio;0.10;0.50;;866;655;
+television;Electrónica;televisión|tele|televisor;television|TV;0.40;2.00;tv;1077;;
+reloj_pared;Electrónica;reloj de pared;wall clock|clock;0.15;0.80;clock;271|1154;4;COCO clock incluye todos los relojes de pared y mesa
+despertador;Electrónica;despertador;alarm clock;0.06;0.30;;4;271;
+calculadora;Electrónica;calculadora;calculator;0.07;0.25;;184;;
+lampara;Electrónica;lámpara|flexo|lámpara de mesa;lamp|table lamp;0.20;1.80;;626|1051;645;
+bombilla;Electrónica;bombilla;light bulb;0.05;0.20;;645;626;
+secador;Electrónica;secador|secador de pelo;hair dryer;0.15;0.35;hair drier;534;;
+maquinilla;Electrónica;maquinilla de afeitar|afeitadora|cuchilla de afeitar;razor|electric shaver;0.08;0.25;;939;874;
+bascula;Electrónica;báscula|peso;bathroom scale;0.20;0.45;;919;;
+ventilador;Electrónica;ventilador;electric fan;0.20;1.50;;429;;
+enchufe;Hogar;enchufe|toma de corriente;wall socket|power outlet;0.04;0.20;;1155;;Útil para enchufar el cargador
+zapato;Ropa y calzado;zapato|zapatos|zapatilla|zapatillas|zapatillas deportivas|deportivas;shoe|sneaker;0.15;0.40;;948;132|911|973|459;"zapatillas" a secas = deportivas (uso en España)
+botas;Ropa y calzado;botas|bota|botines;boots;0.15;0.60;;132;948;
+sandalias;Ropa y calzado;sandalias|sandalia|chanclas|chancla;sandals|flip-flops;0.15;0.35;;911|459;948|973;
+zapatillas_casa;Ropa y calzado;zapatillas de casa|pantuflas|zapatillas de estar por casa;slippers;0.15;0.35;;973;948|459;
+calcetines;Ropa y calzado;calcetines|calcetín;socks;0.08;0.50;;981;;
+gorra;Ropa y calzado;gorra;baseball cap;0.15;0.35;;59;544|203|75;
+sombrero;Ropa y calzado;sombrero;hat;0.20;0.60;;544;59|75|203;
+gorro;Ropa y calzado;gorro|gorro de lana;beanie|knit hat;0.15;0.35;;75;544|203;
+bufanda;Ropa y calzado;bufanda|fular;scarf;0.20;2.00;;921;539;
+guantes;Ropa y calzado;guantes|guante|manoplas;gloves;0.15;0.35;;500|695;60;
+chaqueta;Ropa y calzado;chaqueta|cazadora|chaquetón;jacket;0.40;1.20;;589;277|1042|213;
+abrigo;Ropa y calzado;abrigo;coat;0.50;1.40;;277;589;
+jersey;Ropa y calzado;jersey|suéter|sudadera;sweater;0.30;1.00;;1042;589|213;
+camisa;Ropa y calzado;camisa|camiseta;shirt;0.30;1.00;;947;;
+pantalon;Ropa y calzado;pantalón|pantalones|vaqueros;trousers|pants;0.30;1.30;;1122;951|1040;
+cinturon;Ropa y calzado;cinturón;belt;0.10;1.30;;88;;
+corbata;Ropa y calzado;corbata;necktie;0.20;1.60;tie;716;;
+percha;Ropa y calzado;percha;clothes hanger;0.30;0.50;;278;;
+diadema;Ropa y calzado;diadema;headband;0.10;0.25;;547;1197;
+taza;Cocina;taza|tazón de desayuno;mug|cup;0.05;0.20;cup;708|344|1068;377|498;COCO cup incluye tazas y vasos
+vaso;Cocina;vaso;drinking glass;0.05;0.25;;498;344|708|1190;
+copa;Cocina;copa|copa de vino;wine glass;0.10;0.30;wine glass;1190;498;
+botella;Cocina;botella|botella de agua;bottle|water bottle;0.10;0.45;bottle;133|83|1162|1188|1082;;
+termo;Cocina;termo;thermos|vacuum flask;0.15;0.45;;1082;1162|133;
+plato;Cocina;plato;plate;0.12;0.40;;818;139|915;
+cuenco;Cocina;cuenco|bol|tazón;bowl;0.08;0.35;bowl;139;818;
+cuchara;Cocina;cuchara|cucharilla;spoon;0.10;0.30;spoon;1000;622;
+tenedor;Cocina;tenedor;fork;0.12;0.30;fork;469;;
+cuchillo;Cocina;cuchillo;knife;0.10;0.40;knife;615;;
+olla;Cocina;olla|cazo|cacerola|cazuela;cooking pot|saucepan;0.15;0.50;;836|914;751;
+sarten;Cocina;sartén;frying pan;0.20;0.60;;477;751;
+tabla_cortar;Cocina;tabla de cortar|tabla de picar;cutting board;0.20;0.60;;253;;
+tetera;Cocina;tetera;teapot;0.12;0.35;;1070;604;
+hervidor;Cocina;hervidor|hervidor de agua;electric kettle;0.15;0.35;;604;1070;
+bandeja;Cocina;bandeja;tray;0.25;0.70;;1117;;
+jarra;Cocina;jarra;pitcher|jug;0.12;0.40;;814|1166;;
+tarro;Cocina;tarro|bote;jar;0.05;0.30;;591;199;
+lata;Cocina;lata|lata de refresco;can|soda can;0.05;0.25;;192;;
+salero;Cocina;salero|sal;salt shaker;0.04;0.20;;910;790;
+pimentero;Cocina;pimentero|molinillo de pimienta|pimienta;pepper mill|pepper shaker;0.06;0.30;;790;910;
+espatula;Cocina;espátula|paleta de cocina;spatula;0.15;0.40;;993;622;
+cucharon;Cocina;cucharón|cazo de servir;ladle;0.20;0.45;;622;1000|993;
+esponja;Cocina;esponja|estropajo;sponge;0.05;0.20;;999;;
+trapo;Cocina;trapo|trapo de cocina|paño de cocina;dish towel;0.20;0.80;;372;1108|536;
+tijeras;Cocina;tijeras|tijera;scissors;0.08;0.35;scissors;923;;
+cafetera;Cocina;cafetera;coffee maker|coffee machine;0.15;0.50;;284;;
+tostadora;Cocina;tostadora;toaster;0.20;0.45;toaster;1095;;
+microondas;Cocina;microondas;microwave oven;0.35;0.70;microwave;687;;
+batidora;Cocina;batidora|licuadora;blender;0.15;0.50;;112;;
+manzana;Cocina;manzana;apple;0.05;0.12;apple;12;;
+platano;Cocina;plátano|banana;banana;0.10;0.30;banana;45;;
+naranja;Cocina;naranja;orange;0.05;0.12;orange;735;;"naranja" también es un color: el extractor (D07) decide
+pan;Cocina;pan|barra de pan;bread;0.05;0.70;;150;;
+leche;Cocina;leche|brick de leche|cartón de leche;milk carton;0.10;0.35;;689;220;
+huevos;Cocina;huevos|huevo;eggs;0.04;0.35;;415;;
+cepillo_dientes;Baño;cepillo de dientes;toothbrush;0.12;0.25;toothbrush;1102;;
+pasta_dientes;Baño;pasta de dientes|dentífrico;toothpaste;0.10;0.25;;1103;;
+cepillo_pelo;Baño;cepillo|cepillo de pelo|peine;hairbrush|comb;0.10;0.30;;524;;LVIS no tiene peine
+jabon;Baño;jabón|pastilla de jabón|gel;soap|soap bottle;0.05;0.25;;979;935;
+champu;Baño;champú;shampoo bottle;0.10;0.35;;935;979;
+toalla;Baño;toalla|toalla de baño|toalla de manos;towel;0.25;1.60;;1108|66|536;372;
+papel_higienico;Baño;papel higiénico|rollo de papel;toilet paper;0.08;0.45;;1098;757|1093;
+rollo_cocina;Baño;rollo de cocina|papel de cocina;paper towel roll;0.15;0.35;;757;1098;
+perfume;Baño;perfume|colonia;perfume bottle;0.05;0.20;;791;;
+espejo;Baño;espejo;mirror;0.15;2.00;;694|535;;
+libro;Hogar;libro;book;0.10;0.45;book;127|542|758;724|129;
+cuaderno;Hogar;cuaderno|libreta|bloc de notas;notebook|notepad;0.10;0.35;;724|725;127;
+boligrafo;Hogar;bolígrafo|boli|pluma;pen;0.10;0.18;;781;782|670;
+lapiz;Hogar;lápiz;pencil;0.05;0.20;;782;781;
+rotulador;Hogar;rotulador|marcador;marker pen;0.10;0.18;;670;781;
+sobre;Hogar;sobre|carta;envelope|letter;0.10;0.35;;424;212|834;
+grapadora;Hogar;grapadora;stapler;0.08;0.25;;1006;;
+celo;Hogar;celo|cinta adhesiva|cinta de embalar;adhesive tape|tape roll;0.05;0.20;;1061;;
+caja;Hogar;caja|caja de cartón;box|cardboard box;0.05;1.00;;143;220;
+bolsa;Hogar;bolsa|bolsa de plástico|bolsa de la compra;plastic bag|shopping bag;0.15;0.80;;898|949;35|218;
+cesta;Hogar;cesta|cesto|canasta;basket;0.20;0.70;;61;;
+cubo;Hogar;cubo|balde;bucket;0.20;0.50;;160;23;
+papelera;Hogar;papelera|cubo de basura|basura|cubo de la basura;trash can;0.20;1.00;;23;160;
+escoba;Hogar;escoba;broom;0.80;1.60;;156;1039;
+fregona;Hogar;fregona;mop;0.80;1.60;;1039;156;
+vela;Hogar;vela;candle;0.05;0.35;;194;195;
+jarron;Hogar;jarrón|florero;vase;0.10;0.70;vase;1139;;
+manta;Hogar;manta|mantita;blanket;0.60;2.50;;110;79;
+cojin;Hogar;cojín;cushion;0.25;0.75;;351;804;
+almohada;Hogar;almohada;pillow;0.30;0.90;;804;351;
+silla;Hogar;silla|sillón|butaca;chair;0.35;1.30;chair;232|19|464|889|358|878|558;1179;
+taburete;Hogar;taburete;stool;0.25;0.90;;1018;232;
+juguete;Hogar;juguete;toy;0.03;1.00;;1110;1071|41;
+peluche;Hogar;peluche|muñeco de peluche;teddy bear|stuffed animal;0.10;1.00;teddy bear;1071;1110;
+pelota;Hogar;pelota|balón;ball;0.03;0.30;sports ball;41;;
+collar_perro;Hogar;collar del perro|collar de perro;dog collar;0.15;0.60;;379;715;
+tabaco;Hogar;tabaco|cigarrillos|paquete de tabaco;pack of cigarettes|cigarettes;0.05;0.12;;259;260;
+mechero;Hogar;mechero|encendedor;lighter;0.05;0.10;;;;Sin categoría en COCO/LVIS: umbral por defecto (D04)
+cenicero;Hogar;cenicero;ashtray;0.08;0.25;;24;;
+candado;Hogar;candado;padlock;0.03;0.12;;746;;

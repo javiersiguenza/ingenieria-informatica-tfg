@@ -2,13 +2,18 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Diccionario de objetos con su traducción, sinónimos, vector precalculado, umbral y tamaño. El
-// fichero lo genera D03 (≥ 100 objetos) y el umbral, D04; aquí solo se define el formato y la carga.
+// fichero (consultas.json v2) lo genera modelos/diccionario/generar_diccionario.py (D03) a partir de
+// objetos.csv; el umbral por objeto lo calibra D04. Aquí se define el formato, la carga y la búsqueda.
 
 import Foundation
 import Nucleo
 
 public struct EntradaDiccionario: Codable, Equatable, Sendable {
-    /// Nombre en español y sinónimos ("gafas", "lentes").
+    /// Identificador estable ("gafas_sol"); opcional para leer diccionarios de la v1.
+    public var id: String?
+    /// Agrupación para el selector ("Cocina"); opcional por la misma razón.
+    public var categoria: String?
+    /// Nombre en español, sinónimos y plurales ("gafas", "lentes"); el primero es el que se muestra.
     public var es: [String]
     /// Texto en inglés con el que se calculó el vector.
     public var en: String
@@ -18,10 +23,19 @@ public struct EntradaDiccionario: Codable, Equatable, Sendable {
     public var tamano: [Float]?
 }
 
+/// Objetos de una categoría, para el selector de la app.
+public struct GrupoDeObjetos: Equatable, Sendable, Identifiable {
+    public var categoria: String
+    /// Primer nombre de cada entrada, en orden alfabético español.
+    public var nombres: [String]
+    public var id: String { categoria }
+}
+
 public struct DiccionarioDeConsultas: Sendable {
     public enum Error: Swift.Error, Equatable {
         case dimensionIncorrecta(objeto: String, esperada: Int, encontrada: Int)
         case rangoIncorrecto(objeto: String)
+        case nombreRepetido(String)
     }
 
     public static let dimensionVector = 512
@@ -43,9 +57,33 @@ public struct DiccionarioDeConsultas: Sendable {
         self.entradas = entradas
         var indice: [String: EntradaDiccionario] = [:]
         for entrada in entradas {
-            for nombre in entrada.es { indice[Self.normalizar(nombre)] = entrada }
+            for nombre in entrada.es {
+                let clave = Self.normalizar(nombre)
+                // Un nombre en dos objetos haría la búsqueda ambigua (el generador ya lo comprueba).
+                if let previa = indice[clave], previa != entrada { throw Error.nombreRepetido(nombre) }
+                indice[clave] = entrada
+            }
         }
         porNombre = indice
+    }
+
+    /// Objetos agrupados por categoría (en el orden en que aparecen en el fichero) y ordenados
+    /// alfabéticamente dentro de cada una. Las entradas sin categoría van a «Otros».
+    public var grupos: [GrupoDeObjetos] {
+        var orden: [String] = []
+        var nombres: [String: [String]] = [:]
+        for entrada in entradas {
+            guard let nombre = entrada.es.first else { continue }
+            let categoria = entrada.categoria ?? "Otros"
+            if nombres[categoria] == nil { orden.append(categoria) }
+            nombres[categoria, default: []].append(nombre)
+        }
+        let espanol = Locale(identifier: "es_ES")
+        return orden.map { categoria in
+            GrupoDeObjetos(categoria: categoria, nombres: nombres[categoria, default: []].sorted {
+                $0.compare($1, options: [.caseInsensitive, .diacriticInsensitive], locale: espanol) == .orderedAscending
+            })
+        }
     }
 
     /// Busca por nombre en español sin distinguir mayúsculas ni tildes.

@@ -95,9 +95,15 @@ struct BarraBusqueda: View {
             if !coordinador.detectorDisponible || coordinador.objetos.isEmpty {
                 Text("Detector no disponible: falta el modelo o el diccionario en la app").font(.headline)
             } else {
+                // Selector de pruebas hasta que llegue la voz (D07): un submenú por categoría,
+                // porque el diccionario tiene más de cien objetos.
                 Menu {
-                    ForEach(coordinador.objetos, id: \.self) { objeto in
-                        Button(objeto) { coordinador.buscar(objeto) }
+                    ForEach(coordinador.grupos) { grupo in
+                        Menu(grupo.categoria) {
+                            ForEach(grupo.nombres, id: \.self) { objeto in
+                                Button(objeto) { coordinador.buscar(objeto) }
+                            }
+                        }
                     }
                 } label: {
                     Label(coordinador.consulta.map { "Buscando: \($0.nombre)" } ?? "Buscar objeto",

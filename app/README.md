@@ -60,7 +60,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | DetectorYOLOE + PreparadorDeImagen (vImage) | Percepcion | Hecho: YOLOE-26 L pal8, 25,7 MB, 13,1 ms en el iPhone | D02 |
 | FiltroDeDetecciones (umbral por objeto) | Nucleo | Con pruebas; umbral común provisional 0,25 hasta calibrar | D04 |
 | Fusion3D | Percepcion | Pendiente | D08 |
-| DiccionarioDeConsultas | Consulta | Formato y carga, con pruebas; diccionario provisional de 17 objetos | D03 |
+| DiccionarioDeConsultas | Consulta | Hecho, con pruebas: formato v2 (id, categoría), búsqueda sin tildes con sinónimos y plurales, grupos para el selector; 145 objetos generados por `modelos/diccionario/` (umbral común provisional hasta D04) | D03 |
 | Codificador, Traductor, Voz, Extractor | Consulta | Contratos | D05, D06, D07 |
 | RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |

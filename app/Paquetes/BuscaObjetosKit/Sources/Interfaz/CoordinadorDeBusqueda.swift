@@ -28,6 +28,8 @@ public final class CoordinadorDeBusqueda {
     public private(set) var tamanoImagen = CGSize(width: 1440, height: 1920)
     /// Objetos del diccionario que se pueden buscar (primer nombre de cada entrada).
     public let objetos: [String]
+    /// Los mismos objetos agrupados por categoría, para el selector.
+    public let grupos: [GrupoDeObjetos]
     public var detectorDisponible: Bool { !(detector is DetectorNoDisponible) }
     public var vozActiva = true {
         didSet { arbitro.vozActiva = vozActiva }
@@ -54,6 +56,7 @@ public final class CoordinadorDeBusqueda {
         self.diccionario = diccionario
         self.metricas = metricas
         objetos = diccionario?.entradas.compactMap(\.es.first) ?? []
+        grupos = diccionario?.grupos ?? []
         sesion.alCambiarAnclas { [weak self] anclas in self?.monitor.actualizarSuelo(con: anclas) }
         sesion.alRecibirFotograma { [weak self] frame in self?.procesar(frame) }
     }
