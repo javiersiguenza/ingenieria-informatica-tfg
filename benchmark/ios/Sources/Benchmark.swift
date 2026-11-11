@@ -41,6 +41,9 @@ struct Informe: Codable {
     let fecha: String
     let repeticiones: Int
     let calentamiento: Int
+    var orden: String? = nil
+    var pausaS: Int? = nil
+    var estadoTermicoInicial: String? = nil
     var medidas: [Medida]
 }
 
@@ -62,7 +65,9 @@ final class Benchmark: ObservableObject {
     @Published var ejecutando = false
     @Published var urlInforme: URL?
 
-    // Argumentos de arranque opcionales (pruebas): -reps 5 -solo yoloe-26s -autorun YES
+    // Argumentos de arranque opcionales: -reps 5 -solo yoloe-26s -autorun YES
+    // -inverso YES (recorre los modelos al revés: con dos pasadas, una en cada sentido, el
+    // calentamiento del dispositivo no favorece siempre a los primeros) -pausa 10 (s entre series)
     let repeticiones = UserDefaults.standard.integer(forKey: "reps") > 0 ? UserDefaults.standard.integer(forKey: "reps") : 100
     let calentamiento = 10
     let soloModelo = UserDefaults.standard.string(forKey: "solo")
@@ -80,12 +85,16 @@ final class Benchmark: ObservableObject {
         medidas = []
         UIApplication.shared.isIdleTimerDisabled = true
         let reps = repeticiones, warm = calentamiento
-        let modelos = soloModelo.map { [$0] } ?? Self.modelos
+        let inverso = UserDefaults.standard.bool(forKey: "inverso")
+        let pausa = UserDefaults.standard.integer(forKey: "pausa") > 0 ? UserDefaults.standard.integer(forKey: "pausa") : 2
+        let modelos = soloModelo.map { [$0] } ?? (inverso ? Self.modelos.reversed() : Self.modelos)
         Task.detached(priority: .userInitiated) {
             var informe = Informe(dispositivo: Self.identificadorDispositivo(),
                                   sistema: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
                                   fecha: ISO8601DateFormatter().string(from: Date()),
-                                  repeticiones: reps, calentamiento: warm, medidas: [])
+                                  repeticiones: reps, calentamiento: warm,
+                                  orden: inverso ? "inverso" : "directo", pausaS: pausa,
+                                  estadoTermicoInicial: Self.estadoTermico(), medidas: [])
             for nombre in modelos {
                 guard let url = Bundle.main.url(forResource: nombre, withExtension: "mlmodelc") else {
                     await self.actualizar("Falta \(nombre) en el bundle"); continue
@@ -105,7 +114,7 @@ final class Benchmark: ObservableObject {
                     } catch {
                         await self.actualizar("Error en \(nombre): \(error.localizedDescription)")
                     }
-                    try? await Task.sleep(nanoseconds: 2_000_000_000)  // respiro térmico entre series
+                    try? await Task.sleep(nanoseconds: UInt64(pausa) * 1_000_000_000)  // respiro térmico entre series
                 }
             }
             let url = Self.guardar(informe)
@@ -255,7 +264,7 @@ final class Benchmark: ObservableObject {
 
     nonisolated static func guardar(_ informe: Informe) -> URL? {
         let carpeta = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let nombre = "latencia_\(informe.dispositivo)_\(informe.fecha.prefix(19).replacingOccurrences(of: ":", with: "-")).json"
+        let nombre = "latencia_\(informe.dispositivo)_\(informe.orden ?? "directo")_\(informe.fecha.prefix(19).replacingOccurrences(of: ":", with: "-")).json"
         let url = carpeta.appendingPathComponent(nombre)
         let codificador = JSONEncoder()
         codificador.outputFormatting = [.prettyPrinted, .sortedKeys]

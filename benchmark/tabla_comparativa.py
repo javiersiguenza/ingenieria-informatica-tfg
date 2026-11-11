@@ -38,12 +38,25 @@ def familia(nombre: str):
 
 
 def cargar_latencias() -> dict[str, dict]:
-    """{etiqueta dispositivo: {(modelo, unidades, ruta): medida}}; el JSON más reciente por dispositivo."""
-    salida = {}
+    """{etiqueta dispositivo: {(modelo, unidades, ruta): medida}}.
+
+    Si un dispositivo tiene varias pasadas (orden directo e inverso, para compensar el
+    calentamiento), cada valor es la media de las pasadas.
+    """
+    pasadas: dict[str, list[dict]] = {}
     for ruta in sorted(RESULTADOS.glob("latencia_*.json")):
         d = json.loads(ruta.read_text())
         etiqueta = NOMBRES_DISPOSITIVO.get(d["dispositivo"], d["dispositivo"])
-        salida[etiqueta] = {(m["modelo"], m["unidades"], m["ruta"]): m for m in d["medidas"]}
+        pasadas.setdefault(etiqueta, []).append({(m["modelo"], m["unidades"], m["ruta"]): m for m in d["medidas"]})
+    salida = {}
+    for etiqueta, lista in pasadas.items():
+        salida[etiqueta] = {}
+        for clave in lista[0]:
+            medidas = [p[clave] for p in lista if clave in p]
+            media = {k: round(sum(m[k] for m in medidas) / len(medidas), 2)
+                     for k in ("cargaMs", "primeraMs", "medianaMs", "p90Ms", "mediaMs", "minimoMs")}
+            media["pasadas"] = len(medidas)
+            salida[etiqueta][clave] = media
     return salida
 
 
