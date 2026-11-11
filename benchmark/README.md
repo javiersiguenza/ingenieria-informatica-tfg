@@ -79,7 +79,7 @@ iPhone y el iPad, media de dos pasadas (orden directo e inverso).
 Observaciones:
 
 1. **YOLOE supera a YOLO-World a igual tamaño** (+0,04 a +0,08 de mAP50) y el L de YOLO-World
-   no mejora al M. YOLOE-26 L gana en 12 de los 16 objetos.
+   no mejora al M. YOLOE-26 L tiene el mejor AP50 en 13 de los 16 objetos (uno empatado).
 2. **Todos los modelos caben en tiempo real en el Neural Engine** (≤ 23 ms). En GPU sola son 4–6
    veces más lentos: el Neural Engine es imprescindible.
 3. **La ruta completa de la app (Vision + fotograma 1920×1440 de ARKit) cuesta 18–34 ms**: la
