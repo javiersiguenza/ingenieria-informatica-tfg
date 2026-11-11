@@ -55,22 +55,23 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | SesionAR | Percepcion | Hecho (reparte fotogramas y anclas) | D01 |
 | MonitorDeObstaculos | Seguridad | Migrado de la PoC (probado en el iPhone) | D01 → D09 |
 | GuiaHaptica, Locutor | Guiado | Migrados de la PoC | D01 → D09 |
-| ArbitroDeSalida | Guiado | Reglas de la PoC, con pruebas; falta guiado continuo y modo inspección | D09, D10 |
+| ArbitroDeSalida | Guiado | Con pruebas: avisos sin repetir, guiado mínimo (ritmo por distancia, frases cada 3 s) y modo inspección mínimo; falta audio espacial y geometría del plano | D09, D10 |
 | PatronHaptico, ConfirmacionKdeN, TamanoFisico | Nucleo | Hecho, con pruebas | D01 |
-| DetectorDeObjetos | Percepcion | Contrato + sustituto sin modelo | D02 |
-| FiltroDeDetecciones (umbral por objeto) | Percepcion | Piezas en Nucleo; falta umbral calibrado | D04 |
+| DetectorYOLOE + PreparadorDeImagen (vImage) | Percepcion | Hecho: YOLOE-26 L pal8, 25,7 MB, 13,1 ms en el iPhone | D02 |
+| FiltroDeDetecciones (umbral por objeto) | Nucleo | Con pruebas; umbral común provisional 0,25 hasta calibrar | D04 |
 | Fusion3D | Percepcion | Pendiente | D08 |
-| DiccionarioDeConsultas | Consulta | Formato y carga, con pruebas; faltan los datos | D03 |
+| DiccionarioDeConsultas | Consulta | Formato y carga, con pruebas; diccionario provisional de 17 objetos | D03 |
 | Codificador, Traductor, Voz, Extractor | Consulta | Contratos | D05, D06, D07 |
 | RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
-| CoordinadorDeBusqueda | Interfaz | Bucle de obstáculos; falta la máquina de estados completa | D07–D10 |
+| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda con selector (modo de pruebas); falta la máquina de estados completa | D07–D10, D15 |
 | VerificadorVisual (VLM) | futuro módulo RutaLenta | Pendiente (Should) | D14 |
 
 ## Modelos
 
-Los modelos Core ML (YOLOE-26 L, MobileCLIP2-B) no se versionan: se generan con los scripts de
-`benchmark/` y `modelos/` y se añaden al proyecto en D02 y D05. Licencias en `THIRD_PARTY_LICENSES.md`.
+Los modelos Core ML no se versionan. El detector (YOLOE-26 L pal8) se genera con `modelos/` y
+`preparar_app.py` lo copia a `BuscaObjetos/Generado/` (ver `modelos/README.md`); el codificador de
+texto MobileCLIP2-B llega en D05. Licencias en `THIRD_PARTY_LICENSES.md`.
 
 ## Cabeceras
 
