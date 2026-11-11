@@ -28,3 +28,9 @@ datos/**/*.zip
 datos/coco_lvis/fuentes/
 datos/coco_lvis/imagenes/
 datos/coco_lvis/anotaciones/
+# Benchmark T03: pesos, modelos convertidos, proyecto generado y compilaciones
+benchmark/modelos/
+benchmark/ios/*.xcodeproj/
+benchmark/ios/build/
+benchmark/ios/build-sim/
+benchmark/resultados/*.log

@@ -1,0 +1,119 @@
+{
+  "yolov8s-worldv2": {
+    "modelo": "yolov8s-worldv2",
+    "fichero": "yolov8s-worldv2.mlpackage",
+    "tamano_mb": 25.7,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.8625,
+    "bus_coreml_fp16": 0.8521,
+    "segundos_conversion": 2.9
+  },
+  "yoloe-11s": {
+    "modelo": "yoloe-11s",
+    "fichero": "yoloe-11s.mlpackage",
+    "tamano_mb": 19.5,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.8711,
+    "bus_coreml_fp16": 0.8672,
+    "segundos_conversion": 2.7
+  },
+  "yoloe-26s": {
+    "modelo": "yoloe-26s",
+    "fichero": "yoloe-26s.mlpackage",
+    "tamano_mb": 19.6,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.8999,
+    "bus_coreml_fp16": 0.896,
+    "segundos_conversion": 3.1
+  },
+  "yolov8m-worldv2": {
+    "modelo": "yolov8m-worldv2",
+    "fichero": "yolov8m-worldv2.mlpackage",
+    "tamano_mb": 57.0,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.9543,
+    "bus_coreml_fp16": 0.9556,
+    "segundos_conversion": 3.4
+  },
+  "yolov8l-worldv2": {
+    "modelo": "yolov8l-worldv2",
+    "fichero": "yolov8l-worldv2.mlpackage",
+    "tamano_mb": 93.9,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.9524,
+    "bus_coreml_fp16": 0.9531,
+    "segundos_conversion": 4.1
+  },
+  "yoloe-11m": {
+    "modelo": "yoloe-11m",
+    "fichero": "yoloe-11m.mlpackage",
+    "tamano_mb": 41.1,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.8246,
+    "bus_coreml_fp16": 0.8105,
+    "segundos_conversion": 3.6
+  },
+  "yoloe-11l": {
+    "modelo": "yoloe-11l",
+    "fichero": "yoloe-11l.mlpackage",
+    "tamano_mb": 51.7,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.9567,
+    "bus_coreml_fp16": 0.9468,
+    "segundos_conversion": 5.0
+  },
+  "yoloe-26m": {
+    "modelo": "yoloe-26m",
+    "fichero": "yoloe-26m.mlpackage",
+    "tamano_mb": 41.8,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.9029,
+    "bus_coreml_fp16": 0.9033,
+    "segundos_conversion": 3.8
+  },
+  "yoloe-26l": {
+    "modelo": "yoloe-26l",
+    "fichero": "yoloe-26l.mlpackage",
+    "tamano_mb": 50.7,
+    "forma_salida": [
+      1,
+      5,
+      8400
+    ],
+    "bus_pytorch": 0.9066,
+    "bus_coreml_fp16": 0.9053,
+    "segundos_conversion": 5.1
+  }
+}
