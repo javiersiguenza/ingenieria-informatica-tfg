@@ -207,7 +207,7 @@ def cargar() -> tuple[dict, dict, dict, dict, dict]:
 
     ids_lvis = {i for dd in DICCIONARIO.values() for i in dd["lvis"] + dd["rel"]}
     for split, clave in (("train", "lvis_train"), ("val", "lvis_val")):
-        print(f"Leyendo LVIS {split} (1,1 GB en train; tarda un par de minutos)…")
+        print(f"Leyendo LVIS {split}…")
         zip_ruta = FUENTES / ZIPS[clave][0].rsplit("/", 1)[1]
         d = abrir_json(zip_ruta, None,
                        lambda a: (a["image_id"], a["category_id"], a["bbox"])
