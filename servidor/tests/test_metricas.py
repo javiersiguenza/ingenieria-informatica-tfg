@@ -1,6 +1,6 @@
 # TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 # Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
-"""Pruebas de la API de métricas (S03; RF-10, RNF-10, RNF-12) contra un PostgreSQL real."""
+"""Pruebas de la API de métricas (S03 y S08; RF-10, RNF-10, RNF-12) contra un PostgreSQL real."""
 
 import copy
 import json
@@ -112,9 +112,13 @@ def test_limite_de_registros_por_ip(api, motor, ajustes):
 # --------------------------------------------------------------------------- autenticación
 
 
-@pytest.mark.parametrize(("metodo", "ruta"), [("post", LOTES), ("get", "/v1/escenarios")])
+@pytest.mark.parametrize(
+    ("metodo", "ruta"),
+    [("post", LOTES), ("get", "/v1/escenarios"), ("delete", "/v1/dispositivos/yo")],
+)
 def test_las_metricas_exigen_token_de_dispositivo(api, motor, metodo, ruta):
-    cuerpo = {"sesiones": [busqueda()]}
+    registrar(api)  # hay una instalación que no debe poder borrarse sin su token
+    cuerpo = None if metodo == "delete" else {"sesiones": [busqueda()]}
     for cabeceras in ({}, {"Authorization": "Bearer inventado"}, {"Authorization": "Basic YTpi"}):
         respuesta = api.request(metodo, ruta, json=cuerpo, headers=cabeceras)
         assert respuesta.status_code == 401
@@ -122,6 +126,7 @@ def test_las_metricas_exigen_token_de_dispositivo(api, motor, metodo, ruta):
     largo = {"Authorization": "Bearer " + "x" * 5000}
     assert api.request(metodo, ruta, json=cuerpo, headers=largo).status_code == 401
     assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(0,)]
+    assert consulta(motor, "SELECT count(*) FROM dispositivo") == [(1,)]
 
 
 def test_un_token_de_acceso_de_una_cuenta_no_sirve_para_enviar_metricas(api):
@@ -358,6 +363,77 @@ def test_un_escenario_que_no_existe_rechaza_el_lote_entero(api, movil, motor):
     assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(0,)]
 
 
+# ------------------------------------------------------------- supresión de las métricas (S08)
+
+SUPRIMIR = "/v1/dispositivos/yo"
+
+
+def test_suprimir_borra_el_dispositivo_sus_busquedas_y_sus_eventos(api, movil, motor):
+    assert enviar(api, movil, busqueda(), busqueda(eventos=[])).status_code == 200
+    assert consulta(motor, "SELECT count(*) FROM evento") == [(3,)]
+
+    respuesta = api.delete(SUPRIMIR, headers=movil)
+    assert respuesta.status_code == 204
+    assert respuesta.content == b""
+    for tabla in ("dispositivo", "sesion_busqueda", "evento"):
+        assert consulta(motor, f"SELECT count(*) FROM {tabla}") == [(0,)]
+
+
+def test_suprimir_no_toca_las_metricas_de_otras_instalaciones(api, movil, motor):
+    otro = registrar(api)
+    enviar(api, movil, busqueda())
+    ajena = busqueda()
+    enviar(api, portador(otro), ajena)
+
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 204
+    assert consulta(motor, "SELECT id::text FROM dispositivo") == [(otro["dispositivo_id"],)]
+    assert consulta(motor, "SELECT id::text FROM sesion_busqueda") == [(ajena["id"],)]
+    assert consulta(motor, "SELECT count(*) FROM evento") == [(3,)]
+    assert enviar(api, portador(otro), busqueda()).status_code == 200  # el otro sigue igual
+
+
+def test_tras_suprimir_el_token_deja_de_valer(api, movil, motor):
+    enviar(api, movil, busqueda())
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 204
+
+    assert enviar(api, movil, busqueda()).status_code == 401
+    assert api.get("/v1/escenarios", headers=movil).status_code == 401
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 401  # ya no hay nada que borrar
+    assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(0,)]
+
+
+def test_suprimir_sin_haber_enviado_nada(api, movil, motor):
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 204
+    assert consulta(motor, "SELECT count(*) FROM dispositivo") == [(0,)]
+
+
+def test_lo_suprimido_desaparece_de_los_paneles(api, movil, motor):
+    escenarios.crear(motor, "salon_mesa")
+    enviar(api, movil, busqueda(escenario_id=1))
+    assert consulta(motor, "SELECT count(*) FROM panel.sesiones") == [(1,)]
+    assert consulta(motor, "SELECT count(*) FROM panel.eventos") == [(3,)]
+
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 204
+    assert consulta(motor, "SELECT count(*) FROM panel.sesiones") == [(0,)]
+    assert consulta(motor, "SELECT count(*) FROM panel.eventos") == [(0,)]
+    assert consulta(motor, "SELECT nombre FROM escenario") == [("salon_mesa",)]  # no es suyo
+
+
+def test_tras_suprimir_la_app_puede_registrarse_de_nuevo_como_otra_instalacion(api, movil, motor):
+    antes = consulta(motor, "SELECT id FROM dispositivo")
+    api.delete(SUPRIMIR, headers=movil)
+    nuevo = registrar(api)
+    assert enviar(api, portador(nuevo), busqueda()).status_code == 200
+    assert consulta(motor, "SELECT id FROM dispositivo") != antes
+    assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(1,)]
+
+
+def test_un_token_de_acceso_de_una_cuenta_no_sirve_para_suprimir_metricas(api, movil, motor):
+    enviar(api, movil, busqueda())
+    assert api.delete(SUPRIMIR, headers=cabecera(alta(api))).status_code == 401
+    assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(1,)]
+
+
 # ----------------------------------------------------- separación entre cuenta y métricas
 
 
@@ -368,6 +444,12 @@ def test_borrar_la_cuenta_no_toca_las_metricas_y_viceversa(api, movil, motor):
     assert consulta(motor, "SELECT count(*) FROM dispositivo") == [(1,)]
     assert consulta(motor, "SELECT count(*) FROM sesion_busqueda") == [(1,)]
     assert consulta(motor, "SELECT count(*) FROM evento") == [(3,)]
+
+    otra = alta(api, email="luis@example.com")
+    api.put("/v1/cuentas/yo/preferencias", json={}, headers=cabecera(otra))
+    assert api.delete(SUPRIMIR, headers=movil).status_code == 204
+    assert consulta(motor, "SELECT count(*) FROM cuenta") == [(1,)]
+    assert api.get("/v1/cuentas/yo/preferencias", headers=cabecera(otra)).status_code == 200
 
 
 def test_las_respuestas_de_metricas_no_dicen_nada_de_cuentas(api, movil):

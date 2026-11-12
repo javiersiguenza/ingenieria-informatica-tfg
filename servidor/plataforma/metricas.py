@@ -9,6 +9,8 @@
 - Lo que se acepta es una lista cerrada (RNF-12): números, códigos cortos y, solo si la consulta
   es del diccionario, el nombre del objeto. No hay ningún campo donde quepa texto libre, una
   imagen o audio. Las restricciones CHECK de la base de datos repiten estas reglas.
+- Quien instala la app puede suprimir todo lo que su instalación ha enviado (RNF-10, S08) con el
+  mismo token: se borra el dispositivo y, en cascada, sus búsquedas y eventos.
 """
 
 import math
@@ -31,7 +33,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as insert_pg
 
 from plataforma import seguridad
@@ -175,6 +177,16 @@ def registrar_dispositivo(
     bd.commit()
     respuesta.headers["Cache-Control"] = "no-store"
     return DispositivoRegistrado(dispositivo_id=dispositivo.id, token_dispositivo=token)
+
+
+@rutas.delete("/dispositivos/yo", status_code=204)
+def suprimir_dispositivo(dispositivo_id: DispositivoActual, bd: BD) -> None:
+    """Derecho de supresión de las métricas (RNF-10): borra la instalación y, por las claves
+    ON DELETE CASCADE, todas sus búsquedas y eventos. No queda ni la fila del dispositivo, así
+    que el token deja de valer: para volver a enviar métricas la app se registra de nuevo y es,
+    para el servidor, una instalación distinta."""
+    bd.execute(delete(Dispositivo).where(Dispositivo.id == dispositivo_id))
+    bd.commit()
 
 
 @rutas.get("/escenarios", response_model=list[EscenarioDisponible])

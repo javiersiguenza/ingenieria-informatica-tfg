@@ -6,8 +6,8 @@ Parte de servidor del TFG: cuenta opcional (preferencias y vocabulario personal)
 seudónimas de las búsquedas para los paneles de la evaluación. La app funciona entera sin él.
 
 Estado: **modelo de datos y migraciones (S01), API de autenticación (S02) y API de sincronización
-y de métricas (S03)**. La supresión de las métricas de una instalación (S08), los paneles de Grafana
-(S04) y la composición completa con HTTPS (S05) se añaden en las tareas siguientes.
+y de métricas (S03), con la supresión de las métricas de una instalación (S08)**. Los paneles de
+Grafana (S04) y la composición completa con HTTPS (S05) se añaden en las tareas siguientes.
 
 ## Contenido
 
@@ -125,7 +125,7 @@ descripción de 1 a 120, sin saltos de línea ni otros caracteres de control).
 | Como mucho 200 objetos por cuenta | Acota lo que puede ocupar una cuenta |
 | Borrar es idempotente y no distingue «no existe» de «es de otra cuenta» | La app puede reintentar sin tratar errores y no se revela nada de otras cuentas |
 
-## API de métricas (S03)
+## API de métricas (S03, S08)
 
 Métricas seudónimas de las búsquedas (RF-10). No exigen cuenta ni la conocen.
 
@@ -134,6 +134,7 @@ Métricas seudónimas de las búsquedas (RF-10). No exigen cuenta ni la conocen.
 | `POST /v1/dispositivos` | — (10 registros por hora e IP) | 201 `{"dispositivo_id", "token_dispositivo"}` |
 | `POST /v1/metricas/lotes` | token de dispositivo (30 lotes por minuto) | 200 `{"aceptadas", "repetidas"}`; 422 `datos_invalidos` o `escenario_desconocido` |
 | `GET /v1/escenarios` | token de dispositivo | 200 con la lista `[{"id", "nombre"}]` |
+| `DELETE /v1/dispositivos/yo` | token de dispositivo | 204; borra la instalación con todas sus búsquedas y eventos |
 
 Registro: `{"modelo": "iPhone15,3", "version_app": "1.0 (12)"}`. El token de dispositivo se envía
 como `Authorization: Bearer <token_dispositivo>`, no caduca y solo se entrega en el registro (la app
@@ -180,6 +181,28 @@ uv run python -m plataforma.escenarios listar
 | Escenarios creados por consola, sin ruta de escritura | No existe un usuario administrador y no hace falta crearlo solo para esto |
 | Fecha de inicio con zona horaria, entre 2026-01-01 y un día por delante del servidor | Un reloj mal puesto no deja búsquedas fuera del rango de los paneles |
 
+### Supresión de las métricas (S08)
+
+`DELETE /v1/dispositivos/yo` es el derecho de supresión de las métricas (RNF-10, apartado 4.1.5 de
+la memoria). Se pide con el mismo token de dispositivo con el que se enviaron, sin cuenta: la
+instalación es lo único que el servidor sabe de quien las envió.
+
+- Borra la fila del dispositivo y, por las claves `ON DELETE CASCADE`, sus búsquedas y sus eventos,
+  en una sola transacción. No queda ninguna marca de que esa instalación existió y los paneles
+  dejan de mostrarla en el momento.
+- El token deja de valer: cualquier petición posterior con él, también repetir el borrado, responde
+  401. **La app debe tratar ese 401 tras pedir el borrado como «ya está borrado»** (por ejemplo, si
+  la respuesta 204 se perdió por el camino) y eliminar el token del llavero.
+- Para volver a enviar métricas la app se registra de nuevo y pasa a ser otra instalación, sin
+  relación con la anterior.
+- Antes de pedir el borrado la app debe vaciar su cola de envíos pendientes (D16): si no, tras un
+  nuevo registro reenviaría búsquedas que el usuario pidió suprimir.
+- No se borran los escenarios (son del supervisor) ni nada de ninguna cuenta.
+
+Lo que queda fuera: las copias de seguridad del servidor y los registros de acceso con la IP
+conservan lo suyo hasta que caducan (S09); la petición de borrado, como cualquier otra, deja una
+línea en esos registros.
+
 ### Limitaciones conocidas de las métricas
 
 - **El servidor no comprueba que `objeto_en` sea una entrada del diccionario**: se fía de
@@ -192,7 +215,11 @@ uv run python -m plataforma.escenarios listar
   por IP y por instalación. Para la evaluación se filtra por los dispositivos propios.
 - No se limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos: el
   tope en bytes se pone en Caddy (S05).
-- Todavía no se pueden suprimir las métricas de una instalación (S08).
+- Quien pierde el token (app desinstalada, llavero borrado) ya no puede suprimir sus métricas por
+  la API: el servidor no tiene otra forma de saber cuáles son. Se borran todas al cerrar la
+  evaluación (S09).
+- Si la supresión coincide en el mismo instante con un lote en curso de la misma instalación, el
+  lote puede responder 500 en vez de 401; en ningún caso queda nada guardado.
 
 ## Modelo de datos
 
@@ -312,4 +339,7 @@ y la borran al acabar. Comprueban:
 - las métricas: registro anónimo, lotes con sus eventos, reenvíos sin duplicados, rechazo de texto
   libre y de campos no previstos (ubicación, imagen, transcripción), valores en el borde de cada
   regla aceptados también por la base de datos, escenarios, límites y que ninguna de las dos
-  credenciales sirve para las rutas de la otra.
+  credenciales sirve para las rutas de la otra;
+- la supresión de las métricas: borra el dispositivo, sus búsquedas y sus eventos y nada de otras
+  instalaciones ni de las cuentas, desaparece de las vistas del panel, el token deja de valer y
+  no se puede pedir sin el token de dispositivo.
