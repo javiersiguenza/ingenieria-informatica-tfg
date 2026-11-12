@@ -1,6 +1,6 @@
 # TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 # Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
-"""Prepara el subconjunto de COCO 2017 + LVIS v1 con los objetos del diccionario (tarea T01).
+"""Prepara el subconjunto de COCO 2017 + LVIS v1 con los objetos del diccionario (tareas T01 y D04).
 
 Para calibrar el umbral de cada objeto (D04) y evaluar el detector (V02) hacen falta imágenes en
 las que se sepa con certeza si el objeto está (con su caja) o si NO está. Ninguna se etiqueta a
@@ -35,15 +35,25 @@ images.cocodataset.org a `imagenes/` (ignorado). Se versionan este script, el RE
 Solo usa la biblioteca estándar (Python ≥ 3.9). El JSON de LVIS train ocupa 1,1 GB y con
 `json.load` necesitaría unos 8 GB de RAM; se lee en flujo, objeto a objeto, descartando las máscaras.
 
+Dos diccionarios (--diccionario):
+  t01       los 17 objetos de la prueba de concepto (T01). Salida: anotaciones/<particion>.json y
+            manifiesto_coco_lvis.csv. Es la que usaron T03, D02 y D03: se conserva tal cual para que
+            sus resultados se puedan reproducir.
+  completo  los 145 objetos de modelos/diccionario/objetos.csv (D03), con su `id` como clave
+            (D04 y V02). Salida: anotaciones/completo/<particion>.json y
+            manifiesto_coco_lvis_completo.csv (solo la lista de imágenes: con 145 columnas el CSV
+            de estados pesaría decenas de MB; los estados se regeneran de forma determinista).
+
 Uso:
-    python3 datos/coco_lvis/preparar_coco_lvis.py --simular   # selecciona y cuenta, sin imágenes
-    python3 datos/coco_lvis/preparar_coco_lvis.py             # descarga (se puede reanudar)
+    python3 datos/coco_lvis/preparar_coco_lvis.py --diccionario completo --simular   # sin imágenes
+    python3 datos/coco_lvis/preparar_coco_lvis.py --diccionario completo             # descarga (reanudable)
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import sys
 import hashlib
 import io
 import json
@@ -76,7 +86,7 @@ ZIPS = {
 #   coco: nombres de COCO (si existe, COCO decide presencia/ausencia)
 #   lvis: ids LVIS que cuentan como el objeto (el primero es la categoría principal)
 #   rel:  ids LVIS relacionados/ambiguos: ni positivos ni negativos
-DICCIONARIO = {
+DICCIONARIO_T01 = {
     "gafas":             {"coco": [], "lvis": [995], "rel": [1035, 98]},       # spectacles | sunglasses, binoculars
     "gafas negras":      {"coco": [], "lvis": [995], "rel": [1035, 98]},       # sin color: ver README (RF-15)
     "gafas de sol":      {"coco": [], "lvis": [1035], "rel": [995]},
@@ -95,7 +105,27 @@ DICCIONARIO = {
     "silla":             {"coco": ["chair"], "lvis": [232, 19, 464, 889, 358, 878, 558], "rel": [1179]},
     "cojín":             {"coco": [], "lvis": [351], "rel": [804]},            # cushion | pillow
 }
+DICCIONARIO = DICCIONARIO_T01
 OBJETOS = list(DICCIONARIO)
+
+
+def diccionario_completo() -> dict[str, dict]:
+    """Los objetos de objetos.csv con el mismo formato que DICCIONARIO_T01. Los que no tienen
+    categoría en COCO ni en LVIS (lupa, tableta…) se omiten: no hay con qué etiquetarlos."""
+    sys.path.insert(0, str(DIR.parent.parent / "modelos" / "diccionario"))
+    import diccionario  # noqa: E402  (solo biblioteca estándar)
+    return {o.id: {"coco": [o.coco] if o.coco else [], "lvis": o.lvis, "rel": o.lvis_rel}
+            for o in diccionario.cargar() if o.coco or o.lvis}
+
+
+def configurar(nombre: str) -> None:
+    """Fija el diccionario y las rutas de salida (variables de módulo que usan las funciones)."""
+    global DICCIONARIO, OBJETOS, ANOTACIONES, MANIFIESTO
+    if nombre == "completo":
+        DICCIONARIO = diccionario_completo()
+        ANOTACIONES = DIR / "anotaciones" / "completo"
+        MANIFIESTO = DIR / "manifiesto_coco_lvis_completo.csv"
+    OBJETOS = list(DICCIONARIO)
 
 
 # ---------------------------------------------------------------- descarga de anotaciones
@@ -269,7 +299,8 @@ def seleccionar(imagenes, cajas_coco, cajas_lvis, lvis_img, max_pos: int, max_ne
             rng.shuffle(neg)
             if DICCIONARIO[obj]["coco"]:
                 dificiles = [i for i in neg if i in con_objeto][: max_neg // 2]
-                resto = [i for i in neg if i not in set(dificiles)][: max_neg - len(dificiles)]
+                ya = set(dificiles)
+                resto = [i for i in neg if i not in ya][: max_neg - len(dificiles)]
                 elegidas.update(dificiles + resto)
             else:
                 elegidas.update(neg[:max_neg])
@@ -283,10 +314,13 @@ def jpeg_valido(ruta: Path) -> bool:
     if not ruta.exists() or ruta.stat().st_size < 1000:
         return False
     with ruta.open("rb") as f:
-        inicio = f.read(2)
-        f.seek(-2, io.SEEK_END)
-        fin = f.read(2)
-    return inicio == b"\xff\xd8" and fin == b"\xff\xd9"
+        inicio = f.read(8)
+        f.seek(-8, io.SEEK_END)
+        fin = f.read(8)
+    # Alguna imagen de COCO es un PNG con extensión .jpg (p. ej. train2017/000000320612.jpg).
+    if inicio.startswith(b"\x89PNG\r\n\x1a\n"):
+        return fin.endswith(b"IEND\xaeB`\x82")
+    return inicio[:2] == b"\xff\xd8" and fin[-2:] == b"\xff\xd9"
 
 
 def descargar_imagen(info: dict) -> int:
@@ -312,12 +346,13 @@ def descargar_imagen(info: dict) -> int:
 
 # ---------------------------------------------------------------- salida
 
-def escribir(seleccion, imagenes, licencias) -> None:
-    ANOTACIONES.mkdir(exist_ok=True)
+def escribir(seleccion, imagenes, licencias, con_estados: bool = True) -> None:
+    ANOTACIONES.mkdir(parents=True, exist_ok=True)
+    columnas_estado = OBJETOS if con_estados else []
     with MANIFIESTO.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["id_imagen", "particion", "origen", "fichero", "licencia", "ancho", "alto"]
-                   + OBJETOS)
+                   + columnas_estado)
         for particion, imgs in seleccion.items():
             salida = {
                 "descripcion": "Subconjunto COCO 2017 + LVIS v1 (tarea T01). Cajas [x, y, ancho, "
@@ -330,10 +365,12 @@ def escribir(seleccion, imagenes, licencias) -> None:
             for i, (estados, cajas) in imgs.items():
                 info = imagenes[i]
                 w.writerow([i, particion, info["origen"], info["fichero"], info["licencia"],
-                            info["ancho"], info["alto"]] + [estados.get(o, "") for o in OBJETOS])
+                            info["ancho"], info["alto"]] + [estados.get(o, "") for o in columnas_estado])
                 salida["imagenes"].append({"id": i, **info, "ruta": f"{info['origen']}/{info['fichero']}",
                                            "estados": estados, "cajas": cajas})
-            (ANOTACIONES / f"{particion}.json").write_text(json.dumps(salida, ensure_ascii=False))
+            ruta = ANOTACIONES / f"{particion}.json"
+            ruta.write_text(json.dumps(salida, ensure_ascii=False))
+            print(f"{ruta.relative_to(DIR)}: {len(imgs)} imágenes, SHA-256 {sha256(ruta)[:16]}…")
 
 
 def resumen(seleccion) -> str:
@@ -356,6 +393,8 @@ def resumen(seleccion) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--diccionario", choices=["t01", "completo"], default="t01",
+                    help="t01: 17 objetos (T01, T03, D02); completo: los de objetos.csv (D04, V02)")
     ap.add_argument("--simular", action="store_true", help="selecciona y escribe el manifiesto, sin imágenes")
     ap.add_argument("--max-positivos", type=int, default=300)
     ap.add_argument("--max-negativos", type=int, default=300)
@@ -364,11 +403,12 @@ def main() -> None:
     ap.add_argument("--fijar-hash", action="store_true", help="muestra el SHA-256 en vez de fallar")
     args = ap.parse_args()
 
+    configurar(args.diccionario)
     descargar_anotaciones(args.fijar_hash)
     imagenes, cajas_coco, cajas_lvis, lvis_img, licencias = cargar()
     seleccion = seleccionar(imagenes, cajas_coco, cajas_lvis, lvis_img,
                             args.max_positivos, args.max_negativos, args.semilla)
-    escribir(seleccion, imagenes, licencias)
+    escribir(seleccion, imagenes, licencias, con_estados=args.diccionario == "t01")
     print(resumen(seleccion))
     if args.simular:
         return

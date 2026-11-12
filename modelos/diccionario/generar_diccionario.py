@@ -9,7 +9,9 @@ apple-amlr, solo investigación) el formato que lee DiccionarioDeConsultas en Sw
 
   {"id", "categoria", "es": [nombres y plurales], "en", "vector": [512], "umbral", "tamano": [min, max]}
 
-El umbral es PROVISIONAL y común (--umbral) hasta que D04 lo calibre por objeto.
+El umbral de cada objeto sale de umbrales.csv (D04, modelos/calibrar_umbrales.py); los objetos sin
+calibrar llevan el umbral por defecto de ese fichero (fila «_por_defecto»). Si umbrales.csv no
+existe se usa un umbral común (--umbral), como antes de D04.
 
 Además deja en modelos/resultados/diccionario.json (sí se versiona; sin vectores) un informe:
 recuento por categoría, objetos sin datos de calibración, error de redondear los vectores y los
@@ -35,14 +37,28 @@ sys.path.insert(0, str(DIR))
 from precision_coco_lvis import cargar_modelo  # noqa: E402
 import diccionario  # noqa: E402
 
+UMBRALES = DIR / "umbrales.csv"
+ID_POR_DEFECTO = "_por_defecto"
 DESTINO = RAIZ / "app" / "BuscaObjetos" / "Generado" / "consultas.json"
 INFORME = RAIZ / "modelos" / "resultados" / "diccionario.json"
 PARES_SIMILARES = 25
 
 
+def leer_umbrales(ruta: Path = UMBRALES) -> tuple[dict[str, float], float | None, dict[str, str]]:
+    """{id: umbral}, umbral por defecto y {id: origen} de umbrales.csv (vacíos si no existe)."""
+    if not ruta.exists():
+        return {}, None, {}
+    import csv
+    with ruta.open(encoding="utf-8", newline="") as f:
+        filas = list(csv.DictReader(f, delimiter=";"))
+    por_defecto = next(float(f["umbral"]) for f in filas if f["id"] == ID_POR_DEFECTO)
+    return ({f["id"]: float(f["umbral"]) for f in filas if f["id"] != ID_POR_DEFECTO}, por_defecto,
+            {f["id"]: f["origen"] for f in filas if f["id"] != ID_POR_DEFECTO})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--umbral", type=float, default=0.25, help="umbral provisional común (D04 lo calibra)")
+    parser.add_argument("--umbral", type=float, default=0.25, help="umbral común si no hay umbrales.csv (D04)")
     parser.add_argument("--formulaciones", choices=["todas", "primera"], default="todas",
                         help="promediar todas las formulaciones en inglés o usar solo la primera")
     parser.add_argument("--decimales", type=int, default=5)
@@ -52,6 +68,11 @@ def main() -> None:
     errores = diccionario.validar(objetos, diccionario.categorias_lvis(), diccionario.categorias_coco())
     if errores:
         sys.exit("objetos.csv tiene errores:\n  " + "\n  ".join(errores))
+
+    umbrales, umbral_por_defecto, origen = leer_umbrales()
+    if umbral_por_defecto is None:
+        umbral_por_defecto = args.umbral
+        print(f"Sin {UMBRALES.name}: umbral común {args.umbral} (provisional, falta D04)")
 
     _, vector = cargar_modelo("yoloe-26l")
     vectores = []
@@ -63,7 +84,8 @@ def main() -> None:
     coseno_redondeo = (np.sum(v * redondeados, 1) / np.linalg.norm(redondeados, axis=1)).min()
 
     entradas = [{"id": o.id, "categoria": o.categoria, "es": o.nombres, "en": o.en[0],
-                 "vector": redondeados[i].tolist(), "umbral": args.umbral, "tamano": list(o.tamano)}
+                 "vector": redondeados[i].tolist(), "umbral": umbrales.get(o.id, umbral_por_defecto),
+                 "tamano": list(o.tamano)}
                 for i, o in enumerate(objetos)]
     DESTINO.parent.mkdir(parents=True, exist_ok=True)
     DESTINO.write_text(json.dumps(entradas, ensure_ascii=False, separators=(",", ":")))
@@ -83,7 +105,9 @@ def main() -> None:
         "sin_datos_de_calibracion": [o.id for o in objetos if not o.coco and not o.lvis],
         "formulaciones": args.formulaciones,
         "objetos_con_varias_formulaciones": sum(1 for o in objetos if len(o.en) > 1),
-        "umbral_provisional": args.umbral,
+        "umbral_por_defecto": umbral_por_defecto,
+        "umbrales": "calibrados (D04, umbrales.csv)" if umbrales else "comunes (provisional)",
+        "objetos_por_origen_del_umbral": dict(Counter(origen.get(o.id, "comun") for o in objetos)),
         "decimales": args.decimales,
         "coseno_minimo_tras_redondear": round(float(coseno_redondeo), 8),
         "bytes_json": DESTINO.stat().st_size,

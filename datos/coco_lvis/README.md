@@ -122,6 +122,31 @@ Descarga del 2026-11-11: **15.144 imágenes (2,3 GB), 0 errores**; revisión vis
 | cojín | LVIS | 420 / 27 / 338 | 181 / 31 / 146 |
 | **Imágenes** | | **9.069** | **6.075** |
 
+## Ampliación a los 145 objetos del diccionario (D04, 2026-11-11)
+
+`--diccionario completo` aplica las mismas reglas a todos los objetos de
+[`modelos/diccionario/objetos.csv`](../../modelos/diccionario/objetos.csv) que tienen categoría en
+COCO o LVIS (140 de 145; la clave es el `id` del objeto). La selección de 17 objetos de T01 se
+conserva sin cambios (`anotaciones/<particion>.json`, `manifiesto_coco_lvis.csv`) porque es la que
+usaron T03, D02 y D03.
+
+```bash
+python3 datos/coco_lvis/preparar_coco_lvis.py --diccionario completo --simular
+python3 datos/coco_lvis/preparar_coco_lvis.py --diccionario completo --hilos 32
+```
+
+| Partición | Imágenes | Uso |
+|---|--:|---|
+| `anotaciones/completo/calibracion.json` | 50.947 | Umbral por objeto (D04, `modelos/calibrar_umbrales.py`) |
+| `anotaciones/completo/evaluacion.json` | 17.709 | Evaluación de la detección (V02) |
+
+En total son 68.656 imágenes (~9 GB) y las 15.144 de T01 están incluidas. El manifiesto
+`manifiesto_coco_lvis_completo.csv` solo lista las imágenes (id, partición, licencia, tamaño): con
+145 columnas de estados pesaría decenas de MB. Los estados y las cajas se regeneran de forma
+determinista con el script (semilla 2026). Objetos con pocas positivas en calibración (< 20):
+pasaporte 12, perfume 13 y maquinilla 10. Esos y los 5 sin categoría (lupa, tableta, cargador,
+cable, mechero) se quedan con el umbral por defecto.
+
 ## Limitaciones a declarar en la memoria
 
 - **Sin color:** «gafas negras» usa las mismas etiquetas que «gafas»; COCO/LVIS no anotan

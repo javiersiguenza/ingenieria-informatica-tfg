@@ -22,10 +22,16 @@
   ],
   "formulaciones": "todas",
   "objetos_con_varias_formulaciones": 13,
-  "umbral_provisional": 0.25,
+  "umbral_por_defecto": 0.245,
+  "umbrales": "calibrados (D04, umbrales.csv)",
+  "objetos_por_origen_del_umbral": {
+    "calibrado": 137,
+    "datos_insuficientes": 3,
+    "sin_datos": 5
+  },
   "decimales": 5,
   "coseno_minimo_tras_redondear": 0.99999992,
-  "bytes_json": 644001,
+  "bytes_json": 643996,
   "similitud_vecino_mas_cercano": {
     "mediana": 0.6771,
     "minima": 0.4272,

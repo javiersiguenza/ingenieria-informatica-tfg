@@ -15,6 +15,7 @@ Scripts que generan los modelos Core ML de la app. Los pesos y los `.mlpackage` 
 | `evaluar_codificador.py` | mAP50 del detector con los vectores del codificador Core ML frente a los de PyTorch (D05) |
 | `generar_tokenizador.py` | Tabla BPE de CLIP para el tokenizador Swift y 222 casos de prueba con los tokens de referencia (D05) |
 | `preparar_app.py` | Copia las variantes elegidas a la app (`DetectorYOLOE26L.mlpackage`, `CodificadorMobileCLIP2B.mlpackage`) |
+| `calibrar_umbrales.py` | Umbral de confianza de cada objeto con la partición de calibración de COCO/LVIS (D04) → `diccionario/umbrales.csv` |
 | `diccionario/` | Diccionario de 145 objetos y generador de `consultas.json` (D03, ver su [README](diccionario/README.md)) |
 
 ```bash
@@ -24,6 +25,7 @@ poc/.venv/bin/python modelos/exportar_codificador.py   # ~2 min; desde la raíz 
 poc/.venv/bin/python modelos/evaluar_codificador.py    # ~8 min
 poc/.venv/bin/python modelos/generar_tokenizador.py    # recursos del tokenizador Swift
 poc/.venv/bin/python modelos/preparar_app.py --variante pal8 --codificador pal8
+poc/.venv/bin/python modelos/calibrar_umbrales.py         # ~20 min la 1.ª vez (caché por objeto)
 poc/.venv/bin/python modelos/diccionario/generar_diccionario.py
 cd app && xcodegen generate                            # y compilar en Xcode
 ```
@@ -99,3 +101,52 @@ Observaciones:
   `argmax` sobre los ids de los tokens (en FP16 49406 y 49407 son iguales), se corrigió en el grafo
   (`corregir_argmax`) sin que cambiara el resultado en el Neural Engine.
 - La máscara causal de la atención (constante con −∞) se excluye de la compresión.
+
+## Calibración de umbrales por objeto (D04, 2026-11-12)
+
+`calibrar_umbrales.py` pasa el detector Core ML pal8, con el vector de `consultas.json` (el de la
+app), por la partición de **calibración** de `datos/coco_lvis` (`--diccionario completo`, sin
+imágenes en común con la de evaluación de V02). Por objeto toma hasta 400 imágenes positivas y 600
+negativas: 133.000 inferencias en ~19 min en el Mac M5. Igual que la app, en cada imagen se queda
+con la detección de mayor puntuación que supera el umbral.
+
+**Criterio** (decidido el 2026-11-12): el umbral de cada
+objeto es el **menor con el que, como mucho, el 2 % de las imágenes sin el objeto dan una alarma
+falsa**, y nunca baja de 0,10. Se mide por fotograma y antes del filtro de tamaño con LiDAR y de la
+confirmación k de n, que reducen más las alarmas. El **umbral por defecto** es el percentil 75 de
+los calibrados, **0,245**, es decir, el que cumple el criterio en 3 de cada 4 objetos conocidos. Lo
+reciben los objetos con pocos datos (pasaporte, maquinilla y perfume, con < 20 positivas), los 5 sin
+categoría en COCO/LVIS y los objetos que la app no tiene en el diccionario.
+
+| Configuración (137 objetos calibrados, medias) | Exhaustividad | Alarmas falsas | Errores de posición | Precisión | Objetos con alarmas > 2 % |
+|---|--:|--:|--:|--:|--:|
+| **Umbral por objeto (D04)** | **0,531** | **0,016** | 0,104 | 0,749 | **0** |
+| Umbral global único (0,185: alarmas medias ≤ 2 %) | 0,507 | 0,020 | 0,096 | 0,758 | 47 |
+| Umbral común provisional de D03 (0,25) | 0,466 | 0,014 | 0,080 | 0,777 | 32 |
+| Umbral por defecto (0,245) aplicado a todos | 0,469 | 0,014 | 0,081 | 0,776 | 33 |
+
+Exhaustividad = imágenes con el objeto en las que la mejor detección sobre el umbral cae en una caja
+anotada (IoU ≥ 0,5). Error de posición = imágenes con el objeto en las que la mejor detección cae en
+otro sitio. La precisión depende de la proporción de positivas y negativas de la muestra (~60/40) y
+solo sirve para comparar configuraciones.
+
+Distribución de los umbrales: mínimo 0,10 (52 objetos en el suelo), mediana 0,145, p75 0,245,
+máximo 0,655 (botella). Sensibilidad al criterio (suelo 0,10): con el 5 % de alarmas 104 de 137
+objetos caían en el suelo y el suelo decidía más que los datos; con el 1 % la exhaustividad media
+bajaba a 0,472, casi igual que el umbral común de 0,25.
+
+Observaciones:
+- **Los objetos que COCO anota de forma exhaustiva** (botella 0,655, taza 0,565, cuenco 0,52, silla
+  0,465, libro 0,46) reciben los umbrales más altos. Tienen negativas difíciles (escenas de cocina u
+  oficina) y confusiones reales: las alarmas de taza con más puntuación son un bote de lápices, una
+  bobina de hilo y un objeto pequeño de un mueble. El coste es que una taza grande y clara puede
+  quedarse por debajo (0,37 en la foto de la prueba de integración de Q01).
+- **Llaves: exhaustividad 0,08 y 35 % de errores de posición.** El detector apenas las encuentra en
+  fotos de COCO. Es el objeto más citado en los estudios de búsqueda: hay que contrastarlo con ORBIT
+  en V02 y, si se confirma, declararlo como limitación o buscar formulaciones alternativas.
+- Otros objetos con exhaustividad < 0,10: tabaco, lata, medicamentos, termómetro, pañuelos de papel
+  y linterna.
+- Los umbrales salen de fotos de Flickr y no de fotogramas del iPhone a corta distancia. En la PoC se
+  vieron falsos positivos de 0,18 a 0,38 en vídeo real que aquí no aparecen. Se validan en V02 (ORBIT)
+  y V05 (escenarios).
+

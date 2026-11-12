@@ -100,3 +100,12 @@ formulación por objeto, y varias solo si nombran objetos visualmente distintos 
 igual. Con ella se redujeron 30 de las 43 entradas con varias formulaciones. Es un criterio, no una
 optimización objeto a objeto: elegir la mejor formulación de cada uno con los datos de calibración
 se deja para D04 si los umbrales lo justifican, y de los 145 objetos solo estos 16 se han medido.
+
+## Umbrales por objeto (D04)
+
+`umbrales.csv` lo genera `modelos/calibrar_umbrales.py` (criterio y resultados en el
+[README de modelos](../README.md)). Tiene el umbral de cada objeto con su origen (`calibrado`,
+`datos_insuficientes`, `sin_datos`), las métricas de calibración y la fila `_por_defecto` (0,245).
+`generar_diccionario.py` copia los umbrales en `consultas.json`. El umbral por defecto también está
+en `CodificadorConDiccionario.umbralPorDefecto` (Swift) para los objetos fuera del diccionario, y una
+prueba comprueba que coinciden.

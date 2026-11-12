@@ -53,5 +53,38 @@ class PruebasDiccionario(unittest.TestCase):
                 d.cargar(ruta)
 
 
+UMBRALES = d.DIR / "umbrales.csv"
+SWIFT = d.RAIZ / "app" / "Paquetes" / "BuscaObjetosKit" / "Sources" / "Consulta" / "CodificadorMobileCLIP.swift"
+
+
+@unittest.skipUnless(UMBRALES.exists(), "umbrales.csv aún no generado (D04)")
+class PruebasUmbrales(unittest.TestCase):  # D04
+    @classmethod
+    def setUpClass(cls):
+        import csv
+        with UMBRALES.open(encoding="utf-8", newline="") as f:
+            cls.filas = {fila["id"]: fila for fila in csv.DictReader(f, delimiter=";")}
+
+    def test_un_umbral_por_objeto_y_el_de_por_defecto(self):
+        ids = {o.id for o in d.cargar()}
+        self.assertEqual(set(self.filas) - {"_por_defecto"}, ids)
+        self.assertIn("_por_defecto", self.filas)
+
+    def test_umbrales_en_rango(self):
+        for i, fila in self.filas.items():
+            self.assertTrue(0.05 <= float(fila["umbral"]) <= 0.95, i)
+
+    def test_sin_datos_reciben_el_de_por_defecto(self):
+        defecto = self.filas["_por_defecto"]["umbral"]
+        for i, fila in self.filas.items():
+            if fila["origen"] in ("sin_datos", "datos_insuficientes"):
+                self.assertEqual(fila["umbral"], defecto, i)
+
+    def test_la_app_usa_el_mismo_umbral_por_defecto(self):
+        import re
+        m = re.search(r"umbralPorDefecto: Float = ([0-9.]+)", SWIFT.read_text(encoding="utf-8"))
+        self.assertAlmostEqual(float(m.group(1)), float(self.filas["_por_defecto"]["umbral"]), places=4)
+
+
 if __name__ == "__main__":
     unittest.main()

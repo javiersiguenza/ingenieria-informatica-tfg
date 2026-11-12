@@ -43,3 +43,5 @@ app/Paquetes/*/.swiftpm/
 # Modelos Core ML y diccionario generados para la app (modelos/exportar_detector.py, modelos/preparar_app.py)
 modelos/coreml/
 app/BuscaObjetos/Generado/
+# Calibración D04: detecciones en caché (se regeneran con modelos/calibrar_umbrales.py)
+modelos/cache/

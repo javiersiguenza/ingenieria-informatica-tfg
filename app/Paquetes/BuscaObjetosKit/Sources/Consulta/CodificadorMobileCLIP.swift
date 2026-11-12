@@ -76,9 +76,9 @@ public struct CodificadorConDiccionario: CodificadorDeTexto, Sendable {
         case sinRespaldo(String)
     }
 
-    /// Umbral de los objetos que no están en el diccionario. PROVISIONAL: igual que el común de D03;
-    /// D04 fija el umbral por defecto para objetos sin calibrar.
-    public static let umbralPorDefecto: Float = 0.25
+    /// Umbral de los objetos que no están en el diccionario (D04): percentil 75 de los umbrales
+    /// calibrados con COCO/LVIS (2 % de alarmas falsas). Debe coincidir con modelos/diccionario/umbrales.csv.
+    public static let umbralPorDefecto: Float = 0.245
 
     public let diccionario: DiccionarioDeConsultas?
     public let respaldo: ModeloDeTexto?
