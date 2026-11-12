@@ -3,6 +3,7 @@
 """Configuración leída del entorno (nunca del repositorio)."""
 
 import os
+from dataclasses import dataclass
 
 
 def url_bd() -> str:
@@ -11,3 +12,35 @@ def url_bd() -> str:
     if not url:
         raise RuntimeError("Falta la variable de entorno BD_URL (ver servidor/.env.ejemplo)")
     return url
+
+
+@dataclass(frozen=True)
+class Ajustes:
+    """Ajustes de la API. Los plazos de los tokens son los de la decisión AD-15."""
+
+    bd_url: str
+    # Clave con la que se firman los JWT de acceso (HS256): al menos 32 bytes aleatorios.
+    jwt_secreto: str
+    minutos_acceso: int = 15
+    dias_refresco: int = 30
+    # Límites por dirección IP en las rutas sin autenticación (arquitectura.md §8.2).
+    altas_por_hora: int = 5
+    intentos_por_minuto: int = 10  # inicio de sesión y refresco
+    # Inicios de sesión fallidos admitidos para un mismo email en 15 minutos, venga de donde venga.
+    fallos_por_email: int = 10
+    # /v1/docs y /v1/openapi.json: solo en desarrollo.
+    documentacion: bool = False
+
+    def __post_init__(self) -> None:
+        if len(self.jwt_secreto.encode()) < 32:
+            raise RuntimeError(
+                "JWT_SECRETO debe tener al menos 32 bytes (p. ej. openssl rand -base64 48)"
+            )
+
+    @classmethod
+    def del_entorno(cls) -> "Ajustes":
+        return cls(
+            bd_url=url_bd(),
+            jwt_secreto=os.environ.get("JWT_SECRETO", ""),
+            documentacion=os.environ.get("API_DOCUMENTACION", "0") == "1",
+        )

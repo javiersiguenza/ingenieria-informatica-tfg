@@ -20,7 +20,7 @@ Sale con código 1 si falla cualquier bloque, para poder usarlo en la integraci�
 | Unitarias (lógica pura) | Geometría (letterbox, giro, aspect fill), filtro umbral → tamaño LiDAR → k de n, patrón háptico, árbitro de salida, fusión 3D, textos hablados, diccionario, tokenizador CLIP, **reglas del monitor de obstáculos con mapas de profundidad sintéticos** (fallo seguro), decodificación de la salida del detector y mediana de profundidad | Swift Testing | `app/Paquetes/BuscaObjetosKit/Tests/*` en el simulador |
 | Unitarias (scripts) | Métricas de detección de las tablas de la memoria (IoU, emparejamiento COCO con estados P/p/N e *iscrowd*, AP de 101 puntos), coherencia de `objetos.csv` | `unittest` | `benchmark/test_metricas.py`, `modelos/diccionario/test_diccionario.py` |
 | Integración (app) | Cadena real diccionario → tokenizador → MobileCLIP2-B (Core ML) → YOLOE-26 L (Core ML) → preparación vImage → decodificación → k de n, con fotos COCO convertidas a fotograma 420f del sensor | Swift Testing | `Tests/IntegracionTests` (se omite si faltan modelos o fotos, que no se versionan) |
-| Integración (servidor) | Esquema PostgreSQL y migraciones (S01); API y autenticación con S02–S03 | `pytest` + PostgreSQL temporal | `servidor/tests` (se omiten sin base de datos: `docker compose -f servidor/compose.desarrollo.yml up -d`) |
+| Integración (servidor) | Esquema PostgreSQL y migraciones (S01); API de autenticación (S02): alta, sesión, rotación del refresco, borrado, 401 y límites; API de métricas con S03 | `pytest` + PostgreSQL temporal | `servidor/tests` (se omiten sin base de datos: `docker compose -f servidor/compose.desarrollo.yml up -d`) |
 | En el dispositivo | Lo que depende de sensores reales: ARKit, LiDAR, Core Haptics, voz, latencia y temperatura | Pruebas manuales guiadas y registros de la app | iPhone 14 Pro Max (V01, V03, V05) |
 
 ### Qué comprueban las pruebas de integración
@@ -43,7 +43,7 @@ comprobar la corrección, no la latencia (eso se mide en el iPhone, V01).
 
 - Swift: **114 pruebas superadas**, 0 fallidas (incluye las 3 de integración con 7 casos y las de D07 y D08).
 - Python: 20 pruebas (13 de métricas, 7 del diccionario).
-- Servidor: 31 pruebas de esquema (S01), que necesitan el PostgreSQL de desarrollo en marcha.
+- Servidor: 79 pruebas: 31 de esquema (S01) y 48 de autenticación (S02; 19 sin base de datos). Las demás necesitan el PostgreSQL de desarrollo en marcha.
 - Cobertura de líneas del paquete Swift: **78 %**. La lógica pura y el detector están por encima del
   92 %; quedan al 0 % los adaptadores de hardware (`GuiaHaptica`, `Locutor`, `SesionAR`,
   `AnclaDeObjeto` y la parte ARKit de `MonitorDeObstaculos`), que solo se pueden ejercitar en el
