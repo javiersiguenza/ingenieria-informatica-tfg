@@ -3,6 +3,7 @@
 """Las pruebas usan un PostgreSQL real (el de compose.desarrollo.yml o el de la integración
 continua): crean una base de datos temporal, le aplican las migraciones y la borran al acabar."""
 
+import dataclasses
 import os
 import uuid
 from pathlib import Path
@@ -10,10 +11,17 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+from plataforma.api import crear_app
+from plataforma.configuracion import Ajustes
+
 RAIZ = Path(__file__).resolve().parent.parent
+SECRETO = "secreto-de-pruebas-con-mas-de-32-bytes-0123456789"
+EMAIL, CLAVE = "ana@example.com", "una frase larga 1"
+ALTA = {"email": EMAIL, "contrasena": CLAVE}
 
 
 def _leer_env() -> None:
@@ -70,3 +78,47 @@ def bd(motor):
             yield conexion
         finally:
             transaccion.rollback()
+
+
+# ------------------------------------------------------------------- pruebas de la API
+
+
+@pytest.fixture
+def ajustes(url_temporal):
+    # Límites holgados: los estrictos se prueban aparte.
+    return Ajustes(
+        bd_url=url_temporal,
+        jwt_secreto=SECRETO,
+        altas_por_hora=100,
+        intentos_por_minuto=100,
+        fallos_por_email=100,
+        dispositivos_por_hora=100,
+        lotes_por_minuto=100,
+    )
+
+
+@pytest.fixture
+def api(motor, ajustes):
+    with TestClient(crear_app(ajustes, motor)) as cliente:
+        yield cliente
+    with motor.begin() as conexion:
+        conexion.execute(text("TRUNCATE cuenta, dispositivo, escenario RESTART IDENTITY CASCADE"))
+
+
+def api_con(motor, ajustes, **cambios) -> TestClient:
+    return TestClient(crear_app(dataclasses.replace(ajustes, **cambios), motor))
+
+
+def cabecera(tokens: dict) -> dict:
+    return {"Authorization": f"Bearer {tokens['token_acceso']}"}
+
+
+def alta(api, **cambios) -> dict:
+    respuesta = api.post("/v1/cuentas", json=ALTA | cambios)
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+def consulta(motor, sql: str, **parametros):
+    with motor.connect() as conexion:
+        return conexion.execute(text(sql), parametros).all()

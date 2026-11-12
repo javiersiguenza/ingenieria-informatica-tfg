@@ -5,7 +5,7 @@
 from fastapi import FastAPI, Request
 from sqlalchemy import Engine, create_engine, text
 
-from plataforma import autenticacion
+from plataforma import autenticacion, metricas, sincronizacion
 from plataforma.configuracion import Ajustes
 from plataforma.errores import ErrorAPI, registrar_manejadores
 from plataforma.limitador import Limitador
@@ -25,6 +25,8 @@ def crear_app(ajustes: Ajustes | None = None, motor: Engine | None = None) -> Fa
     app.state.limitador = Limitador()
     registrar_manejadores(app)
     app.include_router(autenticacion.rutas)
+    app.include_router(sincronizacion.rutas)
+    app.include_router(metricas.rutas)
 
     @app.get("/v1/salud", tags=["servicio"])
     def salud(request: Request) -> dict[str, str]:

@@ -5,9 +5,9 @@ Trabajo de Fin de Estudios del Grado en Ingeniería Informática de UNIR. Licenc
 Parte de servidor del TFG: cuenta opcional (preferencias y vocabulario personal) y métricas
 seudónimas de las búsquedas para los paneles de la evaluación. La app funciona entera sin él.
 
-Estado: **modelo de datos y migraciones (S01) y API de autenticación (S02)**. La API de métricas y
-de preferencias (S03), los paneles de Grafana (S04) y la composición completa con HTTPS (S05) se
-añaden en las tareas siguientes.
+Estado: **modelo de datos y migraciones (S01), API de autenticación (S02) y API de sincronización
+y de métricas (S03)**. La supresión de las métricas de una instalación (S08), los paneles de Grafana
+(S04) y la composición completa con HTTPS (S05) se añaden en las tareas siguientes.
 
 ## Contenido
 
@@ -17,12 +17,18 @@ añaden en las tareas siguientes.
 | `migraciones/versions/` | Migraciones de Alembic, escritas a mano; son las que crean el esquema |
 | `plataforma/api.py` | Aplicación FastAPI (`crear_app`) y `GET /v1/salud` |
 | `plataforma/autenticacion.py` | Rutas de la cuenta: alta, inicio y cierre de sesión, refresco y borrado |
+| `plataforma/sincronizacion.py` | Rutas de la cuenta: preferencias y vocabulario personal |
+| `plataforma/metricas.py` | Registro anónimo de instalaciones, envío de métricas por lotes y lista de escenarios |
+| `plataforma/escenarios.py` | Orden de consola del supervisor para crear y listar escenarios de las pruebas |
+| `plataforma/dependencias.py` | Lo común a las rutas: base de datos, límites y los dos tipos de token |
 | `plataforma/seguridad.py` | Argon2id, JWT de acceso y token de refresco, sin base de datos ni HTTP |
 | `plataforma/limitador.py` | Límite de peticiones en memoria (ventana deslizante) |
 | `plataforma/errores.py` | Formato único de los errores: `{"codigo", "mensaje"}` |
 | `tests/test_esquema.py` | 31 pruebas del esquema contra un PostgreSQL real |
 | `tests/test_seguridad.py` | 19 pruebas de contraseñas, tokens y limitador (sin base de datos) |
-| `tests/test_autenticacion.py` | 29 pruebas de la API contra un PostgreSQL real |
+| `tests/test_autenticacion.py` | 29 pruebas de la API de autenticación contra un PostgreSQL real |
+| `tests/test_sincronizacion.py` | 35 pruebas de preferencias y vocabulario |
+| `tests/test_metricas.py` | 59 pruebas de dispositivos, lotes de métricas y escenarios |
 | `compose.desarrollo.yml` | PostgreSQL 18 para desarrollar en el Mac (solo escucha en 127.0.0.1) |
 | `.env.ejemplo` | Variables de entorno; se copia a `.env`, que no se versiona |
 
@@ -92,6 +98,101 @@ un límite, 429 `demasiados_intentos` con la cabecera `Retry-After`.
   sesión se cierra y hay que volver a entrar: es el precio de detectar tokens robados.
 - No se comprueba la contraseña contra listas de contraseñas filtradas.
 - Detrás de Caddy, Uvicorn debe arrancar con `--proxy-headers` para que el límite vea la IP real (S05).
+
+## API de sincronización (S03)
+
+Preferencias y vocabulario personal de la cuenta (RF-19, RF-15). Todas las rutas exigen el token de
+acceso y actúan sobre «yo»: la cuenta sale del token, nunca de la URL ni del cuerpo.
+
+| Método y ruta | Respuesta |
+|---|---|
+| `GET /v1/cuentas/yo/preferencias` | 200 con las preferencias; si no se ha guardado nada, los valores de fábrica y `actualizada: null` |
+| `PUT /v1/cuentas/yo/preferencias` | 200 con lo guardado. Sustituye las tres a la vez |
+| `GET /v1/cuentas/yo/vocabulario` | 200 con la lista de objetos, por orden alfabético de alias |
+| `PUT /v1/cuentas/yo/vocabulario/{id}` | 201 si crea, 200 si sustituye; 409 `alias_en_uso`, `vocabulario_lleno` o `identificador_en_uso` |
+| `DELETE /v1/cuentas/yo/vocabulario/{id}` | 204, también si el objeto ya no existía |
+
+Preferencias: `{"velocidad_voz": 0–1, "intensidad_haptica": 0–1, "guia_sonora": true|false}`.
+Objeto: `{"alias": "mis gafas", "descripcion_en": "black glasses"}` (alias de 1 a 80 caracteres,
+descripción de 1 a 120, sin saltos de línea ni otros caracteres de control).
+
+| Decisión | Motivo |
+|---|---|
+| El `id` de cada objeto (UUID) lo genera la app | La app crea objetos sin conexión y sincroniza después; repetir un `PUT` tras un fallo de red no duplica nada |
+| `PUT` completo, sin actualización parcial; gana la última escritura | Con tres preferencias y dos textos por objeto no compensa resolver conflictos campo a campo |
+| No viajan vectores ni fotos, solo el alias y la descripción | El vector se recalcula en cada teléfono con el codificador de texto; el servidor no guarda nada derivado de imágenes |
+| Alias único por cuenta sin distinguir mayúsculas | Con dos objetos llamados igual la app no sabría cuál buscar |
+| Como mucho 200 objetos por cuenta | Acota lo que puede ocupar una cuenta |
+| Borrar es idempotente y no distingue «no existe» de «es de otra cuenta» | La app puede reintentar sin tratar errores y no se revela nada de otras cuentas |
+
+## API de métricas (S03)
+
+Métricas seudónimas de las búsquedas (RF-10). No exigen cuenta ni la conocen.
+
+| Método y ruta | Autenticación | Respuesta |
+|---|---|---|
+| `POST /v1/dispositivos` | — (10 registros por hora e IP) | 201 `{"dispositivo_id", "token_dispositivo"}` |
+| `POST /v1/metricas/lotes` | token de dispositivo (30 lotes por minuto) | 200 `{"aceptadas", "repetidas"}`; 422 `datos_invalidos` o `escenario_desconocido` |
+| `GET /v1/escenarios` | token de dispositivo | 200 con la lista `[{"id", "nombre"}]` |
+
+Registro: `{"modelo": "iPhone15,3", "version_app": "1.0 (12)"}`. El token de dispositivo se envía
+como `Authorization: Bearer <token_dispositivo>`, no caduca y solo se entrega en el registro (la app
+lo guarda en el llavero). Un lote lleva de 1 a 20 búsquedas, cada una con 500 eventos como mucho:
+
+```json
+{"sesiones": [{
+  "id": "0b0f4c0e-6c58-4a4e-9a52-3d4b3c0c7f11",
+  "inicio": "2026-11-12T10:00:00+01:00",
+  "escenario_id": 3,
+  "objeto_en": "glasses",
+  "origen_vector": "diccionario",
+  "resultado": "encontrado",
+  "duracion_ms": 18400,
+  "fps_medio": 28.5,
+  "eventos": [
+    {"tipo": "deteccion", "t_ms": 2100, "datos": {"confianza": 0.71, "distancia_m": 1.8}},
+    {"tipo": "aviso", "t_ms": 5200, "datos": {"nivel": "peligro", "clase": "mesa"}}
+  ]
+}]}
+```
+
+`escenario_id`, `objeto_en`, `fps_medio` y `eventos` son opcionales. `origen_vector` es
+`diccionario`, `codificador` o `personal`; `resultado` es `encontrado`, `cancelado` o `tiempo`; el
+`tipo` de un evento es `latencia`, `aviso`, `deteccion` o `verificacion`. En `datos` caben hasta 16
+claves (`^[a-z][a-z0-9_]{0,31}$`) con números, booleanos o códigos (`^[a-z0-9_]{1,32}$`).
+
+Los escenarios de las pruebas los crea el supervisor en el servidor, no la app:
+
+```bash
+uv run python -m plataforma.escenarios crear "gafas sobre la mesa"   # escribe su id
+uv run python -m plataforma.escenarios listar
+```
+
+| Decisión | Motivo |
+|---|---|
+| Token de dispositivo distinto del token de acceso, y cada grupo de rutas acepta solo el suyo | Ninguna petición lleva las dos identidades: el servidor no puede relacionar una cuenta con sus métricas (AD-16) |
+| Token de 256 bits aleatorios, guardado como SHA-256, sin caducidad | No identifica a nadie y no hay forma de renovarlo sin cuenta; si se pierde, la app registra una instalación nueva |
+| El `id` de cada búsqueda lo genera la app y las ya guardadas se omiten (`ON CONFLICT DO NOTHING`) | Reenviar un lote cuya respuesta se perdió no duplica datos; otro dispositivo tampoco puede sobrescribir una búsqueda ajena |
+| Un lote se guarda entero o no se guarda (una sola transacción) | La app marca el lote como enviado o lo conserva, sin estados intermedios |
+| Campos desconocidos rechazados (`extra="forbid"`) y `datos` limitado a números y códigos | No hay ningún campo donde quepa texto libre, una ubicación, una imagen o audio (RNF-12) |
+| `objeto_en` con otro origen que `diccionario` rechaza el lote | Lo que el usuario dicta o describe no debe salir del teléfono; un fallo de la app se detecta en vez de guardarse |
+| Un escenario inexistente rechaza el lote (422 `escenario_desconocido`) | Las búsquedas siguen en el teléfono y no se guarda ninguna sin la etiqueta que necesita la evaluación |
+| Escenarios creados por consola, sin ruta de escritura | No existe un usuario administrador y no hace falta crearlo solo para esto |
+| Fecha de inicio con zona horaria, entre 2026-01-01 y un día por delante del servidor | Un reloj mal puesto no deja búsquedas fuera del rango de los paneles |
+
+### Limitaciones conocidas de las métricas
+
+- **El servidor no comprueba que `objeto_en` sea una entrada del diccionario**: se fía de
+  `origen_vector` y solo limita el formato (minúsculas, cifras, espacio y guion; 40 caracteres).
+  Una app modificada podría enviar ahí otro texto corto. Comprobarlo contra la lista de 145 objetos
+  obligaría a actualizar el servidor cada vez que cambie el diccionario de la app.
+- Los eventos no tienen un esquema por tipo (qué claves lleva una `latencia` o un `aviso`): lo fija
+  la app al implementar el registro de métricas (D12) y los paneles (S04) leen esas claves.
+- Cualquiera puede registrar instalaciones y enviar métricas inventadas; solo lo frenan los límites
+  por IP y por instalación. Para la evaluación se filtra por los dispositivos propios.
+- No se limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos: el
+  tope en bytes se pone en Caddy (S05).
+- Todavía no se pueden suprimir las métricas de una instalación (S08).
 
 ## Modelo de datos
 
@@ -205,4 +306,10 @@ y la borran al acabar. Comprueban:
 - que el rol del panel lee las vistas y no puede leer ni escribir nada más;
 - la autenticación de principio a fin: alta, inicio de sesión, rotación y reutilización del
   refresco, cierre de sesión, borrado de la cuenta, 401 sin token válido (caducado, mal firmado,
-  sin firma, de una cuenta borrada) y los límites de peticiones.
+  sin firma, de una cuenta borrada) y los límites de peticiones;
+- la sincronización: valores de fábrica, guardado y lectura, aislamiento entre cuentas, alias
+  repetidos, tope de objetos, textos y cuerpos no válidos, y borrado con la cuenta;
+- las métricas: registro anónimo, lotes con sus eventos, reenvíos sin duplicados, rechazo de texto
+  libre y de campos no previstos (ubicación, imagen, transcripción), valores en el borde de cada
+  regla aceptados también por la base de datos, escenarios, límites y que ninguna de las dos
+  credenciales sirve para las rutas de la otra.

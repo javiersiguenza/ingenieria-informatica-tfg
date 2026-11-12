@@ -2,64 +2,18 @@
 # Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Pruebas de la API de autenticación (S02; RF-14, RNF-09) contra un PostgreSQL real."""
 
-import dataclasses
 import uuid
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import ALTA, CLAVE, EMAIL, SECRETO, alta, api_con, cabecera, consulta
 from sqlalchemy import text
 
 from plataforma import seguridad
-from plataforma.api import crear_app
-from plataforma.configuracion import Ajustes
-
-SECRETO = "secreto-de-pruebas-con-mas-de-32-bytes-0123456789"
-EMAIL, CLAVE = "ana@example.com", "una frase larga 1"
-ALTA = {"email": EMAIL, "contrasena": CLAVE}
-
-
-@pytest.fixture
-def ajustes(url_temporal):
-    # Límites holgados: los estrictos se prueban aparte.
-    return Ajustes(
-        bd_url=url_temporal,
-        jwt_secreto=SECRETO,
-        altas_por_hora=100,
-        intentos_por_minuto=100,
-        fallos_por_email=100,
-    )
-
-
-@pytest.fixture
-def api(motor, ajustes):
-    with TestClient(crear_app(ajustes, motor)) as cliente:
-        yield cliente
-    with motor.begin() as conexion:
-        conexion.execute(text("TRUNCATE cuenta CASCADE"))
-
-
-def api_con(motor, ajustes, **cambios) -> TestClient:
-    return TestClient(crear_app(dataclasses.replace(ajustes, **cambios), motor))
-
-
-def cabecera(tokens: dict) -> dict:
-    return {"Authorization": f"Bearer {tokens['token_acceso']}"}
-
-
-def alta(api, **cambios) -> dict:
-    respuesta = api.post("/v1/cuentas", json=ALTA | cambios)
-    assert respuesta.status_code == 201, respuesta.text
-    return respuesta.json()
 
 
 def refrescar(api, token: str):
     return api.post("/v1/sesiones/refresco", json={"token_refresco": token})
-
-
-def consulta(motor, sql: str, **parametros):
-    with motor.connect() as conexion:
-        return conexion.execute(text(sql), parametros).all()
 
 
 # -------------------------------------------------------------------------------- salud

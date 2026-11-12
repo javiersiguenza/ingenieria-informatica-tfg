@@ -14,12 +14,9 @@ Rutas de arquitectura.md §8.2. Resumen del mecanismo:
 
 import re
 import uuid
-from collections.abc import Iterator
 from datetime import timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -27,8 +24,15 @@ from sqlalchemy.orm import Session
 
 from plataforma import seguridad
 from plataforma.configuracion import Ajustes
-from plataforma.errores import ErrorAPI, no_autenticado
-from plataforma.limitador import Limitador
+from plataforma.dependencias import (
+    BD,
+    AccesoActual,
+    Config,
+    Limite,
+    exigir_hueco,
+    limitar_por_ip,
+)
+from plataforma.errores import ErrorAPI
 from plataforma.modelos import Cuenta, TokenRefresco
 
 # Sin reglas de composición (mayúsculas, símbolos…): lo que cuenta es la longitud (OWASP ASVS).
@@ -39,7 +43,6 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 _VENTANA_FALLOS_S = 15 * 60
 
 rutas = APIRouter(prefix="/v1", tags=["cuenta"])
-_portador = HTTPBearer(auto_error=False)
 
 
 # ------------------------------------------------------------------------------ esquemas
@@ -89,66 +92,7 @@ class Tokens(BaseModel):
     token_refresco: str
 
 
-# ---------------------------------------------------------------------------- dependencias
-
-
-def _ajustes(request: Request) -> Ajustes:
-    return request.app.state.ajustes
-
-
-def _limitador(request: Request) -> Limitador:
-    return request.app.state.limitador
-
-
-def sesion_bd(request: Request) -> Iterator[Session]:
-    with Session(request.app.state.motor) as sesion:
-        yield sesion
-
-
-BD = Annotated[Session, Depends(sesion_bd)]
-Config = Annotated[Ajustes, Depends(_ajustes)]
-Limite = Annotated[Limitador, Depends(_limitador)]
-
-
-def acceso_actual(
-    credenciales: Annotated[HTTPAuthorizationCredentials | None, Depends(_portador)],
-    ajustes: Config,
-    bd: BD,
-) -> seguridad.Acceso:
-    """Exige un token de acceso válido de una cuenta que siga existiendo."""
-    if credenciales is None:
-        raise no_autenticado()
-    try:
-        acceso = seguridad.leer_token_acceso(credenciales.credentials, ajustes.jwt_secreto)
-    except seguridad.TokenInvalido:
-        raise no_autenticado("Token de acceso no válido o caducado") from None
-    if bd.get(Cuenta, acceso.cuenta_id) is None:  # cuenta borrada con el token aún sin caducar
-        raise no_autenticado("Token de acceso no válido o caducado")
-    return acceso
-
-
-AccesoActual = Annotated[seguridad.Acceso, Depends(acceso_actual)]
-
-
 # ------------------------------------------------------------------------------ ayudas
-
-
-def _limitar_por_ip(
-    request: Request, limitador: Limitador, ruta: str, maximo: int, ventana_s: float
-) -> None:
-    # Detrás de Caddy, Uvicorn debe arrancar con --proxy-headers para ver la IP real (S05).
-    ip = request.client.host if request.client else "desconocida"
-    _exigir_hueco(limitador.consumir(f"{ruta}:{ip}", maximo, ventana_s))
-
-
-def _exigir_hueco(espera_s: int) -> None:
-    if espera_s:
-        raise ErrorAPI(
-            429,
-            "demasiados_intentos",
-            f"Demasiados intentos. Vuelve a probar en {espera_s} s",
-            {"Retry-After": str(espera_s)},
-        )
 
 
 def _emitir_tokens(
@@ -189,7 +133,7 @@ def crear_cuenta(
     datos: Alta, request: Request, respuesta: Response, bd: BD, ajustes: Config, limitador: Limite
 ) -> Tokens:
     """Alta con email y contraseña. Deja la sesión iniciada."""
-    _limitar_por_ip(request, limitador, "alta", ajustes.altas_por_hora, 3600)
+    limitar_por_ip(request, limitador, "alta", ajustes.altas_por_hora, 3600)
     cuenta = Cuenta(
         email=datos.email, hash_contrasena=seguridad.hash_de_contrasena(datos.contrasena)
     )
@@ -215,9 +159,9 @@ def iniciar_sesion(
     ajustes: Config,
     limitador: Limite,
 ) -> Tokens:
-    _limitar_por_ip(request, limitador, "sesion", ajustes.intentos_por_minuto, 60)
+    limitar_por_ip(request, limitador, "sesion", ajustes.intentos_por_minuto, 60)
     clave_fallos = f"fallos:{datos.email}"
-    _exigir_hueco(limitador.espera(clave_fallos, ajustes.fallos_por_email, _VENTANA_FALLOS_S))
+    exigir_hueco(limitador.espera(clave_fallos, ajustes.fallos_por_email, _VENTANA_FALLOS_S))
 
     cuenta = bd.scalar(select(Cuenta).where(Cuenta.email == datos.email))
     hash_guardado = cuenta.hash_contrasena if cuenta else None
@@ -245,7 +189,7 @@ def refrescar_sesion(
     limitador: Limite,
 ) -> Tokens:
     """Cambia un token de refresco vigente por un par de tokens nuevo (rotación)."""
-    _limitar_por_ip(request, limitador, "refresco", ajustes.intentos_por_minuto, 60)
+    limitar_por_ip(request, limitador, "refresco", ajustes.intentos_por_minuto, 60)
     invalido = ErrorAPI(401, "refresco_invalido", "Hay que volver a iniciar sesión")
     momento = seguridad.ahora()
     # FOR UPDATE: dos peticiones simultáneas con el mismo token no pueden rotarlo las dos.

@@ -28,6 +28,9 @@ class Ajustes:
     intentos_por_minuto: int = 10  # inicio de sesión y refresco
     # Inicios de sesión fallidos admitidos para un mismo email en 15 minutos, venga de donde venga.
     fallos_por_email: int = 10
+    # Métricas: registros de instalaciones por hora e IP, y lotes por minuto e instalación.
+    dispositivos_por_hora: int = 10
+    lotes_por_minuto: int = 30
     # /v1/docs y /v1/openapi.json: solo en desarrollo.
     documentacion: bool = False
 
