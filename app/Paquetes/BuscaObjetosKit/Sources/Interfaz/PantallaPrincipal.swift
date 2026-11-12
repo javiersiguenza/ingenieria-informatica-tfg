@@ -11,6 +11,7 @@ import Nucleo
 import Percepcion
 import RealityKit
 import SwiftUI
+import Translation
 
 public struct PantallaPrincipal: View {
     @State private var coordinador: CoordinadorDeBusqueda
@@ -39,6 +40,23 @@ public struct PantallaPrincipal: View {
         }
         // Magic Tap (doble toque con dos dedos con VoiceOver): hablar desde cualquier punto (D07).
         .accessibilityAction(.magicTap) { voz.alternar() }
+        // Descarga única del par español → inglés para objetos fuera del diccionario (D06). El sistema
+        // muestra su hoja de descarga al llamar a prepareTranslation().
+        .translationTask(configuracionDescarga) { sesion in
+            do {
+                try await sesion.prepareTranslation()
+                voz.descargaDeIdiomaTerminada(await TraductorApple.idiomasInstalados())
+            } catch {
+                voz.descargaDeIdiomaTerminada(false)
+            }
+        }
+    }
+
+    /// Solo hay configuración (y por tanto tarea) cuando el controlador de voz pide la descarga.
+    private var configuracionDescarga: TranslationSession.Configuration? {
+        voz.pedirDescargaDeIdioma
+            ? TranslationSession.Configuration(source: TraductorApple.origen, target: TraductorApple.destino)
+            : nil
     }
 
     private var panel: some View {

@@ -123,9 +123,17 @@ struct PlanificadorTests {
         #expect(aclaracion != nil)
     }
 
-    @Test func fueraDelDiccionarioSoloResponde() {
-        let (a, _) = PlanificadorDeVoz.accion(para: e.interpretar("busca el destornillador"), codificadorListo: true)
-        #expect(a.aviso?.contains("destornillador") == true)
+    @Test func fueraDelDiccionarioSeTraduce() {
+        let i = e.interpretar("busca el destornillador amarillo")
+        #expect(PlanificadorDeVoz.accion(para: i, codificadorListo: true).0 == .traducirYBuscar(frase: "destornillador amarillo"))
+        // Sin codificador no se puede calcular el vector: se responde en vez de quedarse callado.
+        #expect(PlanificadorDeVoz.accion(para: i, codificadorListo: false).0.aviso != nil)
+    }
+
+    @Test func limpiezaDeLaTraduccion() {
+        #expect(TraductorApple.limpiar("The red diary.") == "red diary")
+        #expect(TraductorApple.limpiar("A screwdriver") == "screwdriver")
+        #expect(TraductorApple.limpiar("can-opener") == "can-opener")
     }
 
     @Test func complementoSeAclara() {

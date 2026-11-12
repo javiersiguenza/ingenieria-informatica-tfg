@@ -22,7 +22,13 @@ public final class ControladorDeVoz {
     /// Resultado de la última frase, para el panel de pruebas.
     public private(set) var estado = "Voz: pulsa «Hablar» o haz Magic Tap"
 
+    /// La interfaz lo vigila: cuando pasa a true muestra la descarga del idioma (translationTask).
+    public var pedirDescargaDeIdioma = false
+
     @ObservationIgnored private let coordinador: CoordinadorDeBusqueda
+    @ObservationIgnored private let traductor: Traductor = TraductorApple()
+    /// Objeto que esperaba la descarga del idioma: se busca en cuanto termina.
+    @ObservationIgnored private var pendienteDeTraducir: String?
     @ObservationIgnored private let reconocedor: ReconocedorDeVoz
     @ObservationIgnored private let extractor: ExtractorDeObjeto?
 
@@ -90,6 +96,8 @@ public final class ControladorDeVoz {
             consulta.nombre = dicho
             coordinador.iniciar(consulta)
             estado = "Voz: «\(dicho)» → \(consulta.textoIngles) (diccionario)"
+        case .traducirYBuscar(let frase):
+            await traducirYBuscar(frase)
         case .buscarConAtributos(let ingles, let base, let dicho):
             guard let referencia = coordinador.diccionarioCargado?.consulta(para: base) else { return }
             let codificador = coordinador.codificadorActual
@@ -110,5 +118,53 @@ public final class ControladorDeVoz {
             }
         }
         if let aclaracion { coordinador.decir(aclaracion, encolar: true) }
+    }
+
+    /// Objeto fuera del diccionario: traducción en el dispositivo (D06) + codificador de respaldo (D05).
+    private func traducirYBuscar(_ frase: String) async {
+        let t0 = CACurrentMediaTime()
+        let ingles: String
+        do {
+            ingles = try await traductor.traducir(frase)
+        } catch TraductorApple.Error.idiomaNoDescargado {
+            pendienteDeTraducir = frase
+            pedirDescargaDeIdioma = true
+            let texto = TraductorApple.Error.idiomaNoDescargado.errorDescription ?? ""
+            coordinador.decir(texto + " Acepta la descarga en la pantalla.")
+            estado = "Voz: «\(frase)» espera la descarga del idioma inglés"
+            return
+        } catch {
+            let texto = (error as? LocalizedError)?.errorDescription ?? "No he podido traducir \(frase)."
+            coordinador.decir(texto)
+            estado = "Voz: «\(frase)» sin traducir (\(error))"
+            return
+        }
+        let msTraduccion = (CACurrentMediaTime() - t0) * 1000
+        let codificador = coordinador.codificadorActual
+        do {
+            let t1 = CACurrentMediaTime()
+            let consulta = try await Task.detached(priority: .userInitiated) {
+                try await codificador.consulta(para: ingles, nombre: frase)
+            }.value
+            coordinador.iniciar(consulta)
+            estado = String(format: "Voz: «%@» → %@ (traducción %.0f ms, codificador %.0f ms; umbral provisional, sin filtro de tamaño)",
+                            frase, ingles, msTraduccion, (CACurrentMediaTime() - t1) * 1000)
+        } catch {
+            coordinador.decir("No he podido preparar la búsqueda de \(frase).")
+            estado = "Voz: no se pudo calcular «\(ingles)» (\(error))"
+        }
+    }
+
+    /// La interfaz avisa de cómo acabó la descarga del idioma; si salió bien, se busca lo pendiente.
+    public func descargaDeIdiomaTerminada(_ correcta: Bool) {
+        pedirDescargaDeIdioma = false
+        guard let frase = pendienteDeTraducir else { return }
+        pendienteDeTraducir = nil
+        if correcta {
+            Task { await traducirYBuscar(frase) }
+        } else {
+            coordinador.decir("No se ha descargado la traducción. Puedes pedir un objeto que ya conozca.")
+            estado = "Voz: descarga del idioma cancelada o fallida"
+        }
     }
 }

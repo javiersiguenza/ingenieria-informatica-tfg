@@ -12,7 +12,9 @@ public enum AccionDeVoz: Equatable, Sendable {
     /// Objeto del diccionario con atributos ("red mug"): vector con el codificador de respaldo,
     /// conservando el rango de tamaño del objeto base.
     case buscarConAtributos(textoIngles: String, nombreBase: String, dicho: String)
-    /// No se entiende la frase o el objeto no está en el diccionario: solo se responde.
+    /// Objeto fuera del diccionario: traducir al inglés (D06) y calcular el vector con el codificador.
+    case traducirYBuscar(frase: String)
+    /// No se entiende la frase o no se puede buscar todavía: solo se responde.
     case responder(String)
 
     /// Frase que se dice al usuario además de «Buscando…» (nil si no hace falta).
@@ -33,8 +35,11 @@ public enum PlanificadorDeVoz {
             return (.responder("No te he entendido. Di, por ejemplo: dónde están mis gafas."), nil)
         case .buscar(let p):
             guard let base = p.nombreDiccionario else {
-                // La traducción de objetos fuera del diccionario llega con D06.
-                return (.responder("Todavía no sé buscar \(p.frase). Prueba a decirlo de otra forma."), nil)
+                // Fuera del diccionario hace falta el codificador de respaldo (D05) tras traducir (D06).
+                guard codificadorListo else {
+                    return (.responder("Aún estoy cargando el modelo para objetos nuevos. Inténtalo en unos segundos."), nil)
+                }
+                return (.traducirYBuscar(frase: p.frase), nil)
             }
             let ignorado = p.sinTraducir.isEmpty ? nil : "No he entendido \(p.sinTraducir.joined(separator: " ")); busco sin ese detalle."
             if p.esSoloDiccionario {
