@@ -62,10 +62,11 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | Fusion3D + PistaDeObjeto (Nucleo), AnclaDeObjeto (Percepcion) | Nucleo / Percepcion | Hecho, con pruebas: caja + profundidad → punto del mundo con la pose del fotograma analizado; punto suavizado, resistente a una medida suelta y que se muda si el objeto aparece 3 veces en otro sitio; `ARAnchor` para seguir las correcciones de ARKit; dirección (izquierda, delante, derecha, detrás) y distancia con el objeto fuera de la imagen; caduca a los 15 s fuera de encuadre o a los 4 s si debería verse y no se ve. Falta medir el error en el iPhone (V03) | D08 |
 | DiccionarioDeConsultas | Consulta | Hecho, con pruebas: formato v2 (id, categoría), búsqueda sin tildes con sinónimos y plurales, grupos para el selector; 145 objetos generados por `modelos/diccionario/` (umbral común provisional hasta D04) | D03 |
 | TokenizadorCLIP + CodificadorMobileCLIP + CodificadorConDiccionario | Consulta | Hecho, con pruebas: tokenizador BPE idéntico al de Python en 222 casos; MobileCLIP2-B pal8 (65 MB) en CPU + GPU, 20 ms por consulta en el iPhone; diccionario primero y modelo de respaldo. En el modo de pruebas, «Otro objeto (en inglés)…» | D05 |
-| Traductor, Voz, Extractor | Consulta | Contratos | D06, D07 |
+| ReconocedorDeVozSpeech, ExtractorDeObjetoES, PlanificadorDeVoz (Consulta) + ControladorDeVoz (Interfaz) | Consulta / Interfaz | Hecho, con pruebas (extractor y planificador): Speech es-ES solo en el dispositivo, fin de frase por 1,2 s de silencio; objeto = nombre del diccionario más largo y a la izquierda; colores, tonos, tamaños, edad, forma y material traducidos con tabla («taza roja» → "red mug", vector con el codificador de respaldo); «cancela»; botón «Hablar» y Magic Tap. Banco de 50 frases de RF-01: 50/50. Falta medir el reconocimiento con voz real (V05) | D07 |
+| Traductor (objetos fuera del diccionario) | Consulta | Contrato; el extractor ya entrega el texto a traducir | D06 |
 | RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
-| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D; falta la máquina de estados completa | D07–D10, D15 |
+| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D; falta la máquina de estados completa | D07–D10, D15 |
 | VerificadorVisual (VLM) | futuro módulo RutaLenta | Pendiente (Should) | D14 |
 
 ## Modelos
