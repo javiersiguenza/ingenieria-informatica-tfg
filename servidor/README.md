@@ -5,9 +5,9 @@ Trabajo de Fin de Estudios del Grado en Ingeniería Informática de UNIR. Licenc
 Parte de servidor del TFG: cuenta opcional (preferencias y vocabulario personal) y métricas
 seudónimas de las búsquedas para los paneles de la evaluación. La app funciona entera sin él.
 
-Estado: **modelo de datos y migraciones (S01), API de autenticación (S02) y API de sincronización
-y de métricas (S03), con la supresión de las métricas de una instalación (S08)**. Los paneles de
-Grafana (S04) y la composición completa con HTTPS (S05) se añaden en las tareas siguientes.
+Estado: **modelo de datos y migraciones (S01), API de autenticación (S02), API de sincronización
+y de métricas (S03), supresión de las métricas de una instalación (S08) y paneles de Grafana
+(S04)**. La composición completa con HTTPS (S05) se añade en la tarea siguiente.
 
 ## Contenido
 
@@ -24,12 +24,18 @@ Grafana (S04) y la composición completa con HTTPS (S05) se añaden en las tarea
 | `plataforma/seguridad.py` | Argon2id, JWT de acceso y token de refresco, sin base de datos ni HTTP |
 | `plataforma/limitador.py` | Límite de peticiones en memoria (ventana deslizante) |
 | `plataforma/errores.py` | Formato único de los errores: `{"codigo", "mensaje"}` |
+| `plataforma/paneles.py` | Definición de los tres paneles de Grafana; genera los JSON de `grafana/paneles/` |
+| `plataforma/lector.py` | Crea el usuario de PostgreSQL de solo lectura con el que se conecta Grafana |
+| `plataforma/ejemplo.py` | Carga y borra datos de ejemplo (inventados) para ver los paneles |
+| `grafana/provisioning/` | Fuente de datos y proveedor de paneles que Grafana carga al arrancar |
+| `grafana/paneles/` | Los tres paneles en JSON (generados; no se editan a mano) |
 | `tests/test_esquema.py` | 31 pruebas del esquema contra un PostgreSQL real |
 | `tests/test_seguridad.py` | 19 pruebas de contraseñas, tokens y limitador (sin base de datos) |
 | `tests/test_autenticacion.py` | 29 pruebas de la API de autenticación contra un PostgreSQL real |
 | `tests/test_sincronizacion.py` | 35 pruebas de preferencias y vocabulario |
-| `tests/test_metricas.py` | 59 pruebas de dispositivos, lotes de métricas y escenarios |
-| `compose.desarrollo.yml` | PostgreSQL 18 para desarrollar en el Mac (solo escucha en 127.0.0.1) |
+| `tests/test_metricas.py` | 67 pruebas de dispositivos, lotes de métricas, escenarios y supresión |
+| `tests/test_paneles.py` | 124 pruebas de las vistas, el usuario de solo lectura, el ejemplo y cada consulta de cada panel |
+| `compose.desarrollo.yml` | PostgreSQL 18 y Grafana 13 para desarrollar en el Mac (solo escuchan en 127.0.0.1) |
 | `.env.ejemplo` | Variables de entorno; se copia a `.env`, que no se versiona |
 
 ## Uso en local
@@ -40,7 +46,7 @@ Requisitos: Docker y [uv](https://docs.astral.sh/uv/). Todo es gratuito y de có
 cd servidor
 cp .env.ejemplo .env                      # y cambiar la contraseña
 uv sync                                   # entorno con las dependencias
-docker compose -f compose.desarrollo.yml --env-file .env up -d --wait
+docker compose -f compose.desarrollo.yml --env-file .env up -d --wait postgres
 set -a; . ./.env; set +a
 uv run alembic upgrade head               # crea o actualiza el esquema
 uv run pytest                             # pruebas (usan una base de datos temporal)
@@ -209,8 +215,8 @@ línea en esos registros.
   `origen_vector` y solo limita el formato (minúsculas, cifras, espacio y guion; 40 caracteres).
   Una app modificada podría enviar ahí otro texto corto. Comprobarlo contra la lista de 145 objetos
   obligaría a actualizar el servidor cada vez que cambie el diccionario de la app.
-- Los eventos no tienen un esquema por tipo (qué claves lleva una `latencia` o un `aviso`): lo fija
-  la app al implementar el registro de métricas (D12) y los paneles (S04) leen esas claves.
+- La API no impone un esquema por tipo de evento (qué claves lleva una `latencia` o un `aviso`):
+  las claves que leen los paneles están en «Datos de cada tipo de evento» y las implementa D12.
 - Cualquiera puede registrar instalaciones y enviar métricas inventadas; solo lo frenan los límites
   por IP y por instalación. Para la evaluación se filtra por los dispositivos propios.
 - No se limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos: el
@@ -220,6 +226,89 @@ línea en esos registros.
   evaluación (S09).
 - Si la supresión coincide en el mismo instante con un lote en curso de la misma instalación, el
   lote puede responder 500 en vez de 401; en ningún caso queda nada guardado.
+
+## Paneles de Grafana (S04)
+
+Paneles del supervisor de las pruebas (RF-11): latencias, tasa de éxito y tiempos por escenario a
+partir de lo que envía la app. Grafana OSS 13.2.6, imagen oficial sin modificar (AGPL-3.0, gratuita).
+
+```bash
+# En .env: GRAFANA_BD_CLAVE y GRAFANA_ADMIN_CLAVE (p. ej. openssl rand -hex 20), sin «$»
+set -a; . ./.env; set +a
+uv run alembic upgrade head                 # la migración 0002 crea las vistas de los paneles
+uv run python -m plataforma.lector          # usuario de solo lectura para Grafana
+docker compose -f compose.desarrollo.yml --env-file .env up -d --wait
+uv run python -m plataforma.ejemplo cargar  # opcional: 120 búsquedas inventadas para ver algo
+```
+
+Se abre en <http://127.0.0.1:3300> con `GRAFANA_ADMIN_USUARIO` y `GRAFANA_ADMIN_CLAVE` (sin sesión
+iniciada no se ve nada: no hay acceso anónimo ni registro). La página de inicio es el primer panel.
+
+| Panel | Qué responde |
+|---|---|
+| **Resultados de las búsquedas** | Tasa de éxito, tiempo hasta encontrar el objeto (mediana y percentil 90) y hasta localizarlo, por escenario, por objeto y por origen de la consulta; resultado por escenario; búsquedas por día; avisos de obstáculos por nivel y clase; verificaciones; últimas 200 búsquedas |
+| **Rendimiento en el dispositivo** | Latencia del fotograma a la señal frente al límite de 200 ms de RNF-03 (peor percentil 95, mediana de los percentiles 95, búsquedas que lo superan), latencia por etapa, fotogramas por segundo y comparación por modelo y versión de la app |
+| **Detalle de una búsqueda** | Ficha, línea de tiempo (detecciones, avisos, verificaciones) y latencias de una búsqueda; se llega pulsando su identificador en «Últimas búsquedas» |
+
+Los tres se filtran por intervalo de tiempo (por defecto, 90 días), **Escenario**, **Modelo** y
+**Versión**. Para la evaluación se elige el modelo del iPhone propio, lo que deja fuera los datos de
+ejemplo (modelo `simulado`) y cualquier envío ajeno.
+
+### Datos de cada tipo de evento
+
+La API admite en `datos` cualquier clave con un número o un código. Los paneles leen estas
+(*propuesta*: las fija la app al implementar el registro de métricas, D12; si cambian, se corrige
+la vista correspondiente con otra migración):
+
+| Tipo | Cuándo | Claves de `datos` |
+|---|---|---|
+| `latencia` | Una por etapa al terminar la búsqueda (resumen, no un dato por fotograma) | `etapa` (`preparacion`, `detector`, `filtros`, `fusion`, `arbitro` y `total` = del fotograma a la señal), `n` (fotogramas medidos), `media_ms`, `p50_ms`, `p95_ms`, `max_ms` |
+| `deteccion` | Cada hito de la búsqueda | `hito` (`localizado`, `perdido`, `recuperado`, `alcance`), `confianza`, `distancia_m` |
+| `aviso` | Cada aviso de obstáculo que se da al usuario | `nivel` (`peligro`, `precaucion`, `desconocido`), `clase` (`mesa`, `pared`, `asiento`, `ninguna`…), `distancia_m` |
+| `verificacion` | Cada vez que se acepta o descarta un candidato | `metodo` (`tamano` = filtro de tamaño con LiDAR, `vlm` = ruta lenta), `veredicto` (`aceptado`, `rechazado`), `duracion_ms` |
+
+Los paneles necesitan como mínimo la `latencia` de la etapa `total` con `p95_ms` (límite de
+200 ms) y la `deteccion` con `hito = localizado` (tiempo hasta localizarlo). Lo demás es opcional:
+una clave que falta, o que llega con otro tipo, deja un hueco en la tabla y no un error.
+
+### Vistas que leen los paneles (migración 0002)
+
+| Vista | Una fila por | Columnas propias |
+|---|---|---|
+| `panel.busquedas` | búsqueda | datos de la búsqueda, `escenario` («(sin escenario)» si no tiene), `modelo`, `version_app`, `localizado_ms`, `avisos`, `avisos_peligro`, `perdidas` |
+| `panel.latencias` | evento `latencia` | `etapa`, `fotogramas`, `media_ms`, `p50_ms`, `p95_ms`, `max_ms` |
+| `panel.detecciones` | evento `deteccion` | `hito`, `confianza`, `distancia_m` |
+| `panel.avisos` | evento `aviso` | `nivel`, `clase`, `distancia_m` |
+| `panel.verificaciones` | evento `verificacion` | `metodo`, `veredicto`, `duracion_ms` |
+
+Todas llevan `inicio`, `escenario`, `modelo` y `version_app`, que es por lo que filtran los paneles.
+Las vistas `panel.sesiones` y `panel.eventos` de S01 se conservan.
+
+### Decisiones de los paneles
+
+| Decisión | Motivo |
+|---|---|
+| Paneles definidos en Python (`plataforma/paneles.py`) y JSON generado y versionado | El SQL se lee y se revisa en un solo sitio; una prueba impide que el JSON y el código se separen |
+| Aprovisionamiento por ficheros, paneles no editables desde la web | Levantar la plataforma en una máquina limpia da los mismos paneles (RNF-08); el repositorio es la única fuente |
+| Las claves del JSON de los eventos solo las conocen las vistas | Si D12 cambia una clave se corrige una vista, no cada panel |
+| Grafana se conecta con un usuario que solo hereda `panel_lectura`, con transacciones de solo lectura, consultas cortadas a los 15 s y 10 conexiones como mucho | El supervisor nunca ve emails, hashes ni tokens (AD-16), y un panel mal escrito no bloquea la base de datos |
+| Percentiles entre búsquedas (mediana de los percentiles 95 y peor percentil 95) | La app envía un resumen por búsqueda; con resúmenes no se puede calcular el percentil 95 de todos los fotogramas |
+| «Todos» en una variable se sustituye por un valor fijo (`'__todos__'`) | Con la base de datos vacía una lista de valores vacía rompería las consultas (`IN ()`) |
+| Sin estadísticas de uso ni comprobación de versiones hacia Grafana Labs | El servidor no hace llamadas a terceros |
+| Datos de ejemplo validados con los mismos esquemas que la API | Tienen la forma exacta de lo que enviará la app; se borran con una orden |
+
+### Limitaciones conocidas de los paneles
+
+- **Aún no hay datos reales**: la app no envía métricas hasta D12. Los paneles se han comprobado
+  con los datos de ejemplo, que son inventados y no deben usarse en la memoria.
+- Las claves de `datos` son una propuesta; hasta que D12 las implemente pueden cambiar.
+- Lo buscado solo se conoce si es del diccionario; el resto aparece como «(fuera del diccionario)».
+- La composición de desarrollo publica Grafana por HTTP en `127.0.0.1`. El acceso desde fuera, con
+  HTTPS y bajo `/paneles/`, es de S05 (hay que comprobar allí el enlace al detalle de una búsqueda,
+  que es una ruta absoluta `/d/…`).
+- Quien entra en Grafana puede cambiar el valor de una variable en la URL y con ello el SQL que se
+  ejecuta; por eso el usuario de la base de datos solo puede leer las vistas.
+- Sin alertas: los paneles se consultan, no avisan.
 
 ## Modelo de datos
 
@@ -342,4 +431,11 @@ y la borran al acabar. Comprueban:
   credenciales sirve para las rutas de la otra;
 - la supresión de las métricas: borra el dispositivo, sus búsquedas y sus eventos y nada de otras
   instalaciones ni de las cuentas, desaparece de las vistas del panel, el token deja de valer y
-  no se puede pedir sin el token de dispositivo.
+  no se puede pedir sin el token de dispositivo;
+- los paneles: las vistas resumen bien lo enviado por la API y leen como nulo una clave que falta
+  o tiene otro tipo; el usuario de Grafana lee las vistas y no puede leer tablas, escribir ni
+  cambiar de rol; los datos de ejemplo se cargan y se borran sin tocar los reales; los JSON
+  versionados son los que genera el código; y **cada consulta de cada panel se ejecuta con ese
+  usuario** con la base de datos vacía, con datos, con filtros y con un filtro que no deja nada.
+  Las cifras de tasa de éxito y mediana se recalculan a mano y se comparan. No se arranca Grafana:
+  el aspecto de los paneles se revisa en el navegador.

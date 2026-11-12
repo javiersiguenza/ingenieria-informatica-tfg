@@ -1,8 +1,10 @@
 # TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 # Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 #
-# PostgreSQL para desarrollar y probar en el Mac. La composición completa (API, Grafana, Caddy)
-# es la tarea S05. Uso: docker compose -f compose.desarrollo.yml --env-file .env up -d
+# PostgreSQL y Grafana para desarrollar y probar en el Mac; los dos escuchan solo en 127.0.0.1.
+# La composición completa (API y Caddy con HTTPS) es la tarea S05.
+# Uso: docker compose -f compose.desarrollo.yml --env-file .env up -d --wait
+# Solo la base de datos (basta para las pruebas): ... up -d --wait postgres
 name: tfg-desarrollo
 services:
   postgres:
@@ -20,5 +22,40 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  grafana:
+    # Imagen oficial de Grafana OSS, sin modificar (AGPL-3.0).
+    image: grafana/grafana:13.2.6
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USUARIO}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_CLAVE}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/paneles/resultados.json
+      # Sin llamadas a servidores de Grafana Labs: ni estadísticas de uso ni avisos de versiones.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Las usa grafana/provisioning/datasources/metricas.yml
+      GRAFANA_BD_SERVIDOR: postgres:5432
+      GRAFANA_BD_USUARIO: ${GRAFANA_BD_USUARIO}
+      GRAFANA_BD_CLAVE: ${GRAFANA_BD_CLAVE}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${GRAFANA_PUERTO:-3300}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/paneles:/etc/grafana/paneles:ro
+      - datos_grafana:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
 volumes:
   datos_postgres:
+  datos_grafana:

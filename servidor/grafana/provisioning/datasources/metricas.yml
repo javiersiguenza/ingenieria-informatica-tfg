@@ -1,0 +1,25 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Fuente de datos de los paneles: PostgreSQL con el usuario de solo lectura que crea
+# «python -m plataforma.lector» (solo ve las vistas del esquema «panel», AD-16).
+# Grafana sustituye las variables por las del entorno del contenedor.
+apiVersion: 1
+prune: true
+datasources:
+  - name: Métricas
+    uid: tfg-metricas          # el mismo que usan los paneles (plataforma/paneles.py)
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: ${GRAFANA_BD_SERVIDOR}
+    user: ${GRAFANA_BD_USUARIO}
+    secureJsonData:
+      password: ${GRAFANA_BD_CLAVE}
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable         # la conexión no sale de la red interna de Docker
+      maxOpenConns: 5
+      maxIdleConns: 2
+      connMaxLifetime: 14400
+    isDefault: true
+    editable: false

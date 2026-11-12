@@ -1,0 +1,814 @@
+{
+  "uid": "tfg-rendimiento",
+  "title": "Rendimiento en el dispositivo",
+  "description": "Latencia por etapa frente al límite de 200 ms (RNF-03) y ritmo de análisis.",
+  "tags": [
+    "tfg"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "refresh": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Paneles del TFG",
+      "tags": [
+        "tfg"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "escenario",
+        "label": "Escenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "modelo",
+        "label": "Modelo",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "version",
+        "label": "Versión",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Peor percentil 95 de una búsqueda",
+      "description": "Del fotograma a la señal (etapa «total»). Límite de RNF-03: 200 ms.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT max(p95_ms) FROM panel.latencias WHERE etapa = 'total' AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "suffix: ms",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 200
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Mediana de los percentiles 95",
+      "description": "Cada búsqueda envía su percentil 95; esta es la mediana entre búsquedas.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY p95_ms) FROM panel.latencias WHERE etapa = 'total' AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "suffix: ms",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 200
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Búsquedas por encima de 200 ms",
+      "description": "",
+      "gridPos": {
+        "x": 11,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FILTER (WHERE p95_ms > 200) FROM panel.latencias WHERE etapa = 'total' AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Búsquedas con latencias",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(DISTINCT sesion_id) FROM panel.latencias WHERE etapa = 'total' AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Fotogramas por segundo",
+      "description": "Media del ritmo de análisis de las búsquedas del filtro.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT avg(fps_medio) FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 5
+    },
+    {
+      "type": "table",
+      "title": "Latencia por etapa",
+      "description": "La app envía un resumen por búsqueda y etapa, no un dato por fotograma: los percentiles se resumen entre búsquedas y la media se pondera por fotogramas.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(etapa, '(sin etapa)') AS \"Etapa\",\n       count(*) AS \"Búsquedas\",\n       sum(fotogramas)::bigint AS \"Fotogramas\",\n       sum(media_ms * fotogramas) / nullif(sum(fotogramas) FILTER (WHERE media_ms IS NOT NULL), 0)\n           AS \"Media\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY p50_ms) AS \"Mediana de las medianas\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY p95_ms) AS \"Mediana de los percentiles 95\",\n       max(p95_ms) AS \"Peor percentil 95\",\n       max(max_ms) AS \"Máximo\"\nFROM panel.latencias WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1 ORDER BY 6 DESC NULLS LAST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Media"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana de las medianas"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana de los percentiles 95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peor percentil 95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Máximo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 6
+    },
+    {
+      "type": "bargauge",
+      "title": "Percentil 95 mediano por etapa",
+      "description": "",
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(etapa, '(sin etapa)') AS \"Etapa\", percentile_cont(0.5) WITHIN GROUP (ORDER BY p95_ms) AS \"p95\"\nFROM panel.latencias WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1 ORDER BY 2 DESC NULLS LAST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "suffix: ms",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 200
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^p95$/",
+          "values": true
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Percentil 95 de cada búsqueda (fotograma a señal)",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT inicio AS time, p95_ms AS \"Percentil 95\" FROM panel.latencias WHERE etapa = 'total' AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version)) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 7,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            },
+            "gradientMode": "scheme"
+          },
+          "unit": "suffix: ms",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 200
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Fotogramas por segundo de cada búsqueda",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT inicio AS time, fps_medio AS \"Fotogramas por segundo\"\nFROM panel.busquedas WHERE fps_medio IS NOT NULL AND $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version)) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 7
+          },
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Por modelo de dispositivo y versión de la app",
+      "description": "Latencias de la etapa «total» (del fotograma a la señal).",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT b.modelo AS \"Modelo\", b.version_app AS \"Versión\",\n       count(*) AS \"Búsquedas\",\n       avg(b.fps_medio) AS \"Fotogramas por segundo\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY l.p50_ms) AS \"Mediana de las medianas\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY l.p95_ms) AS \"Mediana de los percentiles 95\",\n       max(l.p95_ms) AS \"Peor percentil 95\"\nFROM (SELECT * FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))) b\nLEFT JOIN panel.latencias l ON l.sesion_id = b.id AND l.etapa = 'total'\nGROUP BY 1, 2 ORDER BY 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana de las medianas"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana de los percentiles 95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peor percentil 95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 10
+    }
+  ]
+}

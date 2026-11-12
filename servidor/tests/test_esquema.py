@@ -393,7 +393,17 @@ def test_rol_del_panel_solo_lee_las_vistas(bd):
 
 def test_las_vistas_no_exponen_tokens_ni_datos_de_cuenta(motor):
     insp = inspect(motor)
-    assert set(insp.get_view_names(schema="panel")) == {"sesiones", "eventos"}
-    for vista in ("sesiones", "eventos"):
+    vistas = set(insp.get_view_names(schema="panel"))
+    assert vistas == {
+        "sesiones",
+        "eventos",
+        # migración 0002 (S04)
+        "busquedas",
+        "latencias",
+        "detecciones",
+        "avisos",
+        "verificaciones",
+    }
+    for vista in vistas:
         columnas = {c["name"] for c in insp.get_columns(vista, schema="panel")}
         assert not columnas & {"hash_token", "email", "hash_contrasena", "cuenta_id"}

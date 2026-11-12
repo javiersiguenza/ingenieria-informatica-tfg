@@ -1,0 +1,386 @@
+{
+  "uid": "tfg-busqueda",
+  "title": "Detalle de una búsqueda",
+  "description": "Ficha, línea de tiempo y latencias de una búsqueda. Se llega desde «Últimas búsquedas».",
+  "tags": [
+    "tfg"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "refresh": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Paneles del TFG",
+      "tags": [
+        "tfg"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "escenario",
+        "label": "Escenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "modelo",
+        "label": "Modelo",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "version",
+        "label": "Versión",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "busqueda",
+        "label": "Búsqueda",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT id::text FROM (SELECT id, inicio FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version)) ORDER BY inicio DESC LIMIT 200) recientes",
+        "definition": "SELECT id::text FROM (SELECT id, inicio FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version)) ORDER BY inicio DESC LIMIT 200) recientes",
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "sort": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "table",
+      "title": "Ficha",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT inicio AS \"Inicio\", escenario AS \"Escenario\",\n       coalesce(objeto_en, '(fuera del diccionario)') AS \"Objeto\", origen_vector AS \"Origen\",\n       resultado AS \"Resultado\", duracion_ms / 1000.0 AS \"Duración\",\n       localizado_ms / 1000.0 AS \"Hasta localizarlo\", avisos AS \"Avisos\",\n       avisos_peligro AS \"Avisos de peligro\", perdidas AS \"Pérdidas del objeto\",\n       fps_medio AS \"Fotogramas por segundo\", modelo AS \"Modelo\", version_app AS \"Versión\"\nFROM panel.busquedas WHERE id::text = '$busqueda'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duración"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hasta localizarlo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 1
+    },
+    {
+      "type": "table",
+      "title": "Línea de tiempo",
+      "description": "Detecciones, avisos y verificaciones en el orden en que ocurrieron.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 13,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT t_ms / 1000.0 AS \"Segundo\", 'detección' AS \"Tipo\", hito AS \"Qué\",\n       confianza AS \"Confianza\", distancia_m AS \"Distancia\"\nFROM panel.detecciones WHERE sesion_id::text = '$busqueda'\nUNION ALL\nSELECT t_ms / 1000.0, 'aviso', concat_ws(' · ', nivel, clase), NULL, distancia_m\nFROM panel.avisos WHERE sesion_id::text = '$busqueda'\nUNION ALL\nSELECT t_ms / 1000.0, 'verificación', concat_ws(' · ', metodo, veredicto), NULL, NULL\nFROM panel.verificaciones WHERE sesion_id::text = '$busqueda'\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Segundo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distancia"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: m"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 2
+    },
+    {
+      "type": "table",
+      "title": "Latencia por etapa",
+      "description": "",
+      "gridPos": {
+        "x": 13,
+        "y": 4,
+        "w": 11,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(etapa, '(sin etapa)') AS \"Etapa\", fotogramas::bigint AS \"Fotogramas\",\n       media_ms AS \"Media\", p50_ms AS \"Mediana\", p95_ms AS \"Percentil 95\", max_ms AS \"Máximo\"\nFROM panel.latencias WHERE sesion_id::text = '$busqueda'\nORDER BY p95_ms DESC NULLS LAST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Media"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mediana"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Percentil 95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Máximo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 3
+    }
+  ]
+}

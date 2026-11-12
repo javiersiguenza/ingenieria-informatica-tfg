@@ -1,0 +1,1098 @@
+{
+  "uid": "tfg-resultados",
+  "title": "Resultados de las búsquedas",
+  "description": "Tasa de éxito y tiempos por escenario a partir de las métricas que envía la app (RF-11).",
+  "tags": [
+    "tfg"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "refresh": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Paneles del TFG",
+      "tags": [
+        "tfg"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "escenario",
+        "label": "Escenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT escenario FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "modelo",
+        "label": "Modelo",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT modelo FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "version",
+        "label": "Versión",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tfg-metricas"
+        },
+        "query": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "definition": "SELECT DISTINCT version_app FROM panel.busquedas ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__todos__'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Búsquedas",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Tasa de éxito",
+      "description": "Búsquedas que terminan en «encontrado» entre todas las del filtro.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT (count(*) FILTER (WHERE resultado = 'encontrado'))::float8 / nullif(count(*), 0) FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Mediana hasta encontrarlo",
+      "description": "Duración de las búsquedas que terminan en «encontrado».",
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY duracion_ms) / 1000.0 FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version)) AND resultado = 'encontrado'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "suffix: s",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Mediana hasta localizarlo",
+      "description": "Tiempo desde el inicio hasta la primera detección confirmada del objeto.",
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY localizado_ms) / 1000.0 FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "suffix: s",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Con aviso de peligro",
+      "description": "Búsquedas en las que hubo al menos un aviso de obstáculo de nivel peligro.",
+      "gridPos": {
+        "x": 19,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT (count(*) FILTER (WHERE avisos_peligro > 0))::float8 / nullif(count(*), 0) FROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "percentunit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 5
+    },
+    {
+      "type": "table",
+      "title": "Resultados por escenario",
+      "description": "Los tiempos hasta encontrarlo solo cuentan las búsquedas con éxito.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT escenario AS \"Escenario\",\n       count(*) AS \"Búsquedas\",\n       count(*) FILTER (WHERE resultado = 'encontrado') AS \"Encontradas\",\n       (count(*) FILTER (WHERE resultado = 'encontrado'))::float8 / nullif(count(*), 0) AS \"Tasa de éxito\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (mediana)\",\n       percentile_cont(0.9) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (percentil 90)\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY localizado_ms) / 1000.0 AS \"Localizarlo (mediana)\",\n       round(avg(avisos_peligro), 2) AS \"Avisos de peligro (media)\",\n       round(avg(perdidas), 2) AS \"Pérdidas del objeto (media)\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY escenario ORDER BY escenario"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tasa de éxito"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (percentil 90)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Localizarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Escenario"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 230
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 6
+    },
+    {
+      "type": "barchart",
+      "title": "Resultado de las búsquedas por escenario",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT escenario AS \"Escenario\",\n       count(*) FILTER (WHERE resultado = 'encontrado') AS \"Encontrado\",\n       count(*) FILTER (WHERE resultado = 'cancelado') AS \"Cancelado\",\n       count(*) FILTER (WHERE resultado = 'tiempo') AS \"Tiempo agotado\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY escenario ORDER BY escenario"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrado"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cancelado"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tiempo agotado"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Escenario",
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "auto",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Búsquedas por día",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroup(inicio, '1d') AS time,\n       count(*) AS \"Búsquedas\",\n       count(*) FILTER (WHERE resultado = 'encontrado') AS \"Encontradas\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "lineWidth": 1
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 8
+    },
+    {
+      "type": "table",
+      "title": "Por objeto buscado",
+      "description": "Lo buscado solo llega al servidor si es una entrada del diccionario; el resto se agrupa sin nombre.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(objeto_en, '(fuera del diccionario)') AS \"Objeto\",\n       count(*) AS \"Búsquedas\",\n       count(*) FILTER (WHERE resultado = 'encontrado') AS \"Encontradas\",\n       (count(*) FILTER (WHERE resultado = 'encontrado'))::float8 / nullif(count(*), 0) AS \"Tasa de éxito\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (mediana)\",\n       percentile_cont(0.9) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (percentil 90)\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY localizado_ms) / 1000.0 AS \"Localizarlo (mediana)\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1 ORDER BY 2 DESC, 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tasa de éxito"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (percentil 90)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Localizarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Objeto"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 230
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Por origen de la consulta",
+      "description": "diccionario = vector precalculado; codificador = objeto fuera del diccionario o con atributos; personal = vocabulario personal.",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT origen_vector AS \"Origen\",\n       count(*) AS \"Búsquedas\",\n       count(*) FILTER (WHERE resultado = 'encontrado') AS \"Encontradas\",\n       (count(*) FILTER (WHERE resultado = 'encontrado'))::float8 / nullif(count(*), 0) AS \"Tasa de éxito\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (mediana)\",\n       percentile_cont(0.9) WITHIN GROUP (ORDER BY duracion_ms) FILTER (WHERE resultado = 'encontrado') / 1000.0\n           AS \"Encontrarlo (percentil 90)\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY localizado_ms) / 1000.0 AS \"Localizarlo (mediana)\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tasa de éxito"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encontrarlo (percentil 90)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Localizarlo (mediana)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 10
+    },
+    {
+      "type": "table",
+      "title": "Avisos de obstáculos",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(nivel, '(sin nivel)') AS \"Nivel\",\n       coalesce(clase, '(sin clase)') AS \"Clase\",\n       count(*) AS \"Avisos\",\n       count(DISTINCT sesion_id) AS \"Búsquedas afectadas\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY distancia_m) AS \"Distancia mediana\"\nFROM panel.avisos WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1, 2 ORDER BY 3 DESC, 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distancia mediana"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: m"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 11
+    },
+    {
+      "type": "table",
+      "title": "Verificaciones de las detecciones",
+      "description": "tamano = filtro de plausibilidad física con LiDAR (RF-16); vlm = ruta lenta.",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT coalesce(metodo, '(sin método)') AS \"Método\",\n       coalesce(veredicto, '(sin veredicto)') AS \"Veredicto\",\n       count(*) AS \"Verificaciones\",\n       count(DISTINCT sesion_id) AS \"Búsquedas\",\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY duracion_ms) AS \"Duración mediana\"\nFROM panel.verificaciones WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nGROUP BY 1, 2 ORDER BY 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duración mediana"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 12
+    },
+    {
+      "type": "table",
+      "title": "Últimas búsquedas",
+      "description": "Las 200 más recientes. El identificador abre el detalle de la búsqueda.",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tfg-metricas"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tfg-metricas"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT inicio AS \"Inicio\", id::text AS \"Búsqueda\", escenario AS \"Escenario\",\n       coalesce(objeto_en, '(fuera del diccionario)') AS \"Objeto\", resultado AS \"Resultado\",\n       duracion_ms / 1000.0 AS \"Duración\", localizado_ms / 1000.0 AS \"Hasta localizarlo\",\n       avisos AS \"Avisos\", fps_medio AS \"Fotogramas por segundo\",\n       modelo AS \"Modelo\", version_app AS \"Versión\"\nFROM panel.busquedas WHERE $__timeFilter(inicio) AND ('__todos__' IN ($escenario) OR escenario IN ($escenario)) AND ('__todos__' IN ($modelo) OR modelo IN ($modelo)) AND ('__todos__' IN ($version) OR version_app IN ($version))\nORDER BY inicio DESC LIMIT 200"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duración"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hasta localizarlo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Escenario"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 230
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Búsqueda"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver el detalle de esta búsqueda",
+                    "url": "/d/tfg-busqueda/?var-busqueda=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "id": 13
+    }
+  ]
+}
