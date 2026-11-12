@@ -46,9 +46,16 @@ public final class DetectorYOLOE: DetectorDeObjetos {
 
     public func detectar(en frame: ARFrame) async -> ResultadoDeteccion {
         // Se copia solo lo necesario para no retener el ARFrame entero (bloquearía el pool de ARKit).
-        let datos = DatosFotograma(imagen: frame.capturedImage,
-                                   profundidad: (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap,
-                                   intrinsecos: frame.camera.intrinsics)
+        await detectar(imagen: frame.capturedImage,
+                       profundidad: (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap,
+                       intrinsecos: frame.camera.intrinsics)
+    }
+
+    /// Lo mismo sin ARFrame: imagen 420f del sensor (horizontal), mapa de profundidad opcional e
+    /// intrínsecos a la resolución de la imagen. Permite las pruebas de integración con fotos (Q01).
+    public func detectar(imagen: CVPixelBuffer, profundidad: CVPixelBuffer?,
+                         intrinsecos: simd_float3x3) async -> ResultadoDeteccion {
+        let datos = DatosFotograma(imagen: imagen, profundidad: profundidad, intrinsecos: intrinsecos)
         return await withCheckedContinuation { continuacion in
             cola.async { [self] in continuacion.resume(returning: procesar(datos)) }
         }
@@ -76,7 +83,7 @@ public final class DetectorYOLOE: DetectorDeObjetos {
         else { return ResultadoDeteccion(filtro: vacio) }
         let t2 = CACurrentMediaTime()
 
-        let candidatos = decodificar(salida, letterbox: letterbox)
+        let candidatos = Self.decodificar(salida, letterbox: letterbox, puntuacionMinima: puntuacionMinima)
         let anchoSensor = Float(CVPixelBufferGetWidth(datos.imagen))
         let altoSensor = Float(CVPixelBufferGetHeight(datos.imagen))
         let fx = datos.intrinsecos[0][0], fy = datos.intrinsecos[1][1]
@@ -94,7 +101,9 @@ public final class DetectorYOLOE: DetectorDeObjetos {
                                   msModelo: (t2 - t1) * 1000, msTotal: (t3 - t0) * 1000)
     }
 
-    private func decodificar(_ salida: MLMultiArray, letterbox: Letterbox) -> [Candidato] {
+    /// Salida [1, 5, anclas] (cx, cy, w, h, puntuación en píxeles del cuadrado, FP16 o FP32 y con
+    /// cualquier stride) → candidatos con caja normalizada en la imagen vertical.
+    static func decodificar(_ salida: MLMultiArray, letterbox: Letterbox, puntuacionMinima: Float) -> [Candidato] {
         let anclas = salida.shape[2].intValue
         let paso = salida.strides[1].intValue
         let pasoAncla = salida.strides[2].intValue

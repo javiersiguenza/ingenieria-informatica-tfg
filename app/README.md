@@ -18,9 +18,10 @@ xcodegen generate                 # genera BuscaObjetos.xcodeproj (no se version
 open BuscaObjetos.xcodeproj       # elegir el iPhone y pulsar Run
 ```
 
-Pruebas unitarias (lógica pura, en el simulador):
+Pruebas (unitarias e integración con los modelos, en el simulador; ver `PRUEBAS.md`):
 
 ```bash
+scripts/ejecutar_pruebas.sh       # desde la raíz del repo: todas, con cobertura por fichero
 cd app/Paquetes/BuscaObjetosKit
 xcodebuild test -scheme BuscaObjetosKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
@@ -53,7 +54,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | Componente | Módulo | Estado | Tarea |
 |---|---|---|---|
 | SesionAR | Percepcion | Hecho (reparte fotogramas y anclas) | D01 |
-| MonitorDeObstaculos | Seguridad | Migrado de la PoC (probado en el iPhone) | D01 → D09 |
+| MonitorDeObstaculos + AnalisisDeObstaculos | Seguridad | Migrado de la PoC (probado en el iPhone); reglas y fallo seguro separadas de ARKit, con pruebas sobre mapas sintéticos | D01 → D09, Q01 |
 | GuiaHaptica, Locutor | Guiado | Migrados de la PoC | D01 → D09 |
 | ArbitroDeSalida | Guiado | Con pruebas: avisos sin repetir, guiado mínimo (ritmo por distancia, frases cada 3 s), guiado con el ancla 3D fuera del encuadre (frase al cambiar de dirección) y modo inspección mínimo; falta audio espacial y geometría del plano | D09, D10 |
 | PatronHaptico, ConfirmacionKdeN, TamanoFisico | Nucleo | Hecho, con pruebas | D01 |

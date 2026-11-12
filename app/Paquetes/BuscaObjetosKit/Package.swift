@@ -36,6 +36,9 @@ let package = Package(
                     resources: [.copy("Recursos/tokens_clip.json"), .copy("Recursos/vocabulario_es.json"),
                                 .copy("Recursos/banco_frases_voz.json")]),
         .testTarget(name: "PercepcionTests", dependencies: ["Percepcion", "Nucleo"]),
+        .testTarget(name: "SeguridadTests", dependencies: ["Seguridad", "Nucleo"]),
+        // Cadena completa con los modelos Core ML y fotos reales (no versionados): se omite si faltan.
+        .testTarget(name: "IntegracionTests", dependencies: ["Consulta", "Percepcion", "Nucleo"]),
     ],
     swiftLanguageModes: [.v5]
 )
