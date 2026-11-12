@@ -38,7 +38,7 @@ app/
     │   ├── Consulta/            voz → objeto → inglés → vector
     │   ├── Percepcion/          sesión ARKit, detector, filtros, fusión 3D
     │   ├── Seguridad/           monitor de obstáculos con LiDAR (fallo seguro)
-    │   ├── Guiado/              árbitro de salida, háptica y voz
+    │   ├── Guiado/              árbitro de salida, háptica, sonido y voz
     │   ├── Datos/               métricas locales y cliente de la API
     │   └── Interfaz/            SwiftUI y coordinador de la búsqueda
     └── Tests/                   pruebas con Swift Testing
@@ -55,8 +55,8 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 |---|---|---|---|
 | SesionAR | Percepcion | Hecho (reparte fotogramas y anclas) | D01 |
 | MonitorDeObstaculos + AnalisisDeObstaculos | Seguridad | Migrado de la PoC (probado en el iPhone); reglas y fallo seguro separadas de ARKit, con pruebas sobre mapas sintéticos | D01 → D09, Q01 |
-| GuiaHaptica, Locutor | Guiado | Migrados de la PoC | D01 → D09 |
-| ArbitroDeSalida | Guiado | Con pruebas: avisos sin repetir, guiado mínimo (ritmo por distancia, frases cada 3 s), guiado con el ancla 3D fuera del encuadre (frase al cambiar de dirección) y modo inspección mínimo; falta audio espacial y geometría del plano | D09, D10 |
+| GuiaHaptica, GuiaSonora, Locutor | Guiado | Hecho: la háptica reproduce con Core Haptics el pulso repetido que decide el árbitro (toque seco = guiado, zumbido grave = obstáculo, toque sordo = sin medida fiable), intercala el aviso de precaución y da las señales de hito; la guía sonora (RF-17) emite con `AVAudioEngine` un tono estéreo con cada pulso de guiado (lado = paneo, centrado = altura) y baja el volumen mientras se habla; el locutor aplica `PoliticaDeVoz`. Los patrones se definen en `Nucleo/PatronHaptico` y `Nucleo/PatronSonoro` (puros, con pruebas). Falta ajustar los patrones con las pruebas de escenarios (V05) | D09 |
+| ArbitroDeSalida, PoliticaDeVoz | Guiado | Hecho, con pruebas: decide a la vez vibración, sonido, voz y señal de hito. Peligro real > guiado > desconocido > precaución; ritmo por distancia e intensidad por centrado; la precaución se intercala en el guiado sin cortarlo; el sonido calla con peligro real; como máximo una frase de guiado cada 2 s (novedades en cuanto se puede, repetición cada 3 s) y solo el peligro interrumpe; localizado, encontrado y perdido se señalan al instante con vibración y sonido; guiado con el ancla 3D y modo inspección mínimo. Falta la geometría del plano de apoyo | D09 → D10 |
 | PatronHaptico, ConfirmacionKdeN, TamanoFisico | Nucleo | Hecho, con pruebas | D01 |
 | DetectorYOLOE + PreparadorDeImagen (vImage) | Percepcion | Hecho: YOLOE-26 L pal8, 25,7 MB, 13,1 ms en el iPhone | D02 |
 | FiltroDeDetecciones (umbral por objeto) | Nucleo | Con pruebas; umbral común provisional 0,25 hasta calibrar | D04 |

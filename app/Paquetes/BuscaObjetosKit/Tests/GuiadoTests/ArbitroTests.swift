@@ -19,9 +19,10 @@ struct ArbitroObstaculosTests {
         var a = ArbitroDeSalida()
         let d = a.alCambiarObstaculo(de: EstadoObstaculo(),
                                      a: EstadoObstaculo(distancia: 0.2, tipo: "mesa", nivel: .peligro), ahora: t0)
-        #expect(d.voz == MensajeHablado("Cuidado, mesa a 20 centímetros", urgente: true))
+        #expect(d.voz == MensajeHablado("Cuidado, mesa a 20 centímetros", prioridad: .peligro))
         #expect(d.haptica.intervalo == PatronHaptico.intervaloMinimo)
         #expect(d.haptica.intensidad == 1.0)
+        #expect(d.haptica.patron == .zumbido)
     }
 
     @Test func desconocidoNuncaEsSilencio() {
@@ -123,24 +124,44 @@ struct ArbitroGuiadoTests {
     @Test func avisaUnaVezQueLoTienesDelante() {
         var a = ArbitroDeSalida()
         _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
+        // Al llegar se señala al instante con vibración y sonido; la frase espera a los 2 s (RF-05).
         let llega = a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0 + 0.5)
-        #expect(llega.voz == MensajeHablado("Lo tienes delante, a 30 centímetros. Extiende la mano.", urgente: true))
-        #expect(a.alDetectarObjeto(raton(0.24), nombre: "ratón", ahora: t0 + 1).voz == nil)
+        #expect(llega.hito == .encontrado)
+        #expect(llega.voz == nil)
+        let frase = a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0 + 2)
+        #expect(frase.voz == MensajeHablado("Lo tienes delante, a 30 centímetros. Extiende la mano.", prioridad: .novedad))
+        #expect(frase.hito == nil)
+        #expect(a.alDetectarObjeto(raton(0.24), nombre: "ratón", ahora: t0 + 4.5).voz == nil)
         // Después recuerda la posición sin repetir la frase completa.
-        #expect(a.alDetectarObjeto(raton(0.22), nombre: "ratón", ahora: t0 + 4).voz?.texto == "Delante, a 20 centímetros")
+        #expect(a.alDetectarObjeto(raton(0.22), nombre: "ratón", ahora: t0 + 5.1).voz
+                == MensajeHablado("Delante, a 20 centímetros", prioridad: .rutina))
+    }
+
+    @Test func siSeAlejaYVuelveLoAnunciaOtraVez() {
+        var a = ArbitroDeSalida()
+        #expect(a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0).hito == .encontrado)
+        #expect(a.alDetectarObjeto(raton(0.35), nombre: "ratón", ahora: t0 + 1).hito == nil)  // dentro de la histéresis
+        #expect(a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0 + 2).hito == nil)
+        _ = a.alDetectarObjeto(raton(0.6), nombre: "ratón", ahora: t0 + 3)
+        #expect(a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0 + 4).hito == .encontrado)
     }
 
     @Test func avisaSiLoPierdeYAlRecuperarlo() {
         var a = ArbitroDeSalida()
-        _ = a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0)
+        #expect(a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0).hito == .localizado)
         #expect(a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0 + 1).voz == nil)  // parpadeo: se sigue guiando
         #expect(a.guiandoAhora(t0 + 1))
         let perdido = a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0 + 3)
-        #expect(perdido.voz?.texto == "Lo he perdido, mueve el móvil despacio")
+        #expect(perdido.voz == MensajeHablado("Lo he perdido, mueve el móvil despacio", prioridad: .novedad))
+        #expect(perdido.hito == .perdido)
         #expect(perdido.haptica == .silencio)
-        #expect(a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0 + 4).voz == nil)
-        // Al volver a verlo se dice enseguida, aunque no hayan pasado 3 s desde la última frase.
-        #expect(a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0 + 4.5).voz?.urgente == true)
+        #expect(perdido.sonido == nil)
+        let despues = a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0 + 4)
+        #expect(despues.voz == nil && despues.hito == nil)
+        // Al volver a verlo se señala enseguida y se dice en cuanto pasan 2 s desde la última frase.
+        let vuelve = a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0 + 4.5)
+        #expect(vuelve.hito == .localizado && vuelve.voz == nil)
+        #expect(a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0 + 5).voz?.prioridad == .novedad)
     }
 
     @Test func peligroRealInterrumpeElGuiado() {
@@ -148,7 +169,9 @@ struct ArbitroGuiadoTests {
         _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
         let pared = EstadoObstaculo(distancia: 0.3, tipo: "pared", nivel: .peligro)
         let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: pared, ahora: t0 + 0.5)
-        #expect(d.voz?.urgente == true)
+        #expect(d.voz?.prioridad == .peligro)
+        #expect(d.haptica.patron == .zumbido)
+        #expect(d.sonido == nil)
         #expect(d.haptica.intervalo == PatronHaptico.intervaloMinimo)
         #expect(a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0 + 4).voz == nil)
         let pegado = EstadoObstaculo(distancia: 0.08, nivel: .peligro, pegadoACamara: true)
@@ -186,7 +209,7 @@ struct ArbitroAnclaTests {
         _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
         // Sale por la derecha 2 s después: se dice enseguida, sin esperar a los 3 s.
         let d = a.alDetectarObjeto(nil, ancla: ancla(1.2, grados: 40), nombre: "ratón", ahora: t0 + 2)
-        #expect(d.voz == MensajeHablado("Ratón, a tu derecha, a 1,2 metros", urgente: true))
+        #expect(d.voz == MensajeHablado("Ratón, a tu derecha, a 1,2 metros", prioridad: .novedad))
         #expect(a.guiandoAhora(t0 + 2) && a.guiandoConAncla(t0 + 2))
     }
 
@@ -197,7 +220,7 @@ struct ArbitroAnclaTests {
         #expect(lado.intervalo != nil && lado.intensidad < 1)
         // Al encararlo y acercarse: más fuerte y más rápido.
         let delante = a.alDetectarObjeto(nil, ancla: ancla(0.8, grados: 3), nombre: "ratón", ahora: t0 + 2).haptica
-        #expect(delante.intensidad == 1.0)
+        #expect(delante.intensidad > 0.9)
         #expect(try #require(delante.intervalo) < (try #require(lado.intervalo)))
     }
 
@@ -206,34 +229,52 @@ struct ArbitroAnclaTests {
         _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 150), nombre: "ratón", ahora: t0 + 2).voz?.texto
                 == "Ratón, detrás de ti, a 1,0 metros")
-        // Cambia a la derecha medio segundo después: espera a que pasen 1,5 s desde la última frase.
+        // Cambia a la derecha medio segundo después: espera a que pasen 2 s desde la última frase.
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 80), nombre: "ratón", ahora: t0 + 2.5).voz == nil)
-        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 3.6).voz?.texto
-                == "Ratón, a tu derecha, a 1,0 metros")
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 3.6).voz == nil)
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 4.1).voz
+                == MensajeHablado("Ratón, a tu derecha, a 1,0 metros", prioridad: .novedad))
         // Sin cambio de dirección, una frase cada 3 s.
         var frases = 0
         for i in 1...60 where a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón",
-                                                 ahora: t0 + 3.6 + Double(i) * 0.1).voz != nil { frases += 1 }
+                                                 ahora: t0 + 4.1 + Double(i) * 0.1).voz != nil { frases += 1 }
         #expect(frases == 1)
     }
 
-    @Test func alCaducarElAnclaAvisaEnseguidaDeQueLoHaPerdido() {
+    @Test func alCaducarElAnclaSenalaEnseguidaQueLoHaPerdido() {
         var a = ArbitroDeSalida()
         _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
         _ = a.alDetectarObjeto(nil, ancla: ancla(1, grados: 50), nombre: "ratón", ahora: t0 + 1)
         let d = a.alDetectarObjeto(nil, ancla: nil, nombre: "ratón", ahora: t0 + 1.1)
-        #expect(d.voz?.texto == "Lo he perdido, mueve el móvil despacio")
+        #expect(d.hito == .perdido)
         #expect(d.haptica == .silencio)
         #expect(!a.guiandoAhora(t0 + 1.1))
+        // La frase llega cuando han pasado 2 s desde la anterior, y solo una vez.
+        #expect(d.voz == nil)
+        #expect(a.alDetectarObjeto(nil, ancla: nil, nombre: "ratón", ahora: t0 + 2).voz?.texto
+                == "Lo he perdido, mueve el móvil despacio")
+        #expect(a.alDetectarObjeto(nil, ancla: nil, nombre: "ratón", ahora: t0 + 5).voz == nil)
     }
 
-    @Test func alVolverAVerloLoDiceEnseguida() {
+    @Test func alVolverAVerloLoSenalaYLoDice() {
         var a = ArbitroDeSalida()
         _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
         _ = a.alDetectarObjeto(nil, ancla: ancla(1, grados: 50), nombre: "ratón", ahora: t0 + 1)
-        let d = a.alDetectarObjeto(raton(0.9), nombre: "ratón", ahora: t0 + 1.5)
-        #expect(d.voz == MensajeHablado("Ratón, delante de ti, a 90 centímetros", urgente: true))
-        #expect(!a.guiandoConAncla(t0 + 1.5))
+        let d = a.alDetectarObjeto(raton(0.9), nombre: "ratón", ahora: t0 + 1.6)
+        #expect(d.hito == .localizado)
+        #expect(!a.guiandoConAncla(t0 + 1.6))
+        #expect(a.alDetectarObjeto(raton(0.9), nombre: "ratón", ahora: t0 + 2.1).voz
+                == MensajeHablado("Ratón, delante de ti, a 90 centímetros", prioridad: .novedad))
+    }
+
+    /// El detector deja de ver el objeto al acercar la mano: con el ancla delante y a menos de 0,3 m
+    /// también se anuncia que está al alcance.
+    @Test func conElAnclaTambienAnunciaQueEstaDelante() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
+        let d = a.alDetectarObjeto(nil, ancla: ancla(0.25, grados: 4, enEncuadre: true), nombre: "ratón", ahora: t0 + 2.5)
+        #expect(d.hito == .encontrado)
+        #expect(d.voz?.texto == "Lo tienes delante, a 30 centímetros. Extiende la mano.")
     }
 
     /// El detector pierde el objeto en el último tramo (demasiado cerca o tapado por la mano): con el
@@ -255,5 +296,159 @@ struct ArbitroAnclaTests {
         let d = a.alDetectarObjeto(nil, ancla: ancla(1.5, grados: 90), nombre: "ratón", ahora: t0 + 5)
         #expect(d.voz == nil)
         #expect(d.haptica.intervalo == PatronHaptico.intervaloMinimo)
+    }
+}
+
+@Suite("Árbitro: patrones, sonido y ritmo de la voz (D09: RF-04, RF-05, RF-17)")
+struct ArbitroMultimodalTests {
+    @Test func cadaEstadoTieneSuPatronDeVibracion() {
+        var a = ArbitroDeSalida()
+        #expect(a.alCambiarObstaculo(de: EstadoObstaculo(), a: .desconocido("Levanta el móvil"), ahora: t0)
+            .haptica.patron == .suave)
+        let precaucion = a.alCambiarObstaculo(de: EstadoObstaculo(), a: EstadoObstaculo(distancia: 0.8, nivel: .precaucion),
+                                              ahora: t0 + 1).haptica
+        #expect(precaucion.patron == .zumbido && precaucion.intensidad < 1)
+        let peligro = a.alCambiarObstaculo(de: EstadoObstaculo(), a: EstadoObstaculo(distancia: 0.3, tipo: "pared", nivel: .peligro),
+                                           ahora: t0 + 2).haptica
+        #expect(peligro.patron == .zumbido && peligro.intensidad == 1)
+        _ = a.alCambiarObstaculo(de: EstadoObstaculo(), a: EstadoObstaculo(), ahora: t0 + 3)
+        #expect(a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0 + 4).haptica.patron == .toque)
+    }
+
+    @Test func laIntensidadCreceConElCentrado() {
+        var a = ArbitroDeSalida()
+        // De x = 0 (caja en el borde izquierdo) al centro: cada paso vibra igual o más fuerte.
+        let intensidades = stride(from: 0.0, through: 0.4, by: 0.05).map {
+            a.alDetectarObjeto(raton(1, x: $0), nombre: "ratón", ahora: t0).haptica.intensidad
+        }
+        #expect(intensidades == intensidades.sorted())
+        #expect(intensidades.first! < 0.6 && intensidades.last! == 1)
+    }
+
+    @Test func laPrecaucionSeIntercalaSinCortarElGuiado() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0)
+        let silla = EstadoObstaculo(distancia: 0.8, tipo: "asiento", nivel: .precaucion)
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: silla, ahora: t0 + 0.1)
+        #expect(d.haptica.patron == .toque && d.haptica.intercalado == .zumbido)
+        #expect(d.voz == nil)  // mientras se guía, la precaución no se dice
+        #expect(d.sonido != nil)
+        // En modo inspección la superficie cercana es donde se apoya el objeto: no se intercala.
+        #expect(a.alDetectarObjeto(raton(0.4), nombre: "ratón", ahora: t0 + 0.2).haptica.intercalado == nil)
+    }
+
+    @Test func caminandoHaciaElAnclaSinMedidaFiableSeIntercalaElPulsoSordo() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0)
+        _ = a.alCambiarObstaculo(de: EstadoObstaculo(), a: .desconocido("Levanta el móvil"), ahora: t0 + 0.1)
+        // Viendo el objeto (se apunta hacia él) no hace falta; con el ancla se camina sin verlo.
+        #expect(a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0 + 0.2).haptica.intercalado == nil)
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1.5, grados: 60), nombre: "ratón", ahora: t0 + 0.3)
+            .haptica.intercalado == .suave)
+    }
+
+    @Test func elSonidoIndicaElLadoYElCentrado() throws {
+        var a = ArbitroDeSalida()
+        let izquierda = try #require(a.alDetectarObjeto(raton(1, x: 0.05), nombre: "ratón", ahora: t0).sonido)
+        let centro = try #require(a.alDetectarObjeto(raton(1, x: 0.4), nombre: "ratón", ahora: t0).sonido)
+        let derecha = try #require(a.alDetectarObjeto(raton(1, x: 0.75), nombre: "ratón", ahora: t0).sonido)
+        #expect(izquierda.paneo < -0.5 && centro.paneo == 0 && derecha.paneo > 0.5)
+        #expect(centro.frecuencia == PatronSonoro.frecuenciaCentrada)
+        #expect(izquierda.frecuencia < centro.frecuencia && derecha.frecuencia < centro.frecuencia)
+        // Fuera de la imagen suena por un solo lado; detrás, además, más grave.
+        let fuera = try #require(a.alDetectarObjeto(nil, ancla: ancla(1, grados: -70), nombre: "ratón", ahora: t0).sonido)
+        #expect(fuera == SalidaSonora(frecuencia: PatronSonoro.frecuenciaLateral, paneo: -1))
+        let detras = try #require(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 160), nombre: "ratón", ahora: t0).sonido)
+        #expect(detras == SalidaSonora(frecuencia: PatronSonoro.frecuenciaDetras, paneo: 1))
+    }
+
+    @Test func sinGuiadoConPeligroODesactivadoNoHaySonido() {
+        var a = ArbitroDeSalida()
+        #expect(a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0).sonido == nil)
+        _ = a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0)
+        let pared = EstadoObstaculo(distancia: 0.3, tipo: "pared", nivel: .peligro)
+        #expect(a.alCambiarObstaculo(de: EstadoObstaculo(), a: pared, ahora: t0 + 0.1).sonido == nil)
+        let conPeligro = a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0 + 0.2)
+        #expect(conPeligro.sonido == nil && conPeligro.hito == nil)
+        #expect(a.alCambiarObstaculo(de: pared, a: EstadoObstaculo(), ahora: t0 + 0.3).sonido != nil)
+        a.sonidoActivo = false
+        #expect(a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0 + 0.4).sonido == nil)
+    }
+
+    @Test func elParpadeoDelDetectorNoRepiteLaSenalDeLocalizado() {
+        var a = ArbitroDeSalida()
+        var senales = 0
+        // 3 s alternando detección y ancla cada fotograma (0,05 s).
+        for i in 0..<60 {
+            let ahora = t0 + Double(i) * 0.05
+            let d = i % 2 == 0 ? a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: ahora)
+                               : a.alDetectarObjeto(nil, ancla: ancla(1, grados: 2), nombre: "ratón", ahora: ahora)
+            if d.hito == .localizado { senales += 1 }
+        }
+        #expect(senales == 2)  // una cada 1,5 s como mucho
+    }
+
+    @Test func laPrimeraFraseRespetaElBuscando() {
+        var a = ArbitroDeSalida()
+        a.reiniciarGuiado(ahora: t0)  // se acaba de decir «Buscando ratón»
+        let visto = a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0 + 0.3)
+        #expect(visto.hito == .localizado && visto.voz == nil && visto.haptica.intervalo != nil)
+        #expect(a.alDetectarObjeto(raton(1), nombre: "ratón", ahora: t0 + 2).voz?.texto
+                == "Ratón, delante de ti, a 1,0 metros")
+    }
+
+    /// Criterio de aceptación de RF-05: como máximo una frase de guiado cada 2 s, pase lo que pase.
+    @Test func nuncaHayDosFrasesDeGuiadoEnMenosDeDosSegundos() {
+        var a = ArbitroDeSalida()
+        var generador = SystemRandomNumberGenerator()
+        var momentos: [Double] = []
+        // 60 s a 20 fotogramas por segundo con el objeto saltando de sitio, perdiéndose y volviendo.
+        for i in 0..<1200 {
+            let t = Double(i) * 0.05
+            let d: DecisionDeSalida
+            switch Int.random(in: 0..<10, using: &generador) {
+            case 0...4:
+                d = a.alDetectarObjeto(raton(Float.random(in: 0.15...2, using: &generador),
+                                             x: Double.random(in: 0...0.8, using: &generador)),
+                                       nombre: "ratón", ahora: t0 + t)
+            case 5...7:
+                d = a.alDetectarObjeto(nil, ancla: ancla(Float.random(in: 0.2...2, using: &generador),
+                                                         grados: Float.random(in: -180...180, using: &generador)),
+                                       nombre: "ratón", ahora: t0 + t)
+            default:
+                d = a.alDetectarObjeto(nil, nombre: "ratón", ahora: t0 + t)
+            }
+            if d.voz != nil { momentos.append(t) }
+        }
+        #expect(momentos.count > 10)
+        #expect(zip(momentos, momentos.dropFirst()).allSatisfy { $1 - $0 >= 2 - 1e-9 })
+    }
+}
+
+@Suite("Política de voz (RF-05)")
+struct PoliticaDeVozTests {
+    @Test func enSilencioSeDiceTodo() {
+        for p in [PrioridadDeVoz.rutina, .novedad, .peligro] {
+            #expect(PoliticaDeVoz.accion(para: p, enCurso: nil) == .decir)
+        }
+    }
+
+    @Test func elPeligroInterrumpeATodoYNadaLoInterrumpe() {
+        #expect(PoliticaDeVoz.accion(para: .peligro, enCurso: .rutina) == .interrumpirYDecir)
+        #expect(PoliticaDeVoz.accion(para: .peligro, enCurso: .novedad) == .interrumpirYDecir)
+        #expect(PoliticaDeVoz.accion(para: .peligro, enCurso: .peligro) == .interrumpirYDecir)
+        #expect(PoliticaDeVoz.accion(para: .novedad, enCurso: .peligro) == .descartar)
+        #expect(PoliticaDeVoz.accion(para: .rutina, enCurso: .peligro) == .descartar)
+    }
+
+    @Test func laNovedadSustituyeYLaRutinaEspera() {
+        #expect(PoliticaDeVoz.accion(para: .novedad, enCurso: .rutina) == .interrumpirYDecir)
+        #expect(PoliticaDeVoz.accion(para: .novedad, enCurso: .novedad) == .interrumpirYDecir)
+        #expect(PoliticaDeVoz.accion(para: .rutina, enCurso: .rutina) == .descartar)
+        #expect(PoliticaDeVoz.accion(para: .rutina, enCurso: .novedad) == .descartar)
+    }
+
+    @Test func conElMicrofonoAbiertoNoSeHabla() {
+        #expect(PoliticaDeVoz.accion(para: .peligro, enCurso: nil, enPausa: true) == .descartar)
     }
 }

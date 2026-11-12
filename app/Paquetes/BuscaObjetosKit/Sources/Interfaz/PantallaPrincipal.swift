@@ -67,6 +67,7 @@ public struct PantallaPrincipal: View {
                 Text(titulo).font(.title2.bold())
                 Text(detalle).font(.body.monospacedDigit())
                 Toggle("Avisos por voz", isOn: $coordinador.vozActiva)
+                Toggle("Sonido de guiado", isOn: $coordinador.sonidoActivo)
             }
         }
         .padding()

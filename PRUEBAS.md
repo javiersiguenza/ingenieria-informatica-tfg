@@ -41,7 +41,7 @@ comprobar la corrección, no la latencia (eso se mide en el iPhone, V01).
 
 ## Resultado actual (2026-11-12)
 
-- Swift: **114 pruebas superadas**, 0 fallidas (incluye las 3 de integración con 7 casos y las de D07 y D08).
+- Swift: **142 pruebas superadas**, 0 fallidas (incluye las 3 de integración con 7 casos y las de D07, D08 y D09: patrones hápticos y sonoros, árbitro multimodal y política de voz).
 - Python: 20 pruebas (13 de métricas, 7 del diccionario).
 - Servidor: 173 pruebas: 31 de esquema (S01), 48 de autenticación (S02; 19 sin base de datos) y 94 de sincronización y métricas (S03). Las demás necesitan el PostgreSQL de desarrollo en marcha.
 - Cobertura de líneas del paquete Swift: **78 %**. La lógica pura y el detector están por encima del

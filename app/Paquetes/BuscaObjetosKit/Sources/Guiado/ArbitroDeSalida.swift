@@ -3,15 +3,24 @@
 //
 // Árbitro único de salida (AD-09, arquitectura.md §7): decide qué se comunica en cada instante para
 // que obstáculos y guiado no se contradigan. Es lógica pura (sin hardware, con el reloj inyectado) y
-// tiene pruebas. Prioridades de la vibración:
-//   1. Peligro real (pared, puerta, algo pegado a la cámara…) → alarma.
-//   2. Guiado hacia el objeto → ritmo según su distancia, intensidad según lo centrado que esté.
-//   3. Sin medida fiable → pulso suave (nunca silencio: RF-06).
-//   4. Precaución → ritmo según la distancia del obstáculo.
+// tiene pruebas. Decide cuatro salidas a la vez: vibración, sonido, voz y señal de hito (D09).
+//
+// Vibración, por prioridad (la primera que se cumple decide):
+//   1. Peligro real (pared, puerta, algo pegado a la cámara…) → zumbido de alarma al ritmo máximo.
+//   2. Guiado hacia el objeto → toques secos: ritmo según la distancia, intensidad según el centrado.
+//      Un obstáculo en precaución se intercala como un zumbido cada segundo, sin cortar el guiado, y
+//      el estado desconocido como un toque sordo si se guía con el ancla (se camina sin ver el objeto).
+//   3. Sin medida fiable → toque sordo y lento (nunca silencio: RF-06).
+//   4. Precaución → zumbido al ritmo de la distancia del obstáculo.
 //   5. Camino libre → silencio.
+// Sonido (RF-17): solo acompaña al guiado; con peligro real calla para no tapar el aviso.
+// Voz (RF-05): entre dos frases de guiado pasan al menos 2 s; lo nuevo (objeto localizado, cambio de
+// dirección, «lo tienes delante», «lo he perdido») se dice en cuanto ese plazo lo permite y lo demás
+// se repite cada 3 s. Solo el peligro interrumpe (lo aplica PoliticaDeVoz en el locutor). Los hitos
+// se señalan al instante con vibración y sonido, aunque la frase tenga que esperar.
 // Modo inspección (RF-18, versión mínima): con el objeto a menos de 0,6 m, la superficie donde se
 // apoya (mesa, asiento o sin clasificar) no es peligro. El modo completo con la geometría del plano
-// llega con D10; la voz con prioridades finas y el sonido espacial, con D09.
+// llega con D10.
 
 import Foundation
 import Nucleo
@@ -20,31 +29,67 @@ public struct SalidaHaptica: Equatable, Sendable {
     /// Segundos entre pulsos; nil = sin vibración.
     public var intervalo: TimeInterval?
     public var intensidad: Float
+    /// Forma del pulso: distingue guiado, obstáculo y estado desconocido.
+    public var patron: PatronDePulso
+    /// Pulso de otro tipo que se intercala cada `PatronHaptico.cadenciaIntercalado` sin cortar el ritmo.
+    public var intercalado: PatronDePulso?
 
     public static let silencio = SalidaHaptica(intervalo: nil, intensidad: 0)
-    /// Pulso suave y lento del estado desconocido: distinto del silencio de "camino libre".
-    public static let desconocido = SalidaHaptica(intervalo: 1.2, intensidad: 0.4)
+    /// Pulso sordo y lento del estado desconocido: distinto del silencio de "camino libre".
+    public static let desconocido = SalidaHaptica(intervalo: 1.2, intensidad: 0.4, patron: .suave)
 
-    public init(intervalo: TimeInterval?, intensidad: Float) {
+    public init(intervalo: TimeInterval?, intensidad: Float, patron: PatronDePulso = .toque,
+                intercalado: PatronDePulso? = nil) {
         self.intervalo = intervalo
         self.intensidad = intensidad
+        self.patron = patron
+        self.intercalado = intercalado
     }
+}
+
+/// Tono que acompaña a cada pulso de guiado (RF-17); el ritmo es el de la vibración.
+public struct SalidaSonora: Equatable, Sendable {
+    /// Altura del tono (Hz): más agudo cuanto más centrado.
+    public var frecuencia: Double
+    /// −1 = todo a la izquierda, 1 = todo a la derecha.
+    public var paneo: Float
+
+    public init(frecuencia: Double, paneo: Float) {
+        self.frecuencia = frecuencia
+        self.paneo = paneo
+    }
+}
+
+/// Quién puede interrumpir a quién al hablar (lo aplica `PoliticaDeVoz`).
+public enum PrioridadDeVoz: Int, Sendable, Comparable {
+    /// Repetición periódica de algo ya dicho.
+    case rutina
+    /// Algo que cambia: objeto localizado, otra dirección, encontrado, perdido, precaución, respuestas al usuario.
+    case novedad
+    /// Obstáculo en peligro: interrumpe siempre.
+    case peligro
+
+    public static func < (a: PrioridadDeVoz, b: PrioridadDeVoz) -> Bool { a.rawValue < b.rawValue }
 }
 
 public struct MensajeHablado: Equatable, Sendable {
     public var texto: String
-    public var urgente: Bool
+    public var prioridad: PrioridadDeVoz
 
-    public init(_ texto: String, urgente: Bool = false) {
+    public init(_ texto: String, prioridad: PrioridadDeVoz = .rutina) {
         self.texto = texto
-        self.urgente = urgente
+        self.prioridad = prioridad
     }
 }
 
 public struct DecisionDeSalida: Equatable, Sendable {
     /// Vibración que debe sonar ahora (el árbitro siempre la decide entera).
     public var haptica: SalidaHaptica
+    /// Tono de guiado que acompaña a cada pulso; nil = sin sonido.
+    public var sonido: SalidaSonora?
     public var voz: MensajeHablado?
+    /// Cambio de estado que se señala una sola vez con vibración y sonido.
+    public var hito: SenalDeHito?
 }
 
 public struct ArbitroDeSalida: Sendable {
@@ -53,6 +98,8 @@ public struct ArbitroDeSalida: Sendable {
     /// Separación mínima entre frases de guiado (s).
     public let separacionAvisosObjeto: TimeInterval
     public var vozActiva = true
+    /// Tono espacial de guiado (RF-17).
+    public var sonidoActivo = true
 
     /// A esta distancia del objeto (o más) el guiado vibra al ritmo más lento (m).
     public let distanciaGuiadoMaxima: Float = 2.0
@@ -69,13 +116,19 @@ public struct ArbitroDeSalida: Sendable {
     /// Pasado este tiempo sin avisar, se recuerda el obstáculo aunque sea el mismo (s).
     public let recordatorioObstaculo: TimeInterval = 10
 
-    /// Separación mínima entre frases cuando cambia la dirección del ancla (s).
-    public let separacionCambioDireccion: TimeInterval = 1.5
+    /// RF-05: tiempo mínimo entre dos frases de guiado, sean del tipo que sean (s).
+    public let separacionMinimaVoz: TimeInterval = 2
+    /// Al alejarse esta distancia más allá de `distanciaEncontrado` se puede volver a anunciar (m).
+    public let histeresisEncontrado: Float = 0.15
+    /// Separación mínima entre dos señales de «localizado» si la detección parpadea (s).
+    public let separacionSenales: TimeInterval = 1.5
 
     /// Hacia dónde se guía ahora: la última detección o, sin ella, el ancla 3D (D08).
     private struct Objetivo: Sendable {
         var direccion: Direccion
         var distancia: Float?
+        /// Posición lateral en −1…1 (bordes de la imagen o más allá): da el centrado y el paneo.
+        var lateral: Float
     }
 
     private var obstaculo = EstadoObstaculo()
@@ -83,8 +136,13 @@ public struct ArbitroDeSalida: Sendable {
     private var momentoUltimaDeteccion = Date.distantPast
     private var guiando = false
     private var guiandoPorAncla = false
-    private var ultimaDireccionAncla: Direccion?
+    private var ultimaDireccionDicha: Direccion?
     private var encontradoAnunciado = false
+    private var encontradoSenalizado = false
+    /// El objeto se acaba de ver y aún no se ha podido decir (por la separación mínima entre frases).
+    private var localizacionPendiente = false
+    private var perdidoPendiente = false
+    private var ultimaSenalLocalizado = Date.distantPast
     private var ultimoAvisoObjeto = Date.distantPast
     private var ultimoAvisoObstaculo = Date.distantPast
     private var ultimoTipoAnunciado: String?
@@ -121,7 +179,7 @@ public struct ArbitroDeSalida: Sendable {
         obstaculo.nivel == .peligro && !esApoyoDelObjeto(obstaculo, ahora: ahora)
     }
 
-    // MARK: - Vibración
+    // MARK: - Vibración y sonido
 
     /// Vibración que corresponde ahora, combinando obstáculos y guiado (prioridades de la cabecera).
     public func haptica(_ ahora: Date) -> SalidaHaptica {
@@ -129,20 +187,40 @@ public struct ArbitroDeSalida: Sendable {
             PatronHaptico.intervalo(paraDistancia: $0, maxima: distanciaPrecaucion)
         } ?? PatronHaptico.intervaloMinimo
         if peligroReal(ahora) {
-            return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0)
+            return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0, patron: .zumbido)
         }
         if guiandoAhora(ahora), let d = ultimaDeteccion {
             let distancia = d.distancia ?? distanciaGuiadoMaxima
             let intervalo = PatronHaptico.intervalo(paraDistancia: distancia, maxima: distanciaGuiadoMaxima)
                 ?? PatronHaptico.intervaloMaximo
-            // Centrado = vibración fuerte; hacia un lado = más débil (hay que girar el móvil).
-            return SalidaHaptica(intervalo: intervalo, intensidad: d.direccion == .delante ? 1.0 : 0.55)
+            // Centrado = toque fuerte y seco; hacia un lado = más débil (hay que girar el móvil).
+            let intensidad = PatronHaptico.intensidad(paraCentrado: PatronSonoro.centrado(lateral: d.lateral))
+            var intercalado: PatronDePulso?
+            if obstaculo.nivel == .precaucion, !enInspeccion(ahora) {
+                intercalado = .zumbido
+            } else if obstaculo.nivel == .desconocido, guiandoPorAncla {
+                intercalado = .suave
+            }
+            return SalidaHaptica(intervalo: intervalo, intensidad: intensidad, patron: .toque, intercalado: intercalado)
         }
         switch obstaculo.nivel {
         case .desconocido: return .desconocido
-        case .precaucion, .peligro: return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0)
+        case .precaucion, .peligro: return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 0.7, patron: .zumbido)
         case .libre: return .silencio
         }
+    }
+
+    /// Tono que acompaña a cada pulso: solo mientras se guía y sin un peligro real que avisar.
+    public func sonido(_ ahora: Date) -> SalidaSonora? {
+        guard sonidoActivo, guiandoAhora(ahora), !peligroReal(ahora), let d = ultimaDeteccion else { return nil }
+        return SalidaSonora(
+            frecuencia: PatronSonoro.frecuencia(centrado: PatronSonoro.centrado(lateral: d.lateral),
+                                                detras: d.direccion == .detras),
+            paneo: d.lateral)
+    }
+
+    private func decision(_ ahora: Date) -> DecisionDeSalida {
+        DecisionDeSalida(haptica: haptica(ahora), sonido: sonido(ahora))
     }
 
     // MARK: - Eventos
@@ -151,7 +229,7 @@ public struct ArbitroDeSalida: Sendable {
     public mutating func alCambiarObstaculo(de anterior: EstadoObstaculo, a nuevo: EstadoObstaculo,
                                             ahora: Date = Date()) -> DecisionDeSalida {
         obstaculo = nuevo
-        var decision = DecisionDeSalida(haptica: haptica(ahora))
+        var decision = decision(ahora)
         // Tras un rato en camino libre se olvida el nivel anunciado: al volver a acercarse se avisa de nuevo.
         if nuevo.nivel == .libre, ahora.timeIntervalSince(ultimoAvisoObstaculo) > separacionAvisosObstaculo {
             ultimoNivelAnunciado = .libre
@@ -160,7 +238,7 @@ public struct ArbitroDeSalida: Sendable {
         if nuevo.nivel == .desconocido {
             // Se avisa al entrar en el estado y solo si no se está guiando.
             if anterior.nivel != .desconocido, !guiandoAhora(ahora), let motivo = nuevo.motivo {
-                decision.voz = MensajeHablado(motivo)
+                decision.voz = MensajeHablado(motivo, prioridad: .novedad)
             }
             return decision
         }
@@ -180,91 +258,120 @@ public struct ArbitroDeSalida: Sendable {
         let texto = nuevo.pegadoACamara
             ? "Cuidado, algo pegado a la cámara"
             : "Cuidado, \(nuevo.tipo ?? ultimoTipoAnunciado ?? "obstáculo") a \(Formatos.distanciaHablada(distancia))"
-        decision.voz = MensajeHablado(texto, urgente: nuevo.nivel == .peligro)
+        decision.voz = MensajeHablado(texto, prioridad: nuevo.nivel == .peligro ? .peligro : .novedad)
         ultimoAvisoObstaculo = ahora
         if let tipo = nuevo.tipo { ultimoTipoAnunciado = tipo }
         ultimoNivelAnunciado = nuevo.nivel
         return decision
     }
 
-    /// Resultado del detector en cada fotograma procesado (nil = no se ve el objeto) → vibración de
-    /// guiado y frases: dirección y distancia cada pocos segundos, "lo tienes delante" al llegar y
-    /// "lo he perdido" si deja de verse.
+    /// Resultado del detector en cada fotograma procesado (nil = no se ve el objeto) → vibración,
+    /// sonido, frases y señales de hito del guiado.
     ///
     /// - Parameter ancla: posición del ancla 3D respecto al móvil cuando el objeto no se ve (D08);
     ///   mientras exista se sigue guiando con ella y, al caducar, se avisa de que se ha perdido.
     public mutating func alDetectarObjeto(_ deteccion: Deteccion?, ancla: PosicionRelativa? = nil, nombre: String,
                                           ahora: Date = Date()) -> DecisionDeSalida {
-        let nombreInicial = "\(nombre.prefix(1).uppercased())\(nombre.dropFirst())"
-        guard let deteccion else {
-            if let ancla {
-                guiando = true
-                guiandoPorAncla = true
-                ultimaDeteccion = Objetivo(direccion: ancla.direccion, distancia: ancla.distancia)
-                momentoUltimaDeteccion = ahora
-                var decision = DecisionDeSalida(haptica: haptica(ahora))
-                guard vozActiva, !peligroReal(ahora) else { return decision }
-                let cambio = ancla.direccion != ultimaDireccionAncla
-                let transcurrido = ahora.timeIntervalSince(ultimoAvisoObjeto)
-                if (cambio && transcurrido > separacionCambioDireccion) || transcurrido > separacionAvisosObjeto {
-                    decision.voz = MensajeHablado(
-                        "\(nombreInicial), \(ancla.direccion.hablada), a \(Formatos.distanciaHablada(ancla.distancia))",
-                        urgente: cambio)
-                    ultimaDireccionAncla = ancla.direccion
-                    ultimoAvisoObjeto = ahora
-                }
-                return decision
-            }
-            var decision = DecisionDeSalida(haptica: haptica(ahora))
-            // Si se guiaba con el ancla y ha caducado, se dice ya; si no, se espera por si es un parpadeo.
-            if guiando, guiandoPorAncla || ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
-                guiando = false
-                guiandoPorAncla = false
-                ultimaDireccionAncla = nil
-                encontradoAnunciado = false
-                ultimaDeteccion = nil
-                decision.haptica = haptica(ahora)
-                if vozActiva, !peligroReal(ahora) {
-                    decision.voz = MensajeHablado("Lo he perdido, mueve el móvil despacio")
-                }
-            }
-            return decision
+        let visto = deteccion.map {
+            Objetivo(direccion: $0.direccion, distancia: $0.distancia,
+                     lateral: PatronSonoro.lateral(xNormalizada: $0.x + $0.ancho / 2))
         }
-        // Volver a verlo tras guiar con el ancla también se dice enseguida.
-        let reencontrado = !guiando || guiandoPorAncla
-        guiando = true
-        guiandoPorAncla = false
-        ultimaDireccionAncla = nil
-        ultimaDeteccion = Objetivo(direccion: deteccion.direccion, distancia: deteccion.distancia)
-        momentoUltimaDeteccion = ahora
-        var decision = DecisionDeSalida(haptica: haptica(ahora))
-        guard vozActiva, !peligroReal(ahora) else { return decision }
+        let porAncla = ancla.map {
+            Objetivo(direccion: $0.direccion, distancia: $0.distancia, lateral: PatronSonoro.lateral(azimut: $0.azimut))
+        }
+        guard let objetivo = visto ?? porAncla else { return alNoSaberDondeEsta(ahora) }
 
-        let distancia = deteccion.distancia
-        let encontrado = deteccion.direccion == .delante && (distancia.map { $0 < distanciaEncontrado } ?? false)
-        if let distancia, distancia > distanciaEncontrado + 0.15 { encontradoAnunciado = false }  // se ha alejado
-        let distanciaHablada = distancia.map { ", a \(Formatos.distanciaHablada($0))" } ?? ""
+        // Verlo por primera vez, o volver a verlo tras guiar con el ancla, es una novedad.
+        let recienVisto = visto != nil && (!guiando || guiandoPorAncla)
+        guiando = true
+        guiandoPorAncla = visto == nil
+        perdidoPendiente = false
+        ultimaDeteccion = objetivo
+        momentoUltimaDeteccion = ahora
+        if recienVisto { localizacionPendiente = true }
+
+        let encontrado = objetivo.direccion == .delante && (objetivo.distancia.map { $0 < distanciaEncontrado } ?? false)
+        if let d = objetivo.distancia, d > distanciaEncontrado + histeresisEncontrado {  // se ha alejado
+            encontradoAnunciado = false
+            encontradoSenalizado = false
+        }
+        var decision = decision(ahora)
+        guard !peligroReal(ahora) else { return decision }
+
+        // Los hitos se señalan al instante con vibración y sonido; la frase puede esperar.
+        if encontrado, !encontradoSenalizado {
+            encontradoSenalizado = true
+            decision.hito = .encontrado
+        } else if recienVisto, ahora.timeIntervalSince(ultimaSenalLocalizado) >= separacionSenales {
+            ultimaSenalLocalizado = ahora
+            decision.hito = .localizado
+        }
+
+        let transcurrido = ahora.timeIntervalSince(ultimoAvisoObjeto)
+        guard vozActiva, transcurrido >= separacionMinimaVoz else { return decision }
+        let nombreInicial = "\(nombre.prefix(1).uppercased())\(nombre.dropFirst())"
+        let distanciaHablada = objetivo.distancia.map { ", a \(Formatos.distanciaHablada($0))" } ?? ""
+        let fraseCompleta = "\(nombreInicial), \(objetivo.direccion.hablada)\(distanciaHablada)"
+        let cambioDeDireccion = ultimaDireccionDicha != nil && objetivo.direccion != ultimaDireccionDicha
         if encontrado, !encontradoAnunciado {
             encontradoAnunciado = true
-            decision.voz = MensajeHablado("Lo tienes delante\(distanciaHablada). Extiende la mano.", urgente: true)
-        } else if reencontrado || ahora.timeIntervalSince(ultimoAvisoObjeto) > separacionAvisosObjeto {
-            let frase = encontrado
-                ? "Delante\(distanciaHablada)"
-                : "\(nombreInicial), \(deteccion.direccion.hablada)\(distanciaHablada)"
-            decision.voz = MensajeHablado(frase, urgente: reencontrado)
+            decision.voz = MensajeHablado("Lo tienes delante\(distanciaHablada). Extiende la mano.", prioridad: .novedad)
+        } else if localizacionPendiente || cambioDeDireccion {
+            decision.voz = MensajeHablado(fraseCompleta, prioridad: .novedad)
+        } else if transcurrido > separacionAvisosObjeto {
+            decision.voz = MensajeHablado(encontrado ? "Delante\(distanciaHablada)" : fraseCompleta)
         }
-        if decision.voz != nil { ultimoAvisoObjeto = ahora }
+        if decision.voz != nil {
+            ultimoAvisoObjeto = ahora
+            ultimaDireccionDicha = objetivo.direccion
+            localizacionPendiente = false
+        }
+        return decision
+    }
+
+    /// Ni detección ni ancla: tras un parpadeo breve se da el objeto por perdido.
+    private mutating func alNoSaberDondeEsta(_ ahora: Date) -> DecisionDeSalida {
+        var hito: SenalDeHito?
+        // Si se guiaba con el ancla y ha caducado, se da por perdido ya; si no, se espera por si es un parpadeo.
+        if guiando, guiandoPorAncla || ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
+            guiando = false
+            guiandoPorAncla = false
+            ultimaDireccionDicha = nil
+            localizacionPendiente = false
+            encontradoAnunciado = false
+            encontradoSenalizado = false
+            ultimaDeteccion = nil
+            perdidoPendiente = vozActiva
+            hito = .perdido
+        }
+        var decision = decision(ahora)
+        guard !peligroReal(ahora) else { return decision }
+        decision.hito = hito
+        if perdidoPendiente, ahora.timeIntervalSince(ultimoAvisoObjeto) >= separacionMinimaVoz {
+            perdidoPendiente = false
+            if vozActiva {
+                decision.voz = MensajeHablado("Lo he perdido, mueve el móvil despacio", prioridad: .novedad)
+                ultimoAvisoObjeto = ahora
+            }
+        }
         return decision
     }
 
     /// Nueva búsqueda: olvida el objeto anterior.
-    public mutating func reiniciarGuiado() {
+    ///
+    /// - Parameter ahora: momento en que se dice «Buscando…»; la primera frase de guiado respeta la
+    ///   separación mínima respecto a ella (la vibración y el sonido no esperan).
+    public mutating func reiniciarGuiado(ahora: Date? = nil) {
         ultimaDeteccion = nil
         momentoUltimaDeteccion = .distantPast
         guiando = false
         guiandoPorAncla = false
-        ultimaDireccionAncla = nil
+        ultimaDireccionDicha = nil
+        localizacionPendiente = false
+        perdidoPendiente = false
         encontradoAnunciado = false
-        ultimoAvisoObjeto = .distantPast
+        encontradoSenalizado = false
+        ultimaSenalLocalizado = .distantPast
+        ultimoAvisoObjeto = ahora ?? .distantPast
     }
 }

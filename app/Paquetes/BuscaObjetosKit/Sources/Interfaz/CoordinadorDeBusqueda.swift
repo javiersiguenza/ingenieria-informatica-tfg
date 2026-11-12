@@ -1,8 +1,8 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica y voz. La máquina
-// de estados completa de la búsqueda (figura A6) se implementa con D07 (voz), D09–D10 (guiado) y D15;
+// Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica, sonido y voz
+// (D09). La máquina de estados completa de la búsqueda (figura A6) se termina con D10 y D15;
 // por ahora: reposo → buscando ⇄ guiando ⇄ fuera de encuadre (ancla 3D, D08), con el objeto elegido
 // en un selector o escrito en inglés (modo de pruebas; el texto libre usa el codificador, D05).
 
@@ -38,6 +38,13 @@ public final class CoordinadorDeBusqueda {
     public var vozActiva = true {
         didSet { arbitro.vozActiva = vozActiva }
     }
+    /// Tono espacial de guiado (RF-17): suena con cada pulso de vibración, por el lado del objeto.
+    public var sonidoActivo = true {
+        didSet {
+            arbitro.sonidoActivo = sonidoActivo
+            if !sonidoActivo { sonora.salida = nil }
+        }
+    }
     public var errorSoporte: String? { sesion.errorSoporte }
     /// Estado del codificador de texto de respaldo (carga, autocomprobación y último tiempo).
     public private(set) var estadoCodificador = "Codificador de texto: no incluido en la app"
@@ -56,6 +63,7 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private let metricas: RegistroDeMetricas
     @ObservationIgnored private var arbitro = ArbitroDeSalida()
     @ObservationIgnored private let haptica = GuiaHaptica()
+    @ObservationIgnored private let sonora = GuiaSonora()
     @ObservationIgnored private let locutor = Locutor()
 
     @ObservationIgnored private let intervaloAnalisis: TimeInterval = 0.1
@@ -75,6 +83,11 @@ public final class CoordinadorDeBusqueda {
             self?.anclaDeObjeto.actualizar(con: anclas)
         }
         sesion.alRecibirFotograma { [weak self] frame in self?.procesar(frame) }
+        // Vibración y sonido comparten ritmo: el tono suena con cada pulso de guiado.
+        haptica.alPulsar = { [weak self] in
+            guard let self else { return }
+            self.sonora.pulso(atenuado: self.locutor.hablando)
+        }
         if let urlCodificador { cargarCodificador(urlCodificador) }
     }
 
@@ -120,6 +133,7 @@ public final class CoordinadorDeBusqueda {
 
     func detener() {
         haptica.detener()
+        sonora.detener()
         sesion.pausar()
     }
 
@@ -158,20 +172,24 @@ public final class CoordinadorDeBusqueda {
         if estado != .reposo { metricas.finalizarSesion(resultado: .cancelado, ahora: Date()) }
         self.consulta = consulta
         detector.fijar(consulta)
-        arbitro.reiniciarGuiado()
+        arbitro.reiniciarGuiado(ahora: Date())
+        sonora.salida = nil
         olvidarAncla()
         deteccion = nil
         estado = .buscando
         metricas.iniciarSesion(objeto: consulta.textoIngles, ahora: Date())
-        locutor.decir(MensajeHablado("Buscando \(nombre)", urgente: true))
+        locutor.decir(MensajeHablado("Buscando \(nombre)", prioridad: .novedad))
     }
 
     /// Para el locutor mientras el micrófono está abierto (D07).
-    func pausarVoz(_ pausa: Bool) { locutor.enPausa = pausa }
+    func pausarVoz(_ pausa: Bool) {
+        locutor.enPausa = pausa
+        sonora.enPausa = pausa
+    }
 
     /// Respuesta hablada fuera del árbitro (confirmaciones y errores de la voz, D07).
     func decir(_ texto: String, encolar: Bool = false) {
-        if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, urgente: true)) }
+        if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, prioridad: .novedad)) }
     }
 
     /// Diccionario y codificador para construir consultas desde la voz (D07).
@@ -188,6 +206,7 @@ public final class CoordinadorDeBusqueda {
         olvidarAncla()
         arbitro.reiniciarGuiado()
         haptica.aplicar(arbitro.haptica(Date()))
+        sonora.salida = nil
     }
 
     // MARK: - Bucle por fotograma
@@ -275,6 +294,11 @@ public final class CoordinadorDeBusqueda {
 
     private func aplicar(_ decision: DecisionDeSalida) {
         haptica.aplicar(decision.haptica)
+        sonora.salida = decision.sonido
+        if let hito = decision.hito {
+            haptica.senalar(hito)
+            if sonidoActivo { sonora.senalar(hito) }
+        }
         if let voz = decision.voz { locutor.decir(voz) }
     }
 }

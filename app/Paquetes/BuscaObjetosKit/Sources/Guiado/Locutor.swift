@@ -1,19 +1,18 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Avisos por voz en español con AVSpeechSynthesizer (RF-05). Migrado de la prueba de concepto:
-// separación mínima entre mensajes y los urgentes interrumpen.
+// Avisos por voz en español con AVSpeechSynthesizer (RF-05). Quién interrumpe a quién lo decide
+// PoliticaDeVoz (pura, con pruebas); el ritmo de las frases de guiado lo marca el árbitro.
 
 import AVFoundation
 
 @MainActor
 public final class Locutor {
     private let sintetizador = AVSpeechSynthesizer()
-    private var ultimoAviso = Date.distantPast
-    private let separacionMinima: TimeInterval
+    /// Prioridad de la última frase que se mandó decir (vale mientras siga sonando).
+    private var prioridadEnCurso = PrioridadDeVoz.rutina
 
-    public init(separacionMinima: TimeInterval = 2.5) {
-        self.separacionMinima = separacionMinima
+    public init() {
         // Que la voz suene aunque el interruptor de silencio esté activado.
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
     }
@@ -30,9 +29,12 @@ public final class Locutor {
     /// Detrás de lo que se esté diciendo, sin interrumpirlo (aclaraciones tras «Buscando…»).
     public func encolar(_ texto: String) {
         if enPausa { return }
+        if !sintetizador.isSpeaking { prioridadEnCurso = .novedad }
         sintetizador.speak(frase(texto))
-        ultimoAviso = Date()
     }
+
+    /// Hay una frase sonando: el tono de guiado baja de volumen para no taparla.
+    public var hablando: Bool { sintetizador.isSpeaking }
 
     private func frase(_ texto: String) -> AVSpeechUtterance {
         let frase = AVSpeechUtterance(string: texto)
@@ -42,13 +44,13 @@ public final class Locutor {
     }
 
     public func decir(_ mensaje: MensajeHablado) {
-        if enPausa { return }
-        if !mensaje.urgente, Date().timeIntervalSince(ultimoAviso) < separacionMinima { return }
-        if sintetizador.isSpeaking {
-            guard mensaje.urgente else { return }
-            sintetizador.stopSpeaking(at: .immediate)
+        let enCurso = sintetizador.isSpeaking ? prioridadEnCurso : nil
+        switch PoliticaDeVoz.accion(para: mensaje.prioridad, enCurso: enCurso, enPausa: enPausa) {
+        case .descartar: return
+        case .interrumpirYDecir: sintetizador.stopSpeaking(at: .immediate)
+        case .decir: break
         }
+        prioridadEnCurso = mensaje.prioridad
         sintetizador.speak(frase(mensaje.texto))
-        ultimoAviso = Date()
     }
 }
