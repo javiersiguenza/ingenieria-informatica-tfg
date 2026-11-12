@@ -1,0 +1,24 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# PostgreSQL para desarrollar y probar en el Mac. La composición completa (API, Grafana, Caddy)
+# es la tarea S05. Uso: docker compose -f compose.desarrollo.yml --env-file .env up -d
+name: tfg-desarrollo
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${POSTGRES_PUERTO:-54329}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  datos_postgres:

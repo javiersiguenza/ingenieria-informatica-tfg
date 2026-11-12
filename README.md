@@ -16,6 +16,7 @@ ejecuta en el dispositivo: ninguna imagen sale del teléfono.
 | `datos/coco_lvis/` | Subconjunto de COCO 2017 + LVIS v1 para calibrar y evaluar el detector: script y manifiesto |
 | `datos/orbit/` | Conjunto de validación realista a partir de ORBIT (vídeos de personas ciegas): script de descarga selectiva y manifiesto |
 | `poc/` | Prueba de concepto (congelada): conversión del detector a Core ML con el texto como entrada y app iOS inicial |
+| `servidor/` | Plataforma de experimentación: modelo de datos PostgreSQL y migraciones (ver `servidor/README.md`); la API y el despliegue se añaden después |
 | `scripts/` | Utilidades del repositorio (comprobación de cabeceras de licencia) |
 
 ## Licencia
