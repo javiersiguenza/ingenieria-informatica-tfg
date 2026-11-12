@@ -172,3 +172,88 @@ struct ArbitroGuiadoTests {
         #expect(a.haptica(t0) == .silencio)
     }
 }
+
+/// Ancla 3D con el objeto fuera de la imagen (D08).
+private func ancla(_ distancia: Float, grados: Float, enEncuadre: Bool = false) -> PosicionRelativa {
+    PosicionRelativa(distancia: distancia, azimut: grados * .pi / 180, elevacion: 0, proyeccion: nil,
+                     enEncuadre: enEncuadre)
+}
+
+@Suite("Árbitro: guiado con el ancla 3D fuera del encuadre (RF-03, AD-08)")
+struct ArbitroAnclaTests {
+    @Test func alSalirDelEncuadreDiceHaciaDondeEsta() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
+        // Sale por la derecha 2 s después: se dice enseguida, sin esperar a los 3 s.
+        let d = a.alDetectarObjeto(nil, ancla: ancla(1.2, grados: 40), nombre: "ratón", ahora: t0 + 2)
+        #expect(d.voz == MensajeHablado("Ratón, a tu derecha, a 1,2 metros", urgente: true))
+        #expect(a.guiandoAhora(t0 + 2) && a.guiandoConAncla(t0 + 2))
+    }
+
+    @Test func sigueVibrandoSegunElAncla() throws {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0)
+        let lado = a.alDetectarObjeto(nil, ancla: ancla(1.5, grados: -60), nombre: "ratón", ahora: t0 + 1).haptica
+        #expect(lado.intervalo != nil && lado.intensidad < 1)
+        // Al encararlo y acercarse: más fuerte y más rápido.
+        let delante = a.alDetectarObjeto(nil, ancla: ancla(0.8, grados: 3), nombre: "ratón", ahora: t0 + 2).haptica
+        #expect(delante.intensidad == 1.0)
+        #expect(try #require(delante.intervalo) < (try #require(lado.intervalo)))
+    }
+
+    @Test func anunciaLosCambiosDeDireccionSinAtropellarse() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 150), nombre: "ratón", ahora: t0 + 2).voz?.texto
+                == "Ratón, detrás de ti, a 1,0 metros")
+        // Cambia a la derecha medio segundo después: espera a que pasen 1,5 s desde la última frase.
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 80), nombre: "ratón", ahora: t0 + 2.5).voz == nil)
+        #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 3.6).voz?.texto
+                == "Ratón, a tu derecha, a 1,0 metros")
+        // Sin cambio de dirección, una frase cada 3 s.
+        var frases = 0
+        for i in 1...60 where a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón",
+                                                 ahora: t0 + 3.6 + Double(i) * 0.1).voz != nil { frases += 1 }
+        #expect(frases == 1)
+    }
+
+    @Test func alCaducarElAnclaAvisaEnseguidaDeQueLoHaPerdido() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
+        _ = a.alDetectarObjeto(nil, ancla: ancla(1, grados: 50), nombre: "ratón", ahora: t0 + 1)
+        let d = a.alDetectarObjeto(nil, ancla: nil, nombre: "ratón", ahora: t0 + 1.1)
+        #expect(d.voz?.texto == "Lo he perdido, mueve el móvil despacio")
+        #expect(d.haptica == .silencio)
+        #expect(!a.guiandoAhora(t0 + 1.1))
+    }
+
+    @Test func alVolverAVerloLoDiceEnseguida() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
+        _ = a.alDetectarObjeto(nil, ancla: ancla(1, grados: 50), nombre: "ratón", ahora: t0 + 1)
+        let d = a.alDetectarObjeto(raton(0.9), nombre: "ratón", ahora: t0 + 1.5)
+        #expect(d.voz == MensajeHablado("Ratón, delante de ti, a 90 centímetros", urgente: true))
+        #expect(!a.guiandoConAncla(t0 + 1.5))
+    }
+
+    /// El detector pierde el objeto en el último tramo (demasiado cerca o tapado por la mano): con el
+    /// ancla a menos de 0,6 m se mantiene el modo inspección y la mesa sigue sin bloquear.
+    @Test func elAnclaMantieneElModoInspeccion() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
+        _ = a.alDetectarObjeto(nil, ancla: ancla(0.35, grados: 5, enEncuadre: true), nombre: "ratón", ahora: t0 + 1)
+        #expect(a.enInspeccion(t0 + 1))
+        let mesa = EstadoObstaculo(distancia: 0.2, tipo: "mesa", nivel: .peligro)
+        #expect(a.alCambiarObstaculo(de: EstadoObstaculo(), a: mesa, ahora: t0 + 1.1).voz == nil)
+    }
+
+    @Test func elPeligroRealCallaElGuiadoConAncla() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0)
+        let pared = EstadoObstaculo(distancia: 0.3, tipo: "pared", nivel: .peligro)
+        _ = a.alCambiarObstaculo(de: EstadoObstaculo(), a: pared, ahora: t0 + 0.5)
+        let d = a.alDetectarObjeto(nil, ancla: ancla(1.5, grados: 90), nombre: "ratón", ahora: t0 + 5)
+        #expect(d.voz == nil)
+        #expect(d.haptica.intervalo == PatronHaptico.intervaloMinimo)
+    }
+}

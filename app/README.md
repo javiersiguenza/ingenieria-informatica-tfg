@@ -55,17 +55,17 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | SesionAR | Percepcion | Hecho (reparte fotogramas y anclas) | D01 |
 | MonitorDeObstaculos | Seguridad | Migrado de la PoC (probado en el iPhone) | D01 → D09 |
 | GuiaHaptica, Locutor | Guiado | Migrados de la PoC | D01 → D09 |
-| ArbitroDeSalida | Guiado | Con pruebas: avisos sin repetir, guiado mínimo (ritmo por distancia, frases cada 3 s) y modo inspección mínimo; falta audio espacial y geometría del plano | D09, D10 |
+| ArbitroDeSalida | Guiado | Con pruebas: avisos sin repetir, guiado mínimo (ritmo por distancia, frases cada 3 s), guiado con el ancla 3D fuera del encuadre (frase al cambiar de dirección) y modo inspección mínimo; falta audio espacial y geometría del plano | D09, D10 |
 | PatronHaptico, ConfirmacionKdeN, TamanoFisico | Nucleo | Hecho, con pruebas | D01 |
 | DetectorYOLOE + PreparadorDeImagen (vImage) | Percepcion | Hecho: YOLOE-26 L pal8, 25,7 MB, 13,1 ms en el iPhone | D02 |
 | FiltroDeDetecciones (umbral por objeto) | Nucleo | Con pruebas; umbral común provisional 0,25 hasta calibrar | D04 |
-| Fusion3D | Percepcion | Pendiente | D08 |
+| Fusion3D + PistaDeObjeto (Nucleo), AnclaDeObjeto (Percepcion) | Nucleo / Percepcion | Hecho, con pruebas: caja + profundidad → punto del mundo con la pose del fotograma analizado; punto suavizado, resistente a una medida suelta y que se muda si el objeto aparece 3 veces en otro sitio; `ARAnchor` para seguir las correcciones de ARKit; dirección (izquierda, delante, derecha, detrás) y distancia con el objeto fuera de la imagen; caduca a los 15 s fuera de encuadre o a los 4 s si debería verse y no se ve. Falta medir el error en el iPhone (V03) | D08 |
 | DiccionarioDeConsultas | Consulta | Hecho, con pruebas: formato v2 (id, categoría), búsqueda sin tildes con sinónimos y plurales, grupos para el selector; 145 objetos generados por `modelos/diccionario/` (umbral común provisional hasta D04) | D03 |
 | TokenizadorCLIP + CodificadorMobileCLIP + CodificadorConDiccionario | Consulta | Hecho, con pruebas: tokenizador BPE idéntico al de Python en 222 casos; MobileCLIP2-B pal8 (65 MB) en CPU + GPU, 20 ms por consulta en el iPhone; diccionario primero y modelo de respaldo. En el modo de pruebas, «Otro objeto (en inglés)…» | D05 |
 | Traductor, Voz, Extractor | Consulta | Contratos | D06, D07 |
 | RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
-| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda con selector (modo de pruebas); falta la máquina de estados completa | D07–D10, D15 |
+| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D; falta la máquina de estados completa | D07–D10, D15 |
 | VerificadorVisual (VLM) | futuro módulo RutaLenta | Pendiente (Should) | D14 |
 
 ## Modelos

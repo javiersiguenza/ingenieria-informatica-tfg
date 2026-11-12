@@ -69,10 +69,21 @@ public struct ArbitroDeSalida: Sendable {
     /// Pasado este tiempo sin avisar, se recuerda el obstáculo aunque sea el mismo (s).
     public let recordatorioObstaculo: TimeInterval = 10
 
+    /// Separación mínima entre frases cuando cambia la dirección del ancla (s).
+    public let separacionCambioDireccion: TimeInterval = 1.5
+
+    /// Hacia dónde se guía ahora: la última detección o, sin ella, el ancla 3D (D08).
+    private struct Objetivo: Sendable {
+        var direccion: Direccion
+        var distancia: Float?
+    }
+
     private var obstaculo = EstadoObstaculo()
-    private var ultimaDeteccion: Deteccion?
+    private var ultimaDeteccion: Objetivo?
     private var momentoUltimaDeteccion = Date.distantPast
     private var guiando = false
+    private var guiandoPorAncla = false
+    private var ultimaDireccionAncla: Direccion?
     private var encontradoAnunciado = false
     private var ultimoAvisoObjeto = Date.distantPast
     private var ultimoAvisoObstaculo = Date.distantPast
@@ -86,12 +97,15 @@ public struct ArbitroDeSalida: Sendable {
 
     // MARK: - Consultas
 
-    /// Hay una detección reciente del objeto que se busca.
+    /// Hay una detección reciente del objeto que se busca, o su ancla 3D sigue viva.
     public func guiandoAhora(_ ahora: Date) -> Bool {
         ultimaDeteccion != nil && ahora.timeIntervalSince(momentoUltimaDeteccion) <= graciaGuiado
     }
 
-    /// Modo inspección: el objeto se ha visto hace poco a menos de `distanciaInspeccion`.
+    /// Se está guiando con el ancla 3D porque el objeto no se ve en la imagen.
+    public func guiandoConAncla(_ ahora: Date) -> Bool { guiandoPorAncla && guiandoAhora(ahora) }
+
+    /// Modo inspección: el objeto está (visto o por su ancla) a menos de `distanciaInspeccion`.
     public func enInspeccion(_ ahora: Date = Date()) -> Bool {
         guard guiandoAhora(ahora), let d = ultimaDeteccion?.distancia else { return false }
         return d < distanciaInspeccion
@@ -176,12 +190,37 @@ public struct ArbitroDeSalida: Sendable {
     /// Resultado del detector en cada fotograma procesado (nil = no se ve el objeto) → vibración de
     /// guiado y frases: dirección y distancia cada pocos segundos, "lo tienes delante" al llegar y
     /// "lo he perdido" si deja de verse.
-    public mutating func alDetectarObjeto(_ deteccion: Deteccion?, nombre: String,
+    ///
+    /// - Parameter ancla: posición del ancla 3D respecto al móvil cuando el objeto no se ve (D08);
+    ///   mientras exista se sigue guiando con ella y, al caducar, se avisa de que se ha perdido.
+    public mutating func alDetectarObjeto(_ deteccion: Deteccion?, ancla: PosicionRelativa? = nil, nombre: String,
                                           ahora: Date = Date()) -> DecisionDeSalida {
+        let nombreInicial = "\(nombre.prefix(1).uppercased())\(nombre.dropFirst())"
         guard let deteccion else {
+            if let ancla {
+                guiando = true
+                guiandoPorAncla = true
+                ultimaDeteccion = Objetivo(direccion: ancla.direccion, distancia: ancla.distancia)
+                momentoUltimaDeteccion = ahora
+                var decision = DecisionDeSalida(haptica: haptica(ahora))
+                guard vozActiva, !peligroReal(ahora) else { return decision }
+                let cambio = ancla.direccion != ultimaDireccionAncla
+                let transcurrido = ahora.timeIntervalSince(ultimoAvisoObjeto)
+                if (cambio && transcurrido > separacionCambioDireccion) || transcurrido > separacionAvisosObjeto {
+                    decision.voz = MensajeHablado(
+                        "\(nombreInicial), \(ancla.direccion.hablada), a \(Formatos.distanciaHablada(ancla.distancia))",
+                        urgente: cambio)
+                    ultimaDireccionAncla = ancla.direccion
+                    ultimoAvisoObjeto = ahora
+                }
+                return decision
+            }
             var decision = DecisionDeSalida(haptica: haptica(ahora))
-            if guiando, ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
+            // Si se guiaba con el ancla y ha caducado, se dice ya; si no, se espera por si es un parpadeo.
+            if guiando, guiandoPorAncla || ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
                 guiando = false
+                guiandoPorAncla = false
+                ultimaDireccionAncla = nil
                 encontradoAnunciado = false
                 ultimaDeteccion = nil
                 decision.haptica = haptica(ahora)
@@ -191,9 +230,12 @@ public struct ArbitroDeSalida: Sendable {
             }
             return decision
         }
-        let reencontrado = !guiando
+        // Volver a verlo tras guiar con el ancla también se dice enseguida.
+        let reencontrado = !guiando || guiandoPorAncla
         guiando = true
-        ultimaDeteccion = deteccion
+        guiandoPorAncla = false
+        ultimaDireccionAncla = nil
+        ultimaDeteccion = Objetivo(direccion: deteccion.direccion, distancia: deteccion.distancia)
         momentoUltimaDeteccion = ahora
         var decision = DecisionDeSalida(haptica: haptica(ahora))
         guard vozActiva, !peligroReal(ahora) else { return decision }
@@ -208,7 +250,7 @@ public struct ArbitroDeSalida: Sendable {
         } else if reencontrado || ahora.timeIntervalSince(ultimoAvisoObjeto) > separacionAvisosObjeto {
             let frase = encontrado
                 ? "Delante\(distanciaHablada)"
-                : "\(nombre.prefix(1).uppercased())\(nombre.dropFirst()), \(deteccion.direccion.hablada)\(distanciaHablada)"
+                : "\(nombreInicial), \(deteccion.direccion.hablada)\(distanciaHablada)"
             decision.voz = MensajeHablado(frase, urgente: reencontrado)
         }
         if decision.voz != nil { ultimoAvisoObjeto = ahora }
@@ -220,6 +262,8 @@ public struct ArbitroDeSalida: Sendable {
         ultimaDeteccion = nil
         momentoUltimaDeteccion = .distantPast
         guiando = false
+        guiandoPorAncla = false
+        ultimaDireccionAncla = nil
         encontradoAnunciado = false
         ultimoAvisoObjeto = .distantPast
     }

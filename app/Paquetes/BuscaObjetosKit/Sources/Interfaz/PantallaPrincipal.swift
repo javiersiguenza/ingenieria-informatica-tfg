@@ -51,10 +51,17 @@ public struct PantallaPrincipal: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var guiando: Bool { coordinador.estado == .guiando || coordinador.estado == .inspeccion }
+    private var guiando: Bool {
+        [.guiando, .inspeccion, .fueraDeEncuadre].contains(coordinador.estado)
+    }
 
     private var titulo: String {
         if guiando, let consulta = coordinador.consulta {
+            // Sin detección en este fotograma se guía con el ancla 3D (D08).
+            if coordinador.deteccion == nil, let ancla = coordinador.ancla {
+                let prefijo = coordinador.estado == .fueraDeEncuadre ? "Fuera de encuadre: " : "Con el ancla: "
+                return prefijo + consulta.nombre + String(format: " a %.2f m, ", ancla.distancia) + ancla.direccion.hablada
+            }
             let distancia = coordinador.deteccion?.distancia.map { String(format: " a %.2f m", $0) } ?? ""
             return (coordinador.estado == .inspeccion ? "Muy cerca: " : "Guiando: ") + consulta.nombre + distancia
         }
@@ -71,8 +78,12 @@ public struct PantallaPrincipal: View {
         let estado = coordinador.obstaculo
         let distancia = estado.distancia.map { String(format: "%.2f m", $0) } ?? "—"
         let tipo = estado.tipo ?? "sin clasificar"
+        let ancla = coordinador.ancla.map {
+            String(format: "\nAncla 3D: %.2f m · %+.0f° horiz. · %+.0f° vert.", $0.distancia,
+                   $0.azimut * 180 / .pi, $0.elevacion * 180 / .pi)
+        } ?? ""
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
-            + String(format: "%.1f ms", coordinador.msAnalisisObstaculos)
+            + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla
             + "\n" + coordinador.estadoCodificador
     }
 
@@ -174,6 +185,17 @@ struct CajaDeteccion: View {
                             .background(Color.green).foregroundStyle(.black).offset(y: -24)
                     }
                     .position(x: (esquina.x + opuesta.x) / 2, y: (esquina.y + opuesta.y) / 2)
+            }
+            // Ancla 3D proyectada (D08): debe quedarse sobre el objeto al mover el móvil.
+            if let p = coordinador.ancla?.proyeccion {
+                let imagen = coordinador.tamanoImagen
+                let punto = AspectFill.aVista(x: p.x, y: p.y, anchoImagen: imagen.width, altoImagen: imagen.height,
+                                              anchoVista: geometria.size.width, altoVista: geometria.size.height)
+                Circle()
+                    .stroke(Color.orange, lineWidth: 3)
+                    .background(Circle().fill(Color.orange.opacity(0.35)))
+                    .frame(width: 22, height: 22)
+                    .position(x: punto.x, y: punto.y)
             }
         }
         .allowsHitTesting(false)

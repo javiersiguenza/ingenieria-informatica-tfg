@@ -2,9 +2,9 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica y voz. La máquina
-// de estados completa de la búsqueda (figura A6) se implementa con D07 (voz) y D08–D10 (guiado);
-// por ahora: reposo → buscando ⇄ guiando, con el objeto elegido en un selector o escrito en inglés
-// (modo de pruebas; el texto libre usa el codificador de respaldo, D05).
+// de estados completa de la búsqueda (figura A6) se implementa con D07 (voz), D09–D10 (guiado) y D15;
+// por ahora: reposo → buscando ⇄ guiando ⇄ fuera de encuadre (ancla 3D, D08), con el objeto elegido
+// en un selector o escrito en inglés (modo de pruebas; el texto libre usa el codificador, D05).
 
 import ARKit
 import Consulta
@@ -22,6 +22,9 @@ public final class CoordinadorDeBusqueda {
     public private(set) var obstaculo = EstadoObstaculo()
     public private(set) var deteccion: Deteccion?
     public private(set) var consulta: ConsultaDeObjeto?
+    /// Dónde queda el ancla 3D del objeto respecto al móvil (nil si no hay ancla). Se actualiza con
+    /// cada resultado del detector, se vea o no el objeto.
+    public private(set) var ancla: PosicionRelativa?
     public private(set) var msAnalisisObstaculos: Double = 0
     /// Diagnóstico del detector (se muestra en pantalla mientras se calibra).
     public private(set) var diagnostico = DiagnosticoDetector()
@@ -43,6 +46,10 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored let sesion = SesionAR()
     @ObservationIgnored private let monitor = MonitorDeObstaculos()
     @ObservationIgnored private let detector: DetectorDeObjetos
+    @ObservationIgnored private let anclaDeObjeto = AnclaDeObjeto()
+    /// Pose de la cámara del último fotograma y si el seguimiento de ARKit es fiable.
+    @ObservationIgnored private var camaraActual: PoseDeCamara?
+    @ObservationIgnored private var seguimientoFiable = false
     @ObservationIgnored private let diccionario: DiccionarioDeConsultas?
     @ObservationIgnored private var codificador: CodificadorConDiccionario
     @ObservationIgnored private var marcasDetector: [CFTimeInterval] = []
@@ -63,7 +70,10 @@ public final class CoordinadorDeBusqueda {
         codificador = CodificadorConDiccionario(diccionario: diccionario, respaldo: nil)
         objetos = diccionario?.entradas.compactMap(\.es.first) ?? []
         grupos = diccionario?.grupos ?? []
-        sesion.alCambiarAnclas { [weak self] anclas in self?.monitor.actualizarSuelo(con: anclas) }
+        sesion.alCambiarAnclas { [weak self] anclas in
+            self?.monitor.actualizarSuelo(con: anclas)
+            self?.anclaDeObjeto.actualizar(con: anclas)
+        }
         sesion.alRecibirFotograma { [weak self] frame in self?.procesar(frame) }
         if let urlCodificador { cargarCodificador(urlCodificador) }
     }
@@ -148,6 +158,7 @@ public final class CoordinadorDeBusqueda {
         self.consulta = consulta
         detector.fijar(consulta)
         arbitro.reiniciarGuiado()
+        olvidarAncla()
         deteccion = nil
         estado = .buscando
         metricas.iniciarSesion(objeto: consulta.textoIngles, ahora: Date())
@@ -161,13 +172,21 @@ public final class CoordinadorDeBusqueda {
         consulta = nil
         deteccion = nil
         diagnostico = DiagnosticoDetector()
+        olvidarAncla()
         arbitro.reiniciarGuiado()
         haptica.aplicar(arbitro.haptica(Date()))
     }
 
     // MARK: - Bucle por fotograma
 
+    private func olvidarAncla() {
+        anclaDeObjeto.reiniciar(session: sesion.session)
+        ancla = nil
+    }
+
     private func procesar(_ frame: ARFrame) {
+        camaraActual = PoseDeCamara(frame)
+        if case .normal = frame.camera.trackingState { seguimientoFiable = true } else { seguimientoFiable = false }
         analizarObstaculos(frame)
         buscarObjeto(frame)
     }
@@ -193,13 +212,16 @@ public final class CoordinadorDeBusqueda {
         detectorOcupado = true
         let resolucion = frame.camera.imageResolution
         tamanoImagen = CGSize(width: resolucion.height, height: resolucion.width)
+        // La detección corresponde a este fotograma: su pose es la que sitúa el objeto en el mundo.
+        let camara = seguimientoFiable ? camaraActual : nil
         Task { [weak self, detector] in
             let resultado = await detector.detectar(en: frame)
-            self?.alDetectar(resultado, consulta: consulta)
+            self?.alDetectar(resultado, consulta: consulta, camara: camara)
         }
     }
 
-    private func alDetectar(_ resultado: ResultadoDeteccion, consulta: ConsultaDeObjeto) {
+    /// - Parameter camara: pose del fotograma analizado; nil si ARKit no tenía un seguimiento fiable.
+    private func alDetectar(_ resultado: ResultadoDeteccion, consulta: ConsultaDeObjeto, camara: PoseDeCamara?) {
         detectorOcupado = false
         // La consulta pudo cambiar o cancelarse mientras el detector trabajaba.
         guard consulta == self.consulta, estado != .reposo else { return }
@@ -212,12 +234,30 @@ public final class CoordinadorDeBusqueda {
                                           descartadosPorTamano: resultado.filtro.descartadosPorTamano)
         metricas.registrarLatencia(etapa: "detector", milisegundos: resultado.msTotal)
         deteccion = resultado.filtro.deteccion
-        aplicar(arbitro.alDetectarObjeto(deteccion, nombre: consulta.nombre))
-        if deteccion != nil {
+        ancla = fusionar(deteccion, camara: camara, ahora: ahora)
+        metricas.registrarLatencia(etapa: "fusion", milisegundos: (CACurrentMediaTime() - ahora) * 1000)
+        aplicar(arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre))
+        if arbitro.guiandoConAncla(Date()) {
+            // El punto puede seguir dentro de la imagen sin que el detector lo vea (oclusión, desenfoque).
+            estado = arbitro.enInspeccion() ? .inspeccion : (ancla?.enEncuadre == true ? .guiando : .fueraDeEncuadre)
+        } else if deteccion != nil {
             estado = arbitro.enInspeccion() ? .inspeccion : .guiando
         } else if !arbitro.guiandoAhora(Date()) {
-            estado = .buscando  // el guiado con el objeto fuera del encuadre (ancla 3D) llega con D08
+            estado = .buscando
         }
+    }
+
+    /// Fusión 3D (D08): con detección y profundidad se actualiza el ancla; sin detección se avanza su
+    /// caducidad. Devuelve dónde queda el ancla respecto a la cámara **actual**. Sin seguimiento fiable
+    /// de ARKit las coordenadas del mundo no valen: ni se actualiza ni se guía con ella.
+    private func fusionar(_ deteccion: Deteccion?, camara: PoseDeCamara?, ahora: TimeInterval) -> PosicionRelativa? {
+        guard seguimientoFiable, let actual = camaraActual else { return nil }
+        if let deteccion, let camara {
+            anclaDeObjeto.observar(deteccion, camara: camara, session: sesion.session, ahora: ahora)
+            return anclaDeObjeto.posicionRelativa(camara: actual)
+        }
+        if deteccion != nil { return anclaDeObjeto.posicionRelativa(camara: actual) }
+        return anclaDeObjeto.seguirSinVer(camara: actual, session: sesion.session, ahora: ahora)
     }
 
     private func aplicar(_ decision: DecisionDeSalida) {

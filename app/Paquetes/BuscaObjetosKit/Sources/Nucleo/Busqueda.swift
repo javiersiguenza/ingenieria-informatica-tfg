@@ -26,9 +26,25 @@ public struct ConsultaDeObjeto: Equatable, Sendable {
     }
 }
 
-/// Dirección del objeto respecto al usuario, por tercios de la imagen.
+/// Dirección del objeto respecto al usuario: por tercios de la imagen mientras se ve y por el ángulo
+/// horizontal al punto 3D cuando ha salido del encuadre (D08).
 public enum Direccion: Sendable, Equatable {
-    case izquierda, delante, derecha
+    case izquierda, delante, derecha, detras
+
+    /// Medio ángulo del sector «delante» (rad). El tercio central de la imagen del iPhone abarca
+    /// unos ±9,5°; se deja algo más de holgura porque aquí no hay imagen que lo confirme.
+    public static let semianguloDelante: Float = 12 * .pi / 180
+    /// A partir de este ángulo a cada lado el objeto queda «detrás» (rad).
+    public static let anguloDetras: Float = 120 * .pi / 180
+
+    /// Ángulo horizontal respecto a donde apunta el móvil (rad; positivo = a la derecha).
+    public init(azimut: Float) {
+        switch abs(azimut) {
+        case ..<Self.semianguloDelante: self = .delante
+        case Self.anguloDetras...: self = .detras
+        default: self = azimut > 0 ? .derecha : .izquierda
+        }
+    }
 
     /// x normalizada en la imagen vertical (0 = borde izquierdo, 1 = borde derecho).
     public init(xNormalizada x: Double) {
@@ -44,6 +60,7 @@ public enum Direccion: Sendable, Equatable {
         case .izquierda: return "a tu izquierda"
         case .delante: return "delante de ti"
         case .derecha: return "a tu derecha"
+        case .detras: return "detrás de ti"
         }
     }
 }
