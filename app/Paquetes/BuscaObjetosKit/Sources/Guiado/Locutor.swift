@@ -18,16 +18,37 @@ public final class Locutor {
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
     }
 
+    /// Mientras se escucha al usuario (D07) no se habla: el micrófono recogería la propia voz de la app.
+    public var enPausa = false {
+        didSet { if enPausa { callar() } }
+    }
+
+    public func callar() {
+        if sintetizador.isSpeaking { sintetizador.stopSpeaking(at: .immediate) }
+    }
+
+    /// Detrás de lo que se esté diciendo, sin interrumpirlo (aclaraciones tras «Buscando…»).
+    public func encolar(_ texto: String) {
+        if enPausa { return }
+        sintetizador.speak(frase(texto))
+        ultimoAviso = Date()
+    }
+
+    private func frase(_ texto: String) -> AVSpeechUtterance {
+        let frase = AVSpeechUtterance(string: texto)
+        frase.voice = AVSpeechSynthesisVoice(language: "es-ES")
+        frase.rate = 0.55
+        return frase
+    }
+
     public func decir(_ mensaje: MensajeHablado) {
+        if enPausa { return }
         if !mensaje.urgente, Date().timeIntervalSince(ultimoAviso) < separacionMinima { return }
         if sintetizador.isSpeaking {
             guard mensaje.urgente else { return }
             sintetizador.stopSpeaking(at: .immediate)
         }
-        let frase = AVSpeechUtterance(string: mensaje.texto)
-        frase.voice = AVSpeechSynthesisVoice(language: "es-ES")
-        frase.rate = 0.55
-        sintetizador.speak(frase)
+        sintetizador.speak(frase(mensaje.texto))
         ultimoAviso = Date()
     }
 }

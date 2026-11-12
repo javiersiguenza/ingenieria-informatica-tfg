@@ -1,0 +1,136 @@
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Pruebas del extractor de voz (D07) con el vocabulario real del diccionario (145 objetos, 481
+// nombres) y el banco de 50 frases de RF-01 (criterio: ≥ 90 % bien extraídas y traducidas).
+
+import Foundation
+import Testing
+@testable import Consulta
+
+@Suite("Extractor de objeto en español")
+struct ExtractorTests {
+    static let extractor: ExtractorDeObjetoES = {
+        let url = Bundle.module.url(forResource: "vocabulario_es", withExtension: "json")!
+        let vocabulario = try! JSONDecoder().decode([EntradaVocabulario].self, from: Data(contentsOf: url))
+        return ExtractorDeObjetoES(vocabulario: vocabulario)
+    }()
+
+    struct FraseDelBanco: Decodable {
+        var texto: String
+        var intencion: String
+        var id: String?
+        var ingles: String?
+        var frase: String?
+    }
+
+    struct Banco: Decodable { var frases: [FraseDelBanco] }
+
+    static func acierta(_ f: FraseDelBanco, _ r: IntencionDeVoz) -> Bool {
+        switch (f.intencion, r) {
+        case ("cancelar", .cancelar), ("no_entendida", .noEntendida): return true
+        case ("buscar", .buscar(let p)):
+            if let id = f.id { return p.idDiccionario == id && p.textoIngles == f.ingles }
+            return p.idDiccionario == nil && p.frase == f.frase
+        default: return false
+        }
+    }
+
+    @Test func bancoDeFrasesDeRF01() throws {
+        let url = try #require(Bundle.module.url(forResource: "banco_frases_voz", withExtension: "json"))
+        let banco = try JSONDecoder().decode(Banco.self, from: Data(contentsOf: url))
+        #expect(banco.frases.count == 50)
+        var fallos: [String] = []
+        for f in banco.frases {
+            let r = Self.extractor.interpretar(f.texto)
+            if !Self.acierta(f, r) { fallos.append("«\(f.texto)» → \(r)") }
+        }
+        let aciertos = banco.frases.count - fallos.count
+        print("[banco RF-01] \(aciertos)/\(banco.frases.count) frases bien interpretadas")
+        for fallo in fallos { print("  fallo: \(fallo)") }
+        #expect(Double(aciertos) / Double(banco.frases.count) >= 0.9)
+    }
+
+    @Test func atributosEnElOrdenDelIngles() {
+        guard case .buscar(let p) = Self.extractor.interpretar("busca la cartera pequeña de cuero marrón oscuro") else {
+            Issue.record("no reconoce la petición"); return
+        }
+        #expect(p.textoIngles == "small dark brown leather wallet")
+        #expect(p.frase == "cartera pequeña de cuero marrón oscuro")
+        #expect(p.sinTraducir.isEmpty)
+    }
+
+    @Test func complementoSinTraducirSeBuscaSinEl() {
+        guard case .buscar(let p) = Self.extractor.interpretar("¿Dónde están las llaves del coche, por favor?") else {
+            Issue.record("no reconoce la petición"); return
+        }
+        #expect(p.idDiccionario == "llaves")
+        #expect(p.textoIngles == "keys")
+        #expect(p.sinTraducir == ["del coche"])
+        #expect(p.esSoloDiccionario)
+    }
+
+    @Test func colorQueTambienEsObjeto() {
+        // «naranja» es fruta y color: detrás de otro objeto es atributo.
+        guard case .buscar(let p) = Self.extractor.interpretar("la naranja") else { Issue.record("sin objeto"); return }
+        #expect(p.idDiccionario == "naranja")
+    }
+
+    @Test func nombreMasLargoGana() {
+        guard case .buscar(let p) = Self.extractor.interpretar("búscame el cepillo de dientes") else {
+            Issue.record("sin objeto"); return
+        }
+        #expect(p.idDiccionario == "cepillo_dientes")
+    }
+
+    @Test func cancelarSinConfundirConPreposicion() {
+        #expect(Self.extractor.interpretar("para") == .cancelar)
+        #expect(Self.extractor.interpretar("Cancela, por favor") == .cancelar)
+        guard case .buscar(let p) = Self.extractor.interpretar("busca la funda para las gafas") else {
+            Issue.record("«para» como preposición no debe cancelar"); return
+        }
+        #expect(p.idDiccionario == "gafas")
+    }
+
+    @Test func vacioYRuidoNoSeEntienden() {
+        #expect(Self.extractor.interpretar("") == .noEntendida)
+        #expect(Self.extractor.interpretar("¿¡ !?") == .noEntendida)
+        #expect(Self.extractor.interpretar("Oye, por favor") == .noEntendida)
+    }
+
+    @Test func contratoExtraer() {
+        #expect(Self.extractor.extraer(de: "¿Dónde están mis gafas negras?") == "gafas negras")
+        #expect(Self.extractor.extraer(de: "cancela") == nil)
+    }
+}
+
+@Suite("Planificador de la voz")
+struct PlanificadorTests {
+    let e = ExtractorTests.extractor
+
+    @Test func objetoDelDiccionario() {
+        let (a, aclaracion) = PlanificadorDeVoz.accion(para: e.interpretar("¿Dónde están mis gafas?"), codificadorListo: false)
+        #expect(a == .buscarEnDiccionario(nombre: "gafas", dicho: "gafas"))
+        #expect(aclaracion == nil)
+    }
+
+    @Test func atributosNecesitanElCodificador() {
+        let i = e.interpretar("búscame la taza roja")
+        #expect(PlanificadorDeVoz.accion(para: i, codificadorListo: true).0
+                == .buscarConAtributos(textoIngles: "red mug", nombreBase: "taza", dicho: "taza roja"))
+        let (sinModelo, aclaracion) = PlanificadorDeVoz.accion(para: i, codificadorListo: false)
+        #expect(sinModelo == .buscarEnDiccionario(nombre: "taza", dicho: "taza"))
+        #expect(aclaracion != nil)
+    }
+
+    @Test func fueraDelDiccionarioSoloResponde() {
+        let (a, _) = PlanificadorDeVoz.accion(para: e.interpretar("busca el destornillador"), codificadorListo: true)
+        #expect(a.aviso?.contains("destornillador") == true)
+    }
+
+    @Test func complementoSeAclara() {
+        let (a, aclaracion) = PlanificadorDeVoz.accion(para: e.interpretar("las llaves del coche"), codificadorListo: true)
+        #expect(a == .buscarEnDiccionario(nombre: "llaves", dicho: "llaves del coche"))
+        #expect(aclaracion?.contains("del coche") == true)
+    }
+}

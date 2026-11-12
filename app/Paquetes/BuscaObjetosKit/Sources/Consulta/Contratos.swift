@@ -6,14 +6,16 @@
 
 import Nucleo
 
-/// Voz → texto con Speech en el dispositivo (D07).
+/// Voz → texto con Speech en el dispositivo (D07). `alOirParcial` recibe la transcripción provisional.
+@MainActor
 public protocol ReconocedorDeVoz: AnyObject {
-    func escuchar() async throws -> String
+    func escuchar(alOirParcial: @escaping @MainActor (String) -> Void) async throws -> String
     func cancelar()
 }
 
-/// "¿Dónde están mis gafas negras?" → "gafas negras" (D07).
+/// "¿Dónde están mis gafas negras?" → "gafas negras" (D07), o la orden de cancelar.
 public protocol ExtractorDeObjeto {
+    func interpretar(_ frase: String) -> IntencionDeVoz
     func extraer(de frase: String) -> String?
 }
 

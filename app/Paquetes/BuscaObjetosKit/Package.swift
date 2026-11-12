@@ -32,7 +32,9 @@ let package = Package(
 
         .testTarget(name: "NucleoTests", dependencies: ["Nucleo"]),
         .testTarget(name: "GuiadoTests", dependencies: ["Guiado", "Nucleo"]),
-        .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"], resources: [.copy("Recursos/tokens_clip.json")]),
+        .testTarget(name: "ConsultaTests", dependencies: ["Consulta", "Nucleo"],
+                    resources: [.copy("Recursos/tokens_clip.json"), .copy("Recursos/vocabulario_es.json"),
+                                .copy("Recursos/banco_frases_voz.json")]),
         .testTarget(name: "PercepcionTests", dependencies: ["Percepcion", "Nucleo"]),
     ],
     swiftLanguageModes: [.v5]

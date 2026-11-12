@@ -22,6 +22,10 @@
 	<string>1</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La cámara y el sensor LiDAR se usan para encontrar objetos y avisar de obstáculos. Las imágenes no salen del dispositivo.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>El micrófono se usa para que digas qué objeto buscas. El audio se procesa en el dispositivo y no se guarda ni se envía.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>El reconocimiento de voz convierte tu petición en texto dentro del propio iPhone, sin conexión.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

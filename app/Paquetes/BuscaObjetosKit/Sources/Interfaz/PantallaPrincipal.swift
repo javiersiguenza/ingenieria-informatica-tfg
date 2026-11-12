@@ -2,8 +2,8 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Pantalla principal: cámara, estado de obstáculos y, en modo de pruebas, selector del objeto con la
-// caja detectada y los tiempos del detector. La búsqueda por voz (D07) sustituirá al selector y la
-// accesibilidad completa con VoiceOver llega con D11.
+// caja detectada y los tiempos del detector. La búsqueda se pide por voz (D07: botón «Hablar» o
+// Magic Tap); el selector queda como modo de pruebas. La accesibilidad completa llega con D11.
 
 import ARKit
 import Consulta
@@ -13,9 +13,14 @@ import RealityKit
 import SwiftUI
 
 public struct PantallaPrincipal: View {
-    @State private var coordinador = CoordinadorDeBusqueda.desdeElPaqueteDeLaApp()
+    @State private var coordinador: CoordinadorDeBusqueda
+    @State private var voz: ControladorDeVoz
 
-    public init() {}
+    public init() {
+        let coordinador = CoordinadorDeBusqueda.desdeElPaqueteDeLaApp()
+        _coordinador = State(initialValue: coordinador)
+        _voz = State(initialValue: ControladorDeVoz(coordinador: coordinador))
+    }
 
     public var body: some View {
         ZStack {
@@ -28,9 +33,12 @@ public struct PantallaPrincipal: View {
                 BarraBusqueda(coordinador: coordinador)
                     .padding(.horizontal)
                 Spacer()
+                BotonHablar(voz: voz)
                 panel
             }
         }
+        // Magic Tap (doble toque con dos dedos con VoiceOver): hablar desde cualquier punto (D07).
+        .accessibilityAction(.magicTap) { voz.alternar() }
     }
 
     private var panel: some View {
@@ -85,6 +93,7 @@ public struct PantallaPrincipal: View {
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
             + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla
             + "\n" + coordinador.estadoCodificador
+            + "\n" + (voz.transcripcion.map { "Oído: «\($0)»\n" } ?? "") + voz.estado
     }
 
     private var colorFondo: Color {
@@ -98,7 +107,25 @@ public struct PantallaPrincipal: View {
     }
 }
 
-/// Selector del objeto (modo de pruebas hasta D07) y diagnóstico del detector.
+/// Botón grande para pedir el objeto por voz; con VoiceOver también vale el Magic Tap.
+struct BotonHablar: View {
+    let voz: ControladorDeVoz
+
+    var body: some View {
+        Button { voz.alternar() } label: {
+            Label(voz.escuchando ? "Escuchando… (toca para parar)" : "Hablar",
+                  systemImage: voz.escuchando ? "waveform" : "mic.fill")
+                .font(.title2.bold())
+                .frame(maxWidth: .infinity, minHeight: 64)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(voz.escuchando ? .red : .blue)
+        .padding(.horizontal)
+        .accessibilityHint("Di qué objeto buscas, por ejemplo: dónde están mis gafas")
+    }
+}
+
+/// Selector del objeto (modo de pruebas) y diagnóstico del detector.
 struct BarraBusqueda: View {
     let coordinador: CoordinadorDeBusqueda
     @State private var pidiendoTexto = false

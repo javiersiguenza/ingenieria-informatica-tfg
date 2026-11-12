@@ -1,0 +1,1353 @@
+[
+{
+"id": "gafas",
+"es": [
+"gafas",
+"lentes",
+"anteojos",
+"gafas graduadas",
+"gafas de ver"
+],
+"en": "glasses"
+},
+{
+"id": "gafas_negras",
+"es": [
+"gafas negras",
+"lentes negras"
+],
+"en": "black glasses"
+},
+{
+"id": "gafas_sol",
+"es": [
+"gafas de sol",
+"lentes de sol"
+],
+"en": "sunglasses"
+},
+{
+"id": "llaves",
+"es": [
+"llaves",
+"llave",
+"llavero",
+"las llaves de casa",
+"llaveros"
+],
+"en": "keys"
+},
+{
+"id": "cartera",
+"es": [
+"cartera",
+"billetera",
+"monedero",
+"carteras",
+"billeteras",
+"monederos"
+],
+"en": "wallet"
+},
+{
+"id": "bolso",
+"es": [
+"bolso",
+"bolsa de mano",
+"bolsos"
+],
+"en": "handbag"
+},
+{
+"id": "mochila",
+"es": [
+"mochila",
+"mochilas"
+],
+"en": "backpack"
+},
+{
+"id": "maleta",
+"es": [
+"maleta",
+"equipaje",
+"maletas",
+"equipajes"
+],
+"en": "suitcase"
+},
+{
+"id": "reloj",
+"es": [
+"reloj",
+"reloj de pulsera",
+"reloj inteligente",
+"relojes"
+],
+"en": "wristwatch"
+},
+{
+"id": "pulsera",
+"es": [
+"pulsera",
+"brazalete",
+"pulseras",
+"brazaletes"
+],
+"en": "bracelet"
+},
+{
+"id": "anillo",
+"es": [
+"anillo",
+"sortija",
+"alianza",
+"anillos",
+"sortijas",
+"alianzas"
+],
+"en": "ring"
+},
+{
+"id": "collar",
+"es": [
+"collar",
+"colgante",
+"cadena",
+"collares",
+"colgantes",
+"cadenas"
+],
+"en": "necklace"
+},
+{
+"id": "pendientes",
+"es": [
+"pendientes",
+"pendiente",
+"aretes",
+"zarcillos"
+],
+"en": "earrings"
+},
+{
+"id": "paraguas",
+"es": [
+"paraguas"
+],
+"en": "umbrella"
+},
+{
+"id": "baston",
+"es": [
+"bastón",
+"bastón blanco",
+"bastón plegable",
+"bastones"
+],
+"en": "white cane"
+},
+{
+"id": "tarjeta",
+"es": [
+"tarjeta",
+"tarjeta de crédito",
+"tarjeta bancaria",
+"DNI",
+"carné",
+"tarjetas",
+"carnés"
+],
+"en": "credit card"
+},
+{
+"id": "monedas",
+"es": [
+"monedas",
+"moneda",
+"suelto",
+"sueltos"
+],
+"en": "coins"
+},
+{
+"id": "dinero",
+"es": [
+"dinero",
+"billetes",
+"billete",
+"dineros"
+],
+"en": "banknotes"
+},
+{
+"id": "pasaporte",
+"es": [
+"pasaporte",
+"pasaportes"
+],
+"en": "passport"
+},
+{
+"id": "panuelo",
+"es": [
+"pañuelo",
+"pañuelos"
+],
+"en": "handkerchief"
+},
+{
+"id": "panuelos_papel",
+"es": [
+"pañuelos de papel",
+"kleenex",
+"clínex"
+],
+"en": "tissues"
+},
+{
+"id": "medicamentos",
+"es": [
+"medicamentos",
+"medicinas",
+"pastillas",
+"caja de pastillas",
+"pastillero",
+"medicina",
+"pastilleros"
+],
+"en": "medicine"
+},
+{
+"id": "termometro",
+"es": [
+"termómetro",
+"termómetros"
+],
+"en": "thermometer"
+},
+{
+"id": "lupa",
+"es": [
+"lupa",
+"lupas"
+],
+"en": "magnifying glass"
+},
+{
+"id": "movil",
+"es": [
+"móvil",
+"teléfono móvil",
+"celular",
+"smartphone",
+"iphone",
+"móviles",
+"celulares",
+"smartphones",
+"iphones"
+],
+"en": "mobile phone"
+},
+{
+"id": "telefono",
+"es": [
+"teléfono",
+"teléfono fijo",
+"teléfono inalámbrico",
+"teléfonos"
+],
+"en": "telephone"
+},
+{
+"id": "mando",
+"es": [
+"mando",
+"mando a distancia",
+"mando de la tele",
+"control remoto",
+"mandos"
+],
+"en": "remote control"
+},
+{
+"id": "auriculares",
+"es": [
+"auriculares",
+"cascos",
+"cascos de música"
+],
+"en": "headphones"
+},
+{
+"id": "portatil",
+"es": [
+"portátil",
+"ordenador portátil",
+"portátiles"
+],
+"en": "laptop"
+},
+{
+"id": "tableta",
+"es": [
+"tableta",
+"tablet",
+"ipad",
+"tabletas",
+"tablets",
+"ipades"
+],
+"en": "tablet computer"
+},
+{
+"id": "raton",
+"es": [
+"ratón",
+"ratón del ordenador",
+"ratones"
+],
+"en": "computer mouse"
+},
+{
+"id": "teclado",
+"es": [
+"teclado",
+"teclados"
+],
+"en": "computer keyboard"
+},
+{
+"id": "cargador",
+"es": [
+"cargador",
+"cargador del móvil",
+"cargadores"
+],
+"en": "phone charger"
+},
+{
+"id": "cable",
+"es": [
+"cable",
+"cable del cargador",
+"cables"
+],
+"en": "charging cable"
+},
+{
+"id": "pilas",
+"es": [
+"pilas",
+"pila",
+"baterías"
+],
+"en": "batteries"
+},
+{
+"id": "linterna",
+"es": [
+"linterna",
+"linternas"
+],
+"en": "flashlight"
+},
+{
+"id": "camara",
+"es": [
+"cámara",
+"cámara de fotos",
+"cámaras"
+],
+"en": "camera"
+},
+{
+"id": "altavoz",
+"es": [
+"altavoz",
+"altavoz inteligente",
+"altavoces"
+],
+"en": "speaker"
+},
+{
+"id": "radio",
+"es": [
+"radio",
+"transistor",
+"radios",
+"transistores"
+],
+"en": "radio"
+},
+{
+"id": "television",
+"es": [
+"televisión",
+"tele",
+"televisor",
+"televisiones",
+"teles",
+"televisores"
+],
+"en": "television"
+},
+{
+"id": "reloj_pared",
+"es": [
+"reloj de pared"
+],
+"en": "wall clock"
+},
+{
+"id": "despertador",
+"es": [
+"despertador",
+"despertadores"
+],
+"en": "alarm clock"
+},
+{
+"id": "calculadora",
+"es": [
+"calculadora",
+"calculadoras"
+],
+"en": "calculator"
+},
+{
+"id": "lampara",
+"es": [
+"lámpara",
+"flexo",
+"lámpara de mesa",
+"lámparas",
+"flexos"
+],
+"en": "lamp"
+},
+{
+"id": "bombilla",
+"es": [
+"bombilla",
+"bombillas"
+],
+"en": "light bulb"
+},
+{
+"id": "secador",
+"es": [
+"secador",
+"secador de pelo",
+"secadores"
+],
+"en": "hair dryer"
+},
+{
+"id": "maquinilla",
+"es": [
+"maquinilla de afeitar",
+"afeitadora",
+"cuchilla de afeitar",
+"afeitadoras"
+],
+"en": "razor"
+},
+{
+"id": "bascula",
+"es": [
+"báscula",
+"peso",
+"básculas",
+"pesos"
+],
+"en": "bathroom scale"
+},
+{
+"id": "ventilador",
+"es": [
+"ventilador",
+"ventiladores"
+],
+"en": "electric fan"
+},
+{
+"id": "enchufe",
+"es": [
+"enchufe",
+"toma de corriente",
+"enchufes"
+],
+"en": "wall socket"
+},
+{
+"id": "zapato",
+"es": [
+"zapato",
+"zapatos",
+"zapatilla",
+"zapatillas",
+"zapatillas deportivas",
+"deportivas"
+],
+"en": "shoe"
+},
+{
+"id": "botas",
+"es": [
+"botas",
+"bota",
+"botines"
+],
+"en": "boots"
+},
+{
+"id": "sandalias",
+"es": [
+"sandalias",
+"sandalia",
+"chanclas",
+"chancla"
+],
+"en": "sandals"
+},
+{
+"id": "zapatillas_casa",
+"es": [
+"zapatillas de casa",
+"pantuflas",
+"zapatillas de estar por casa"
+],
+"en": "slippers"
+},
+{
+"id": "calcetines",
+"es": [
+"calcetines",
+"calcetín"
+],
+"en": "socks"
+},
+{
+"id": "gorra",
+"es": [
+"gorra",
+"gorras"
+],
+"en": "baseball cap"
+},
+{
+"id": "sombrero",
+"es": [
+"sombrero",
+"sombreros"
+],
+"en": "hat"
+},
+{
+"id": "gorro",
+"es": [
+"gorro",
+"gorro de lana",
+"gorros"
+],
+"en": "beanie"
+},
+{
+"id": "bufanda",
+"es": [
+"bufanda",
+"fular",
+"bufandas",
+"fulares"
+],
+"en": "scarf"
+},
+{
+"id": "guantes",
+"es": [
+"guantes",
+"guante",
+"manoplas"
+],
+"en": "gloves"
+},
+{
+"id": "chaqueta",
+"es": [
+"chaqueta",
+"cazadora",
+"chaquetón",
+"chaquetas",
+"cazadoras",
+"chaquetones"
+],
+"en": "jacket"
+},
+{
+"id": "abrigo",
+"es": [
+"abrigo",
+"abrigos"
+],
+"en": "coat"
+},
+{
+"id": "jersey",
+"es": [
+"jersey",
+"suéter",
+"sudadera",
+"jerseyes",
+"suéteres",
+"sudaderas"
+],
+"en": "sweater"
+},
+{
+"id": "camisa",
+"es": [
+"camisa",
+"camiseta",
+"camisas",
+"camisetas"
+],
+"en": "shirt"
+},
+{
+"id": "pantalon",
+"es": [
+"pantalón",
+"pantalones",
+"vaqueros"
+],
+"en": "trousers"
+},
+{
+"id": "cinturon",
+"es": [
+"cinturón",
+"cinturones"
+],
+"en": "belt"
+},
+{
+"id": "corbata",
+"es": [
+"corbata",
+"corbatas"
+],
+"en": "necktie"
+},
+{
+"id": "percha",
+"es": [
+"percha",
+"perchas"
+],
+"en": "clothes hanger"
+},
+{
+"id": "diadema",
+"es": [
+"diadema",
+"diademas"
+],
+"en": "headband"
+},
+{
+"id": "taza",
+"es": [
+"taza",
+"tazón de desayuno",
+"tazas"
+],
+"en": "mug"
+},
+{
+"id": "vaso",
+"es": [
+"vaso",
+"vasos"
+],
+"en": "drinking glass"
+},
+{
+"id": "copa",
+"es": [
+"copa",
+"copa de vino",
+"copas"
+],
+"en": "wine glass"
+},
+{
+"id": "botella",
+"es": [
+"botella",
+"botella de agua",
+"botellas"
+],
+"en": "bottle"
+},
+{
+"id": "termo",
+"es": [
+"termo",
+"termos"
+],
+"en": "thermos"
+},
+{
+"id": "plato",
+"es": [
+"plato",
+"platos"
+],
+"en": "plate"
+},
+{
+"id": "cuenco",
+"es": [
+"cuenco",
+"bol",
+"tazón",
+"cuencos",
+"boles",
+"tazones"
+],
+"en": "bowl"
+},
+{
+"id": "cuchara",
+"es": [
+"cuchara",
+"cucharilla",
+"cucharas",
+"cucharillas"
+],
+"en": "spoon"
+},
+{
+"id": "tenedor",
+"es": [
+"tenedor",
+"tenedores"
+],
+"en": "fork"
+},
+{
+"id": "cuchillo",
+"es": [
+"cuchillo",
+"cuchillos"
+],
+"en": "knife"
+},
+{
+"id": "olla",
+"es": [
+"olla",
+"cazo",
+"cacerola",
+"cazuela",
+"ollas",
+"cazos",
+"cacerolas",
+"cazuelas"
+],
+"en": "cooking pot"
+},
+{
+"id": "sarten",
+"es": [
+"sartén",
+"sartenes"
+],
+"en": "frying pan"
+},
+{
+"id": "tabla_cortar",
+"es": [
+"tabla de cortar",
+"tabla de picar"
+],
+"en": "cutting board"
+},
+{
+"id": "tetera",
+"es": [
+"tetera",
+"teteras"
+],
+"en": "teapot"
+},
+{
+"id": "hervidor",
+"es": [
+"hervidor",
+"hervidor de agua",
+"hervidores"
+],
+"en": "electric kettle"
+},
+{
+"id": "bandeja",
+"es": [
+"bandeja",
+"bandejas"
+],
+"en": "tray"
+},
+{
+"id": "jarra",
+"es": [
+"jarra",
+"jarras"
+],
+"en": "pitcher"
+},
+{
+"id": "tarro",
+"es": [
+"tarro",
+"bote",
+"tarros",
+"botes"
+],
+"en": "jar"
+},
+{
+"id": "lata",
+"es": [
+"lata",
+"lata de refresco",
+"latas"
+],
+"en": "can"
+},
+{
+"id": "salero",
+"es": [
+"salero",
+"sal",
+"saleros",
+"sales"
+],
+"en": "salt shaker"
+},
+{
+"id": "pimentero",
+"es": [
+"pimentero",
+"molinillo de pimienta",
+"pimienta",
+"pimenteros",
+"pimientas"
+],
+"en": "pepper mill"
+},
+{
+"id": "espatula",
+"es": [
+"espátula",
+"paleta de cocina",
+"espátulas"
+],
+"en": "spatula"
+},
+{
+"id": "cucharon",
+"es": [
+"cucharón",
+"cazo de servir",
+"cucharones"
+],
+"en": "ladle"
+},
+{
+"id": "esponja",
+"es": [
+"esponja",
+"estropajo",
+"esponjas",
+"estropajos"
+],
+"en": "sponge"
+},
+{
+"id": "trapo",
+"es": [
+"trapo",
+"trapo de cocina",
+"paño de cocina",
+"trapos"
+],
+"en": "dish towel"
+},
+{
+"id": "tijeras",
+"es": [
+"tijeras",
+"tijera"
+],
+"en": "scissors"
+},
+{
+"id": "cafetera",
+"es": [
+"cafetera",
+"cafeteras"
+],
+"en": "coffee maker"
+},
+{
+"id": "tostadora",
+"es": [
+"tostadora",
+"tostadoras"
+],
+"en": "toaster"
+},
+{
+"id": "microondas",
+"es": [
+"microondas"
+],
+"en": "microwave oven"
+},
+{
+"id": "batidora",
+"es": [
+"batidora",
+"licuadora",
+"batidoras",
+"licuadoras"
+],
+"en": "blender"
+},
+{
+"id": "manzana",
+"es": [
+"manzana",
+"manzanas"
+],
+"en": "apple"
+},
+{
+"id": "platano",
+"es": [
+"plátano",
+"banana",
+"plátanos",
+"bananas"
+],
+"en": "banana"
+},
+{
+"id": "naranja",
+"es": [
+"naranja",
+"naranjas"
+],
+"en": "orange"
+},
+{
+"id": "pan",
+"es": [
+"pan",
+"barra de pan",
+"panes"
+],
+"en": "bread"
+},
+{
+"id": "leche",
+"es": [
+"leche",
+"brick de leche",
+"cartón de leche",
+"leches"
+],
+"en": "milk carton"
+},
+{
+"id": "huevos",
+"es": [
+"huevos",
+"huevo"
+],
+"en": "eggs"
+},
+{
+"id": "cepillo_dientes",
+"es": [
+"cepillo de dientes"
+],
+"en": "toothbrush"
+},
+{
+"id": "pasta_dientes",
+"es": [
+"pasta de dientes",
+"dentífrico",
+"dentífricos"
+],
+"en": "toothpaste"
+},
+{
+"id": "cepillo_pelo",
+"es": [
+"cepillo",
+"cepillo de pelo",
+"peine",
+"cepillos",
+"peines"
+],
+"en": "hairbrush"
+},
+{
+"id": "jabon",
+"es": [
+"jabón",
+"pastilla de jabón",
+"gel",
+"jabones",
+"geles"
+],
+"en": "soap"
+},
+{
+"id": "champu",
+"es": [
+"champú",
+"champús"
+],
+"en": "shampoo bottle"
+},
+{
+"id": "toalla",
+"es": [
+"toalla",
+"toalla de baño",
+"toalla de manos",
+"toallas"
+],
+"en": "towel"
+},
+{
+"id": "papel_higienico",
+"es": [
+"papel higiénico",
+"rollo de papel"
+],
+"en": "toilet paper"
+},
+{
+"id": "rollo_cocina",
+"es": [
+"rollo de cocina",
+"papel de cocina"
+],
+"en": "paper towel roll"
+},
+{
+"id": "perfume",
+"es": [
+"perfume",
+"colonia",
+"perfumes",
+"colonias"
+],
+"en": "perfume bottle"
+},
+{
+"id": "espejo",
+"es": [
+"espejo",
+"espejos"
+],
+"en": "mirror"
+},
+{
+"id": "libro",
+"es": [
+"libro",
+"libros"
+],
+"en": "book"
+},
+{
+"id": "cuaderno",
+"es": [
+"cuaderno",
+"libreta",
+"bloc de notas",
+"cuadernos",
+"libretas"
+],
+"en": "notebook"
+},
+{
+"id": "boligrafo",
+"es": [
+"bolígrafo",
+"boli",
+"pluma",
+"bolígrafos",
+"bolis",
+"plumas"
+],
+"en": "pen"
+},
+{
+"id": "lapiz",
+"es": [
+"lápiz",
+"lápices"
+],
+"en": "pencil"
+},
+{
+"id": "rotulador",
+"es": [
+"rotulador",
+"marcador",
+"rotuladores",
+"marcadores"
+],
+"en": "marker pen"
+},
+{
+"id": "sobre",
+"es": [
+"sobre",
+"carta",
+"sobres",
+"cartas"
+],
+"en": "envelope"
+},
+{
+"id": "grapadora",
+"es": [
+"grapadora",
+"grapadoras"
+],
+"en": "stapler"
+},
+{
+"id": "celo",
+"es": [
+"celo",
+"cinta adhesiva",
+"cinta de embalar",
+"celos"
+],
+"en": "adhesive tape"
+},
+{
+"id": "caja",
+"es": [
+"caja",
+"caja de cartón",
+"cajas"
+],
+"en": "box"
+},
+{
+"id": "bolsa",
+"es": [
+"bolsa",
+"bolsa de plástico",
+"bolsa de la compra",
+"bolsas"
+],
+"en": "plastic bag"
+},
+{
+"id": "cesta",
+"es": [
+"cesta",
+"cesto",
+"canasta",
+"cestas",
+"cestos",
+"canastas"
+],
+"en": "basket"
+},
+{
+"id": "cubo",
+"es": [
+"cubo",
+"balde",
+"cubos",
+"baldes"
+],
+"en": "bucket"
+},
+{
+"id": "papelera",
+"es": [
+"papelera",
+"cubo de basura",
+"basura",
+"cubo de la basura",
+"papeleras",
+"basuras"
+],
+"en": "trash can"
+},
+{
+"id": "escoba",
+"es": [
+"escoba",
+"escobas"
+],
+"en": "broom"
+},
+{
+"id": "fregona",
+"es": [
+"fregona",
+"fregonas"
+],
+"en": "mop"
+},
+{
+"id": "vela",
+"es": [
+"vela",
+"velas"
+],
+"en": "candle"
+},
+{
+"id": "jarron",
+"es": [
+"jarrón",
+"florero",
+"jarrones",
+"floreros"
+],
+"en": "vase"
+},
+{
+"id": "manta",
+"es": [
+"manta",
+"mantita",
+"mantas",
+"mantitas"
+],
+"en": "blanket"
+},
+{
+"id": "cojin",
+"es": [
+"cojín",
+"cojines"
+],
+"en": "cushion"
+},
+{
+"id": "almohada",
+"es": [
+"almohada",
+"almohadas"
+],
+"en": "pillow"
+},
+{
+"id": "silla",
+"es": [
+"silla",
+"sillón",
+"butaca",
+"sillas",
+"sillones",
+"butacas"
+],
+"en": "chair"
+},
+{
+"id": "taburete",
+"es": [
+"taburete",
+"taburetes"
+],
+"en": "stool"
+},
+{
+"id": "juguete",
+"es": [
+"juguete",
+"juguetes"
+],
+"en": "toy"
+},
+{
+"id": "peluche",
+"es": [
+"peluche",
+"muñeco de peluche",
+"peluches"
+],
+"en": "teddy bear"
+},
+{
+"id": "pelota",
+"es": [
+"pelota",
+"balón",
+"pelotas",
+"balones"
+],
+"en": "ball"
+},
+{
+"id": "collar_perro",
+"es": [
+"collar del perro",
+"collar de perro"
+],
+"en": "dog collar"
+},
+{
+"id": "tabaco",
+"es": [
+"tabaco",
+"cigarrillos",
+"paquete de tabaco",
+"tabacos"
+],
+"en": "pack of cigarettes"
+},
+{
+"id": "mechero",
+"es": [
+"mechero",
+"encendedor",
+"mecheros",
+"encendedores"
+],
+"en": "lighter"
+},
+{
+"id": "cenicero",
+"es": [
+"cenicero",
+"ceniceros"
+],
+"en": "ashtray"
+},
+{
+"id": "candado",
+"es": [
+"candado",
+"candados"
+],
+"en": "padlock"
+}
+]

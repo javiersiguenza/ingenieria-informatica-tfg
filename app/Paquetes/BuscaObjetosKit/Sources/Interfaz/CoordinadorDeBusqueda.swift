@@ -152,7 +152,8 @@ public final class CoordinadorDeBusqueda {
         }
     }
 
-    private func iniciar(_ consulta: ConsultaDeObjeto) {
+    /// Búsqueda con una consulta ya construida (voz, D07).
+    func iniciar(_ consulta: ConsultaDeObjeto) {
         let nombre = consulta.nombre
         if estado != .reposo { metricas.finalizarSesion(resultado: .cancelado, ahora: Date()) }
         self.consulta = consulta
@@ -164,6 +165,18 @@ public final class CoordinadorDeBusqueda {
         metricas.iniciarSesion(objeto: consulta.textoIngles, ahora: Date())
         locutor.decir(MensajeHablado("Buscando \(nombre)", urgente: true))
     }
+
+    /// Para el locutor mientras el micrófono está abierto (D07).
+    func pausarVoz(_ pausa: Bool) { locutor.enPausa = pausa }
+
+    /// Respuesta hablada fuera del árbitro (confirmaciones y errores de la voz, D07).
+    func decir(_ texto: String, encolar: Bool = false) {
+        if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, urgente: true)) }
+    }
+
+    /// Diccionario y codificador para construir consultas desde la voz (D07).
+    var diccionarioCargado: DiccionarioDeConsultas? { diccionario }
+    var codificadorActual: CodificadorConDiccionario { codificador }
 
     public func cancelar() {
         guard estado != .reposo else { return }
