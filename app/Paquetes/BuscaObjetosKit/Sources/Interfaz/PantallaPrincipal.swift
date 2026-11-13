@@ -7,6 +7,7 @@
 
 import ARKit
 import Consulta
+import Datos
 import Nucleo
 import Percepcion
 import RealityKit
@@ -16,6 +17,7 @@ import Translation
 public struct PantallaPrincipal: View {
     @State private var coordinador: CoordinadorDeBusqueda
     @State private var voz: ControladorDeVoz
+    @Environment(\.scenePhase) private var fase
 
     public init() {
         let coordinador = CoordinadorDeBusqueda.desdeElPaqueteDeLaApp()
@@ -40,6 +42,10 @@ public struct PantallaPrincipal: View {
         }
         // Magic Tap (doble toque con dos dedos con VoiceOver): hablar desde cualquier punto (D07).
         .accessibilityAction(.magicTap) { voz.alternar() }
+        // Al volver a primer plano se envían las métricas pendientes, si el envío está activado (D12).
+        .onChange(of: fase) { _, nueva in
+            if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
+        }
         // Descarga única del par español → inglés para objetos fuera del diccionario (D06). El sistema
         // muestra su hoja de descarga al llamar a prepareTranslation().
         .translationTask(configuracionDescarga) { sesion in
@@ -68,6 +74,14 @@ public struct PantallaPrincipal: View {
                 Text(detalle).font(.body.monospacedDigit())
                 Toggle("Avisos por voz", isOn: $coordinador.vozActiva)
                 Toggle("Sonido de guiado", isOn: $coordinador.sonidoActivo)
+                if let metricas = coordinador.metricasLocales {
+                    // Envío opcional y desactivado por defecto (RF-10); el texto informativo y la
+                    // opción de borrar llegan con la pantalla de privacidad (D16).
+                    Toggle("Enviar métricas anónimas", isOn: Binding(get: { metricas.envioActivo },
+                                                                    set: { metricas.envioActivo = $0 }))
+                        .disabled(!metricas.envioDisponible)
+                    Text(textoDeMetricas(metricas)).font(.caption.monospacedDigit())
+                }
             }
         }
         .padding()
@@ -76,6 +90,19 @@ public struct PantallaPrincipal: View {
         .padding()
         .padding(.bottom, 20)
         .accessibilityElement(children: .combine)
+    }
+
+    private func textoDeMetricas(_ metricas: RegistroDeMetricasLocal) -> String {
+        let r = metricas.estado.recuento
+        var texto = "Métricas: \(r.total) búsquedas guardadas en el teléfono"
+        if metricas.envioDisponible {
+            texto += " · \(r.pendientes) por enviar" + (r.rechazadas > 0 ? " · \(r.rechazadas) no admitidas" : "")
+        } else {
+            texto += " · sin plataforma configurada"
+        }
+        if let ultima = metricas.estado.ultimaBusqueda { texto += "\nÚltima: \(ultima)" }
+        if let envio = metricas.estado.ultimoEnvio { texto += "\nEnvío: \(envio)" }
+        return texto
     }
 
     private var guiando: Bool {
@@ -250,6 +277,9 @@ struct CajaDeteccion: View {
 }
 
 extension CoordinadorDeBusqueda {
+    /// El registro de métricas de la app, para mostrar su estado y su interruptor.
+    var metricasLocales: RegistroDeMetricasLocal? { metricas as? RegistroDeMetricasLocal }
+
     /// Nombre del modelo compilado y del diccionario dentro del paquete de la app (los genera modelos/).
     static let recursoModelo = "DetectorYOLOE26L"
     static let recursoDiccionario = "consultas"
@@ -265,7 +295,8 @@ extension CoordinadorDeBusqueda {
             .flatMap { try? Data(contentsOf: $0) }
             .flatMap { try? DiccionarioDeConsultas(json: $0) }
         let codificador = Bundle.main.url(forResource: recursoCodificador, withExtension: "mlmodelc")
-        return CoordinadorDeBusqueda(detector: detector, diccionario: diccionario, urlCodificador: codificador)
+        return CoordinadorDeBusqueda(detector: detector, diccionario: diccionario, urlCodificador: codificador,
+                                     metricas: RegistroDeMetricasLocal.deLaApp())
     }
 }
 

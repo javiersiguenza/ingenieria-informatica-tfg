@@ -93,7 +93,7 @@ public struct CodificadorConDiccionario: CodificadorDeTexto, Sendable {
         guard !texto.isEmpty else { throw Error.textoVacio }
         if let e = diccionario?.entrada(ingles: texto) {
             return ConsultaDeObjeto(nombre: nombre, textoIngles: e.en, vector: e.vector, umbral: e.umbral,
-                                    rangoTamano: e.tamano.map { $0[0]...$0[1] })
+                                    rangoTamano: e.tamano.map { $0[0]...$0[1] }, origen: .diccionario)
         }
         guard let respaldo else { throw Error.sinRespaldo(texto) }
         // Sin rango de tamaño: para un objeto desconocido no se sabe; el filtro LiDAR no descarta nada.

@@ -3,6 +3,17 @@
 //
 // Tipos de la búsqueda de un objeto: consulta, detección y estados del coordinador (arquitectura.md §6).
 
+/// De dónde sale el vector de texto de una consulta. Decide qué se puede guardar en las métricas
+/// (RNF-12): solo el nombre de un objeto del diccionario; nunca lo que el usuario describe.
+public enum OrigenDeVector: String, Codable, Sendable {
+    /// Vector precalculado de un objeto del diccionario.
+    case diccionario
+    /// Calculado en el dispositivo a partir de una descripción libre o traducida.
+    case codificador
+    /// Objeto del vocabulario personal del usuario (RF-19).
+    case personal
+}
+
 /// Objeto que se busca, ya traducido y con su vector de texto (salida del módulo Consulta).
 public struct ConsultaDeObjeto: Equatable, Sendable {
     /// Como lo dijo el usuario, para hablarle ("gafas negras").
@@ -15,14 +26,17 @@ public struct ConsultaDeObjeto: Equatable, Sendable {
     public var umbral: Float
     /// Rango plausible del lado mayor del objeto, en metros (filtro de tamaño con LiDAR, RF-16).
     public var rangoTamano: ClosedRange<Float>?
+    /// Por defecto `codificador`: así un olvido nunca hace que se guarde una descripción libre.
+    public var origen: OrigenDeVector
 
     public init(nombre: String, textoIngles: String, vector: [Float], umbral: Float,
-                rangoTamano: ClosedRange<Float>? = nil) {
+                rangoTamano: ClosedRange<Float>? = nil, origen: OrigenDeVector = .codificador) {
         self.nombre = nombre
         self.textoIngles = textoIngles
         self.vector = vector
         self.umbral = umbral
         self.rangoTamano = rangoTamano
+        self.origen = origen
     }
 }
 

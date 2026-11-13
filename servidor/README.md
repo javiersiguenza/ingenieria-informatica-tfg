@@ -327,7 +327,8 @@ línea en esos registros.
   Una app modificada podría enviar ahí otro texto corto. Comprobarlo contra la lista de 145 objetos
   obligaría a actualizar el servidor cada vez que cambie el diccionario de la app.
 - La API no impone un esquema por tipo de evento (qué claves lleva una `latencia` o un `aviso`):
-  las claves que leen los paneles están en «Datos de cada tipo de evento» y las implementa D12.
+  las claves que envía la app y leen los paneles están en «Datos de cada tipo de evento», y una
+  prueba de contrato (`tests/test_contrato_app.py`) las mantiene de acuerdo.
 - Cualquiera puede registrar instalaciones y enviar métricas inventadas; solo lo frenan los límites
   por IP y por instalación. Para la evaluación se filtra por los dispositivos propios.
 - La API no limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos:
@@ -367,20 +368,21 @@ ejemplo (modelo `simulado`) y cualquier envío ajeno.
 
 ### Datos de cada tipo de evento
 
-La API admite en `datos` cualquier clave con un número o un código. Los paneles leen estas
-(*propuesta*: las fija la app al implementar el registro de métricas, D12; si cambian, se corrige
-la vista correspondiente con otra migración):
+La API admite en `datos` cualquier clave con un número o un código. Estas son las que envía la app
+(D12, `app/…/Sources/Datos/GrabadorDeSesion.swift`) y las que leen los paneles. Coinciden con la
+propuesta de S04, así que no ha hecho falta otra migración; `tests/test_contrato_app.py` envía a la
+API el lote que genera el código de la app (`tests/contrato/lote_de_la_app.json`) y comprueba que
+cada vista lo lee. Si la app cambia una clave, se corrige la vista con otra migración.
 
 | Tipo | Cuándo | Claves de `datos` |
 |---|---|---|
-| `latencia` | Una por etapa al terminar la búsqueda (resumen, no un dato por fotograma) | `etapa` (`preparacion`, `detector`, `filtros`, `fusion`, `arbitro` y `total` = del fotograma a la señal), `n` (fotogramas medidos), `media_ms`, `p50_ms`, `p95_ms`, `max_ms` |
-| `deteccion` | Cada hito de la búsqueda | `hito` (`localizado`, `perdido`, `recuperado`, `alcance`), `confianza`, `distancia_m` |
-| `aviso` | Cada aviso de obstáculo que se da al usuario | `nivel` (`peligro`, `precaucion`, `desconocido`), `clase` (`mesa`, `pared`, `asiento`, `ninguna`…), `distancia_m` |
-| `verificacion` | Cada vez que se acepta o descarta un candidato | `metodo` (`tamano` = filtro de tamaño con LiDAR, `vlm` = ruta lenta), `veredicto` (`aceptado`, `rechazado`), `duracion_ms` |
+| `latencia` | Una por etapa al terminar la búsqueda (resumen, no un dato por fotograma) | `etapa`, `n` (medidas), `media_ms`, `p50_ms`, `p95_ms`, `max_ms`. Etapas por fotograma analizado: `preparacion`, `detector` (solo el modelo), `filtros` (decodificar y filtrar), `fusion`, `arbitro` y `total` (de la captura del fotograma a que la decisión se entrega a la vibración, el sonido y la voz). Aparte: `obstaculos` (análisis LiDAR, 10 veces por segundo) y, una vez por búsqueda, `traduccion` y `codificador`. En `total`, `sucesos_descartados` si la búsqueda superó el tope de eventos |
+| `deteccion` | Cada hito de la búsqueda | `hito`: `localizado` (primer fotograma en que el detector confirma el objeto, aunque un peligro tape la señal), `perdido`, `recuperado` (se vuelve a ver tras guiar con el ancla o perderlo), `alcance` (centrado y a menos de 0,3 m); `confianza` y `distancia_m` si hay detección |
+| `aviso` | Cada cambio a un nivel de obstáculo que se comunica al usuario (no la superficie de apoyo del objeto en modo inspección) | `nivel` (`peligro`, `precaucion`, `desconocido`), `clase` (`mesa`, `pared`, `asiento`…, `pegado` si algo tapa la cámara, `ninguna` sin clasificar), `distancia_m` |
+| `verificacion` | Filtro de tamaño con LiDAR (RF-16); la ruta lenta (`vlm`) llegará con D14 | `metodo` = `tamano`; `veredicto` = `rechazado`, uno por racha de fotogramas con candidatos descartados (se cierra tras 1 s sin descartes), con `fotogramas`, `candidatos` y `episodio_ms`; o `aceptado`, cuando un candidato de un objeto con rango de tamaño pasa el filtro y se confirma (como mucho uno por segundo sin verlo). Sin `duracion_ms`: el filtro no tiene coste propio medible |
 
-Los paneles necesitan como mínimo la `latencia` de la etapa `total` con `p95_ms` (límite de
-200 ms) y la `deteccion` con `hito = localizado` (tiempo hasta localizarlo). Lo demás es opcional:
-una clave que falta, o que llega con otro tipo, deja un hueco en la tabla y no un error.
+Las vistas no extraen `fotogramas`, `candidatos`, `episodio_ms` ni `sucesos_descartados`: siguen en
+`panel.eventos.datos` para el análisis de la evaluación (V04).
 
 ### Vistas que leen los paneles (migración 0002)
 
@@ -410,9 +412,11 @@ Las vistas `panel.sesiones` y `panel.eventos` de S01 se conservan.
 
 ### Limitaciones conocidas de los paneles
 
-- **Aún no hay datos reales**: la app no envía métricas hasta D12. Los paneles se han comprobado
-  con los datos de ejemplo, que son inventados y no deben usarse en la memoria.
-- Las claves de `datos` son una propuesta; hasta que D12 las implemente pueden cambiar.
+- **Aún no hay datos reales**: la app ya registra y envía (D12), pero el iPhone no alcanza la
+  plataforma hasta que esté desplegada con HTTPS (S06). Los paneles se han comprobado con los datos
+  de ejemplo, que son inventados y no deben usarse en la memoria, y con el lote de contrato de la app.
+- Hasta D15 todas las búsquedas reales llegan con resultado `cancelado` (la app aún no sabe cuándo
+  el usuario tiene el objeto): la tasa de éxito de los paneles no significa nada hasta entonces.
 - Lo buscado solo se conoce si es del diccionario; el resto aparece como «(fuera del diccionario)».
 - La composición de desarrollo publica Grafana por HTTP en `127.0.0.1`. En la completa (S05) se
   sirve con HTTPS bajo `/paneles/`; comprobado que Grafana antepone `/paneles` al enlace al

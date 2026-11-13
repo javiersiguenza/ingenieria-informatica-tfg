@@ -65,10 +65,33 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | TokenizadorCLIP + CodificadorMobileCLIP + CodificadorConDiccionario | Consulta | Hecho, con pruebas: tokenizador BPE idéntico al de Python en 222 casos; MobileCLIP2-B pal8 (65 MB) en CPU + GPU, 20 ms por consulta en el iPhone; diccionario primero y modelo de respaldo. En el modo de pruebas, «Otro objeto (en inglés)…» | D05 |
 | ReconocedorDeVozSpeech, ExtractorDeObjetoES, PlanificadorDeVoz (Consulta) + ControladorDeVoz (Interfaz) | Consulta / Interfaz | Hecho, con pruebas (extractor y planificador): Speech es-ES solo en el dispositivo, fin de frase por 1,2 s de silencio; objeto = nombre del diccionario más largo y a la izquierda; colores, tonos, tamaños, edad, forma y material traducidos con tabla («taza roja» → "red mug", vector con el codificador de respaldo); «cancela»; botón «Hablar» y Magic Tap. Banco de 50 frases de RF-01: 50/50. Falta medir el reconocimiento con voz real (V05) | D07 |
 | TraductorApple | Consulta | Hecho: framework Translation en el dispositivo (sesión directa, iOS 26+); descarga única del par es→en con `translationTask` la primera vez; el objeto fuera del diccionario se traduce y su vector lo calcula el codificador de respaldo (umbral provisional, sin filtro de tamaño). Falta medir la calidad de la traducción (V02/V05) | D06 |
-| RegistroDeMetricas | Datos | Contrato + implementación vacía | D12 |
+| GrabadorDeSesion, ResumenDeLatencias, SesionDeMetricas | Datos | Hecho, con pruebas (lógica pura): cada búsqueda se resume en el JSON que admite la plataforma: latencia por etapa (n, media, p50, p95, máximo; `total` = de la captura del fotograma a la señal), hitos (localizado, perdido, recuperado, alcance), avisos de obstáculos y rachas del filtro de tamaño. Nunca imágenes, audio ni lo dicho por el usuario; el nombre del objeto solo si es del diccionario | D12 |
+| AlmacenSwiftData, ColaDeEnvio, ClientePlataforma, Llavero, RegistroDeMetricasLocal | Datos | Hecho, con pruebas (salvo el llavero, que solo existe en el dispositivo): las búsquedas se guardan en el teléfono sin red ni cuenta (SwiftData, fuera de la copia de iCloud); el envío es opcional y está desactivado por defecto; lotes de ≤ 20 búsquedas y < 1,5 MB, reintentos con espera creciente, token de dispositivo en el llavero. Sin `PLATAFORMA_URL` en `project.yml` (hasta S06) solo se guarda. Falta el envío real desde el iPhone (S06), el texto informativo y el borrado (D16) | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
-| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D; falta la máquina de estados completa | D07–D10, D15 |
+| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12; hoy todas terminan como «cancelado»: «encontrado» y «tiempo» llegan con D15); falta la máquina de estados completa | D07–D10, D12, D15 |
 | VerificadorVisual (VLM) | futuro módulo RutaLenta | Pendiente (Should) | D14 |
+
+## Métricas (D12)
+
+Cada búsqueda terminada se guarda en el teléfono (`Application Support/Metricas/metricas.store`). El
+panel de pruebas muestra cuántas hay, el resumen de la última («cancelado en 18,4 s · 28,5 fot/s ·
+señal p95 41 ms») y el interruptor «Enviar métricas anónimas», desactivado por defecto y sin efecto
+mientras no haya plataforma. La dirección de la plataforma es el ajuste `PLATAFORMA_URL` de
+`project.yml` (solo HTTPS); se rellena al desplegarla (S06). Qué se guarda y qué no, en la cabecera
+de `Sources/Datos/GrabadorDeSesion.swift` y en `servidor/README.md` («Datos de cada tipo de evento»).
+
+Prueba de extremo a extremo contra la API de desarrollo (registro, envío, reenvío sin duplicados,
+rechazo de texto libre y supresión), desde el simulador:
+
+```bash
+cd servidor && set -a && . ./.env && set +a && uv run uvicorn plataforma.api:crear_app --factory --port 8000
+cd app/Paquetes/BuscaObjetosKit && TEST_RUNNER_PLATAFORMA_URL=http://127.0.0.1:8000 xcodebuild test -scheme BuscaObjetosKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:DatosTests/ExtremoAExtremoTests
+```
+
+Si la app cambia el contenido de un evento hay que regenerar el lote de contrato que comparten las
+pruebas de la app y las del servidor (`servidor/tests/contrato/lote_de_la_app.json`) con
+`TEST_RUNNER_REGENERAR_CONTRATO=1 xcodebuild test … -only-testing:DatosTests/ContratoTests` y pasar
+después `servidor/tests/test_contrato_app.py`.
 
 ## Modelos
 

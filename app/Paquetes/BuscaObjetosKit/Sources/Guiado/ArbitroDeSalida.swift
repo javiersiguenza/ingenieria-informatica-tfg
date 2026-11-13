@@ -170,7 +170,7 @@ public struct ArbitroDeSalida: Sendable {
     }
 
     /// En modo inspección, un peligro que puede ser la superficie de apoyo del objeto no cuenta.
-    func esApoyoDelObjeto(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
+    public func esApoyoDelObjeto(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
         guard enInspeccion(ahora), estado.nivel == .peligro, !estado.pegadoACamara else { return false }
         return estado.tipo == nil || estado.tipo == "mesa" || estado.tipo == "asiento"
     }

@@ -8,6 +8,7 @@
 
 import AudioToolbox
 import Consulta
+import Datos
 import Foundation
 import Nucleo
 import Observation
@@ -110,8 +111,9 @@ public final class ControladorDeVoz {
                 // Mismo objeto físico: se conservan su tamaño y su umbral (PROVISIONAL hasta D04).
                 consulta.rangoTamano = referencia.rangoTamano
                 consulta.umbral = referencia.umbral
-                coordinador.iniciar(consulta)
-                estado = String(format: "Voz: «%@» → %@ (codificador, %.0f ms)", dicho, ingles, (CACurrentMediaTime() - t0) * 1000)
+                let msCodificador = (CACurrentMediaTime() - t0) * 1000
+                coordinador.iniciar(consulta, preparacion: [.codificador: msCodificador])
+                estado = String(format: "Voz: «%@» → %@ (codificador, %.0f ms)", dicho, ingles, msCodificador)
             } catch {
                 coordinador.iniciar(referencia)
                 estado = "Voz: no se pudo calcular «\(ingles)»; busco \(base)"
@@ -146,9 +148,10 @@ public final class ControladorDeVoz {
             let consulta = try await Task.detached(priority: .userInitiated) {
                 try await codificador.consulta(para: ingles, nombre: frase)
             }.value
-            coordinador.iniciar(consulta)
+            let msCodificador = (CACurrentMediaTime() - t1) * 1000
+            coordinador.iniciar(consulta, preparacion: [.traduccion: msTraduccion, .codificador: msCodificador])
             estado = String(format: "Voz: «%@» → %@ (traducción %.0f ms, codificador %.0f ms; umbral provisional, sin filtro de tamaño)",
-                            frase, ingles, msTraduccion, (CACurrentMediaTime() - t1) * 1000)
+                            frase, ingles, msTraduccion, msCodificador)
         } catch {
             coordinador.decir("No he podido preparar la búsqueda de \(frase).")
             estado = "Voz: no se pudo calcular «\(ingles)» (\(error))"

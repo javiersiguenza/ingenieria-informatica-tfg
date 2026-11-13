@@ -1,0 +1,187 @@
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Registro de métricas de la app (RF-10, D12): graba cada búsqueda con `GrabadorDeSesion`, la
+// guarda en el teléfono al terminar y, solo si el usuario ha activado el envío, la pasa a la cola.
+// Guardar no necesita red ni cuenta. El envío está desactivado por defecto (opción del usuario).
+
+import Foundation
+import Nucleo
+import Observation
+
+/// Preferencia de envío y dirección de la plataforma.
+public struct AjustesDeMetricas: @unchecked Sendable {
+    public static let claveEnvio = "metricas.envioActivo"
+    /// Clave de Info.plist con la dirección de la plataforma (vacía hasta desplegarla, S06).
+    public static let clavePlataforma = "PlataformaURL"
+
+    private let preferencias: UserDefaults
+
+    public init(preferencias: UserDefaults = .standard) {
+        self.preferencias = preferencias
+    }
+
+    /// Desactivado mientras el usuario no lo active.
+    public var envioActivo: Bool {
+        get { preferencias.bool(forKey: Self.claveEnvio) }
+        nonmutating set { preferencias.set(newValue, forKey: Self.claveEnvio) }
+    }
+
+    public static func urlDeLaPlataforma(bundle: Bundle = .main) -> URL? {
+        guard let texto = bundle.object(forInfoDictionaryKey: clavePlataforma) as? String,
+              !texto.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return URL(string: texto.trimmingCharacters(in: .whitespaces))
+    }
+}
+
+/// Lo que la pantalla muestra de las métricas.
+public struct EstadoDeMetricas: Equatable, Sendable {
+    public var recuento = RecuentoDeMetricas()
+    /// Resumen de la última búsqueda guardada.
+    public var ultimaBusqueda: String?
+    /// Resultado del último intento de envío.
+    public var ultimoEnvio: String?
+}
+
+@MainActor
+@Observable
+public final class RegistroDeMetricasLocal: RegistroDeMetricas {
+    public private(set) var estado = EstadoDeMetricas()
+    /// Hay plataforma configurada a la que enviar.
+    public let envioDisponible: Bool
+    /// Escenario de evaluación con el que se etiquetan las búsquedas (V05); nil fuera de las pruebas.
+    public var escenarioID: Int?
+    /// Envío opcional de las métricas (desactivado por defecto). Al activarlo se envía lo pendiente.
+    public var envioActivo: Bool {
+        didSet {
+            ajustes.envioActivo = envioActivo
+            if envioActivo { enviarPendientes() }
+        }
+    }
+
+    @ObservationIgnored private let almacen: AlmacenDeMetricas?
+    @ObservationIgnored private let cola: ColaDeEnvio?
+    @ObservationIgnored private let ajustes: AjustesDeMetricas
+    @ObservationIgnored private let reloj: () -> TimeInterval
+    @ObservationIgnored private let fecha: () -> Date
+    @ObservationIgnored private var grabador: GrabadorDeSesion?
+    @ObservationIgnored private var comienzo: TimeInterval = 0
+    /// Última tarea de guardado: las pruebas la esperan; la app no.
+    @ObservationIgnored public private(set) var guardado: Task<Void, Never>?
+
+    /// - Parameters:
+    ///   - almacen: nil si no se pudo abrir (la app sigue funcionando sin registrar).
+    ///   - cola: nil si no hay plataforma configurada.
+    ///   - reloj: segundos de un reloj que no retrocede (los tiempos de los eventos).
+    public init(almacen: AlmacenDeMetricas?, cola: ColaDeEnvio?, ajustes: AjustesDeMetricas = AjustesDeMetricas(),
+                reloj: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                fecha: @escaping () -> Date = { Date() }) {
+        self.almacen = almacen
+        self.cola = cola
+        self.ajustes = ajustes
+        self.reloj = reloj
+        self.fecha = fecha
+        envioDisponible = cola != nil
+        envioActivo = ajustes.envioActivo
+        guardado = Task { [weak self] in await self?.actualizarRecuento() }
+    }
+
+    // MARK: - RegistroDeMetricas
+
+    public func iniciarBusqueda(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double]) {
+        finalizarBusqueda(.cancelado)
+        comienzo = reloj()
+        var nuevo = GrabadorDeSesion(inicio: fecha(), consulta: consulta, escenarioID: escenarioID)
+        for (etapa, ms) in preparacion { nuevo.latencia(etapa, milisegundos: ms) }
+        grabador = nuevo
+    }
+
+    public func registrarLatencia(_ etapa: EtapaDeLatencia, milisegundos: Double) {
+        grabador?.latencia(etapa, milisegundos: milisegundos)
+    }
+
+    public func registrarFotograma(_ medidas: MedidasDeFotograma) {
+        grabador?.fotograma(medidas, t: reloj() - comienzo)
+    }
+
+    public func registrarAviso(_ estado: EstadoObstaculo) {
+        grabador?.aviso(nivel: estado.nivel, clase: estado.pegadoACamara ? "pegado" : estado.tipo,
+                        distancia: estado.distancia, t: reloj() - comienzo)
+    }
+
+    public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {
+        guard var abierto = grabador else { return }
+        grabador = nil
+        let sesion = abierto.cerrar(resultado: resultado, t: reloj() - comienzo)
+        estado.ultimaBusqueda = Self.resumen(sesion)
+        let anterior = guardado
+        guardado = Task { [weak self, almacen] in
+            await anterior?.value  // en orden: una búsqueda no adelanta a la anterior
+            try? await almacen?.guardar(sesion)
+            await self?.actualizarRecuento()
+            await self?.enviar()
+        }
+    }
+
+    // MARK: - Envío
+
+    /// Intenta enviar lo pendiente (al activar el envío y cada vez que la app vuelve a primer plano).
+    public func enviarPendientes() {
+        Task { [weak self] in await self?.enviar() }
+    }
+
+    private func enviar() async {
+        guard let cola, envioActivo else { return }
+        switch await cola.enviarPendientes() {
+        case .inactivo, .enEspera: break
+        case .hecho(let enviadas, let rechazadas):
+            if enviadas + rechazadas > 0 {
+                estado.ultimoEnvio = "enviadas \(enviadas)" + (rechazadas > 0 ? ", rechazadas \(rechazadas)" : "")
+            }
+        case .fallido(let error):
+            estado.ultimoEnvio = "sin enviar (\(Self.motivo(error))); se reintentará"
+        }
+        await actualizarRecuento()
+    }
+
+    private func actualizarRecuento() async {
+        if let recuento = try? await almacen?.recuento() { estado.recuento = recuento }
+    }
+
+    // MARK: - Textos
+
+    static func motivo(_ error: ErrorDePlataforma) -> String {
+        switch error {
+        case .red: return "sin conexión"
+        case .limite: return "demasiados envíos"
+        case .noAutorizado: return "instalación no reconocida"
+        case .servidor(let estado): return "error \(estado) del servidor"
+        case .rechazado, .demasiadoGrande: return "datos no admitidos"
+        }
+    }
+
+    /// «cancelado en 18,4 s · 28,5 fot/s · señal p95 41 ms»
+    static func resumen(_ sesion: SesionDeMetricas) -> String {
+        var partes = [String(format: "%@ en %.1f s", sesion.resultado.rawValue, Double(sesion.duracionMs) / 1000)]
+        if let fps = sesion.fpsMedio { partes.append(String(format: "%.1f fot/s", fps)) }
+        if let p95 = sesion.latencia(.total)?.datos["p95_ms"]?.numero {
+            partes.append(String(format: "señal p95 %.0f ms", p95))
+        }
+        return partes.joined(separator: " · ")
+    }
+}
+
+public extension RegistroDeMetricasLocal {
+    /// Registro de la app: almacén en disco, token en el llavero y la plataforma de Info.plist.
+    /// Si el almacén no se puede abrir, la app funciona igual y no registra.
+    static func deLaApp(bundle: Bundle = .main) -> RegistroDeMetricasLocal {
+        let almacen = try? AlmacenSwiftData.enDisco()
+        let ajustes = AjustesDeMetricas()
+        var cola: ColaDeEnvio?
+        if let almacen, let url = AjustesDeMetricas.urlDeLaPlataforma(bundle: bundle), let cliente = ClientePlataforma(base: url) {
+            cola = ColaDeEnvio(almacen: almacen, servicio: cliente, secretos: Llavero(),
+                               dispositivo: .actual(bundle: bundle), activo: { ajustes.envioActivo })
+        }
+        return RegistroDeMetricasLocal(almacen: almacen, cola: cola, ajustes: ajustes)
+    }
+}

@@ -37,6 +37,9 @@ let package = Package(
                                 .copy("Recursos/banco_frases_voz.json")]),
         .testTarget(name: "PercepcionTests", dependencies: ["Percepcion", "Nucleo"]),
         .testTarget(name: "SeguridadTests", dependencies: ["Seguridad", "Nucleo"]),
+        // Métricas: grabación, almacén, cola de envío y cliente (D12). El lote de contrato se compara
+        // con el fichero que usan las pruebas del servidor.
+        .testTarget(name: "DatosTests", dependencies: ["Datos", "Nucleo"]),
         // Cadena completa con los modelos Core ML y fotos reales (no versionados): se omite si faltan.
         .testTarget(name: "IntegracionTests", dependencies: ["Consulta", "Percepcion", "Nucleo"]),
     ],

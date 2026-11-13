@@ -1,0 +1,198 @@
+{
+  "sesiones": [
+    {
+      "duracion_ms": 18400,
+      "eventos": [
+        {
+          "datos": {
+            "candidatos": 6,
+            "episodio_ms": 500,
+            "fotogramas": 6,
+            "metodo": "tamano",
+            "veredicto": "rechazado"
+          },
+          "t_ms": 100,
+          "tipo": "verificacion"
+        },
+        {
+          "datos": {
+            "clase": "mesa",
+            "distancia_m": 0.82,
+            "nivel": "precaucion"
+          },
+          "t_ms": 500,
+          "tipo": "aviso"
+        },
+        {
+          "datos": {
+            "confianza": 0.71,
+            "distancia_m": 1.8,
+            "hito": "localizado"
+          },
+          "t_ms": 2100,
+          "tipo": "deteccion"
+        },
+        {
+          "datos": {
+            "metodo": "tamano",
+            "veredicto": "aceptado"
+          },
+          "t_ms": 2100,
+          "tipo": "verificacion"
+        },
+        {
+          "datos": {
+            "hito": "perdido"
+          },
+          "t_ms": 6000,
+          "tipo": "deteccion"
+        },
+        {
+          "datos": {
+            "metodo": "tamano",
+            "veredicto": "aceptado"
+          },
+          "t_ms": 8000,
+          "tipo": "verificacion"
+        },
+        {
+          "datos": {
+            "confianza": 0.69,
+            "distancia_m": 0.9,
+            "hito": "recuperado"
+          },
+          "t_ms": 8000,
+          "tipo": "deteccion"
+        },
+        {
+          "datos": {
+            "clase": "pared",
+            "distancia_m": 0.31,
+            "nivel": "peligro"
+          },
+          "t_ms": 9000,
+          "tipo": "aviso"
+        },
+        {
+          "datos": {
+            "metodo": "tamano",
+            "veredicto": "aceptado"
+          },
+          "t_ms": 12000,
+          "tipo": "verificacion"
+        },
+        {
+          "datos": {
+            "confianza": 0.83,
+            "distancia_m": 0.25,
+            "hito": "alcance"
+          },
+          "t_ms": 12000,
+          "tipo": "deteccion"
+        },
+        {
+          "datos": {
+            "etapa": "codificador",
+            "max_ms": 0.4,
+            "media_ms": 0.4,
+            "n": 1,
+            "p50_ms": 0.4,
+            "p95_ms": 0.4
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "obstaculos",
+            "max_ms": 6,
+            "media_ms": 4.5,
+            "n": 20,
+            "p50_ms": 4,
+            "p95_ms": 6
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "preparacion",
+            "max_ms": 2.1,
+            "media_ms": 2.08,
+            "n": 25,
+            "p50_ms": 2.1,
+            "p95_ms": 2.1
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "detector",
+            "max_ms": 17,
+            "media_ms": 14.6,
+            "n": 25,
+            "p50_ms": 14,
+            "p95_ms": 17
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "filtros",
+            "max_ms": 1,
+            "media_ms": 0.68,
+            "n": 25,
+            "p50_ms": 0.6,
+            "p95_ms": 1
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "fusion",
+            "max_ms": 0.2,
+            "media_ms": 0.2,
+            "n": 25,
+            "p50_ms": 0.2,
+            "p95_ms": 0.2
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "arbitro",
+            "max_ms": 0.1,
+            "media_ms": 0.1,
+            "n": 25,
+            "p50_ms": 0.1,
+            "p95_ms": 0.1
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        },
+        {
+          "datos": {
+            "etapa": "total",
+            "max_ms": 57,
+            "media_ms": 46,
+            "n": 25,
+            "p50_ms": 45,
+            "p95_ms": 56
+          },
+          "t_ms": 18400,
+          "tipo": "latencia"
+        }
+      ],
+      "fps_medio": 1.4,
+      "id": "0B0F4C0E-6C58-4A4E-9A52-3D4B3C0C7F11",
+      "inicio": "2026-11-13T10:00:00Z",
+      "objeto_en": "glasses",
+      "origen_vector": "diccionario",
+      "resultado": "encontrado"
+    }
+  ]
+}

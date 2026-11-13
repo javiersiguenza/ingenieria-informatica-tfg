@@ -102,7 +102,7 @@ public struct DiccionarioDeConsultas: Sendable {
         guard let e = entrada(para: nombre) else { return nil }
         let rango = e.tamano.map { $0[0]...$0[1] }
         return ConsultaDeObjeto(nombre: nombre, textoIngles: e.en, vector: e.vector, umbral: e.umbral,
-                                rangoTamano: rango)
+                                rangoTamano: rango, origen: .diccionario)
     }
 
     static func normalizar(_ texto: String) -> String {

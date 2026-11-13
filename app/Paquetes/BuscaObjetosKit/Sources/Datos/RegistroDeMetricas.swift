@@ -1,30 +1,35 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Contrato del registro de métricas por sesión de búsqueda (RF-10). Nunca guarda imágenes ni texto
-// libre del entorno (RNF-10). La implementación con SwiftData (AD-12) y el envío opcional y
-// seudónimo a la plataforma (AD-16) llegan con D12; el cliente de la API y el Llavero, con D13.
+// Contrato del registro de métricas por búsqueda (RF-10) que usa el coordinador. Nunca recibe
+// imágenes, audio ni lo que el usuario dijo (RNF-10, RNF-12): de la consulta solo se conserva el
+// origen del vector y, si es del diccionario, el nombre del objeto en inglés. La implementación
+// (`RegistroDeMetricasLocal`) guarda cada búsqueda en el teléfono y, si el usuario lo activa, la
+// envía a la plataforma sin relacionarla con ninguna cuenta (AD-16).
 
 import Foundation
 import Nucleo
 
-public enum ResultadoBusqueda: String, Codable, Sendable {
-    case encontrado, cancelado, tiempoAgotado, noEntendido
-}
-
+@MainActor
 public protocol RegistroDeMetricas: AnyObject {
-    func iniciarSesion(objeto: String, ahora: Date)
-    /// Latencia de una etapa del bucle (p. ej. "detector", "obstaculos"), en milisegundos.
-    func registrarLatencia(etapa: String, milisegundos: Double)
-    func registrarAviso(nivel: NivelAviso)
-    func finalizarSesion(resultado: ResultadoBusqueda, ahora: Date)
+    /// Empieza el registro de una búsqueda. Si había otra abierta, queda cancelada.
+    /// - Parameter preparacion: tiempos de las etapas previas (traducción, codificador), en ms.
+    func iniciarBusqueda(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double])
+    /// Latencia de una etapa que no va con los fotogramas del detector (p. ej. obstáculos).
+    func registrarLatencia(_ etapa: EtapaDeLatencia, milisegundos: Double)
+    /// Un fotograma analizado por el detector, con sus tiempos y su resultado.
+    func registrarFotograma(_ medidas: MedidasDeFotograma)
+    /// Cambio de nivel de obstáculo que se comunica al usuario.
+    func registrarAviso(_ estado: EstadoObstaculo)
+    func finalizarBusqueda(_ resultado: ResultadoBusqueda)
 }
 
-/// Implementación vacía hasta D12.
+/// No registra nada (pruebas y vistas previas).
 public final class RegistroDeMetricasNulo: RegistroDeMetricas {
-    public init() {}
-    public func iniciarSesion(objeto: String, ahora: Date) {}
-    public func registrarLatencia(etapa: String, milisegundos: Double) {}
-    public func registrarAviso(nivel: NivelAviso) {}
-    public func finalizarSesion(resultado: ResultadoBusqueda, ahora: Date) {}
+    public nonisolated init() {}
+    public func iniciarBusqueda(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double]) {}
+    public func registrarLatencia(_ etapa: EtapaDeLatencia, milisegundos: Double) {}
+    public func registrarFotograma(_ medidas: MedidasDeFotograma) {}
+    public func registrarAviso(_ estado: EstadoObstaculo) {}
+    public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {}
 }

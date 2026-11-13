@@ -26,6 +26,8 @@
 	<string>El micrófono se usa para que digas qué objeto buscas. El audio se procesa en el dispositivo y no se guarda ni se envía.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>El reconocimiento de voz convierte tu petición en texto dentro del propio iPhone, sin conexión.</string>
+	<key>PlataformaURL</key>
+	<string>$(PLATAFORMA_URL)</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

@@ -60,7 +60,8 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private let diccionario: DiccionarioDeConsultas?
     @ObservationIgnored private var codificador: CodificadorConDiccionario
     @ObservationIgnored private var marcasDetector: [CFTimeInterval] = []
-    @ObservationIgnored private let metricas: RegistroDeMetricas
+    /// Registro de métricas de la búsqueda en curso (RF-10, D12).
+    @ObservationIgnored let metricas: RegistroDeMetricas
     @ObservationIgnored private var arbitro = ArbitroDeSalida()
     @ObservationIgnored private let haptica = GuiaHaptica()
     @ObservationIgnored private let sonora = GuiaSonora()
@@ -156,10 +157,9 @@ public final class CoordinadorDeBusqueda {
                     try await codificador.consulta(para: ingles, nombre: ingles)
                 }.value
                 let ms = (CACurrentMediaTime() - inicio) * 1000
-                self?.metricas.registrarLatencia(etapa: "codificador", milisegundos: ms)
                 self?.estadoCodificador = String(format: "Codificador de texto: «%@» en %.1f ms (%@)", ingles, ms,
                                                  self?.diccionario?.entrada(ingles: ingles) != nil ? "diccionario" : "modelo")
-                self?.iniciar(consulta)
+                self?.iniciar(consulta, preparacion: [.codificador: ms])
             } catch {
                 self?.estadoCodificador = "Codificador de texto: no se pudo calcular «\(ingles)» (\(error))"
             }
@@ -167,9 +167,9 @@ public final class CoordinadorDeBusqueda {
     }
 
     /// Búsqueda con una consulta ya construida (voz, D07).
-    func iniciar(_ consulta: ConsultaDeObjeto) {
+    /// - Parameter preparacion: lo que tardaron la traducción y el codificador, para las métricas.
+    func iniciar(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double] = [:]) {
         let nombre = consulta.nombre
-        if estado != .reposo { metricas.finalizarSesion(resultado: .cancelado, ahora: Date()) }
         self.consulta = consulta
         detector.fijar(consulta)
         arbitro.reiniciarGuiado(ahora: Date())
@@ -177,7 +177,8 @@ public final class CoordinadorDeBusqueda {
         olvidarAncla()
         deteccion = nil
         estado = .buscando
-        metricas.iniciarSesion(objeto: consulta.textoIngles, ahora: Date())
+        // Si había otra búsqueda abierta, el registro la cierra como cancelada.
+        metricas.iniciarBusqueda(consulta, preparacion: preparacion)
         locutor.decir(MensajeHablado("Buscando \(nombre)", prioridad: .novedad))
     }
 
@@ -196,9 +197,13 @@ public final class CoordinadorDeBusqueda {
     var diccionarioCargado: DiccionarioDeConsultas? { diccionario }
     var codificadorActual: CodificadorConDiccionario { codificador }
 
-    public func cancelar() {
+    public func cancelar() { terminar(.cancelado) }
+
+    /// Fin de la búsqueda con su resultado para las métricas. Hoy solo se cancela; «encontrado»
+    /// (confirmado por el usuario) y «tiempo» llegan con D15.
+    func terminar(_ resultado: ResultadoBusqueda) {
         guard estado != .reposo else { return }
-        metricas.finalizarSesion(resultado: .cancelado, ahora: Date())
+        metricas.finalizarBusqueda(resultado)
         estado = .reposo
         consulta = nil
         deteccion = nil
@@ -229,12 +234,16 @@ public final class CoordinadorDeBusqueda {
         let inicio = CACurrentMediaTime()
         let nuevo = monitor.analizar(frame, session: session)
         msAnalisisObstaculos = (CACurrentMediaTime() - inicio) * 1000
-        metricas.registrarLatencia(etapa: "obstaculos", milisegundos: msAnalisisObstaculos)
+        metricas.registrarLatencia(.obstaculos, milisegundos: msAnalisisObstaculos)
         guard nuevo != obstaculo else { return }
         let anterior = obstaculo
         obstaculo = nuevo
         aplicar(arbitro.alCambiarObstaculo(de: anterior, a: nuevo))
-        if nuevo.nivel != anterior.nivel { metricas.registrarAviso(nivel: nuevo.nivel) }
+        // Métricas: solo los avisos que se comunican (en modo inspección la superficie donde se
+        // apoya el objeto no se avisa).
+        if nuevo.nivel != anterior.nivel, !arbitro.esApoyoDelObjeto(nuevo, ahora: Date()) {
+            metricas.registrarAviso(nuevo)
+        }
     }
 
     /// Solo se pasa el fotograma al detector mientras se busca y si está libre (descarta, no encola: AD-06).
@@ -246,14 +255,17 @@ public final class CoordinadorDeBusqueda {
         tamanoImagen = CGSize(width: resolucion.height, height: resolucion.width)
         // La detección corresponde a este fotograma: su pose es la que sitúa el objeto en el mundo.
         let camara = seguimientoFiable ? camaraActual : nil
+        // Instante de captura, en el mismo reloj que CACurrentMediaTime: origen de la latencia total.
+        let captura = frame.timestamp
         Task { [weak self, detector] in
             let resultado = await detector.detectar(en: frame)
-            self?.alDetectar(resultado, consulta: consulta, camara: camara)
+            self?.alDetectar(resultado, consulta: consulta, camara: camara, captura: captura)
         }
     }
 
     /// - Parameter camara: pose del fotograma analizado; nil si ARKit no tenía un seguimiento fiable.
-    private func alDetectar(_ resultado: ResultadoDeteccion, consulta: ConsultaDeObjeto, camara: PoseDeCamara?) {
+    private func alDetectar(_ resultado: ResultadoDeteccion, consulta: ConsultaDeObjeto, camara: PoseDeCamara?,
+                            captura: TimeInterval) {
         detectorOcupado = false
         // La consulta pudo cambiar o cancelarse mientras el detector trabajaba.
         guard consulta == self.consulta, estado != .reposo else { return }
@@ -264,11 +276,22 @@ public final class CoordinadorDeBusqueda {
                                           msTotal: resultado.msTotal, hz: Double(marcasDetector.count),
                                           mejorPuntuacion: resultado.filtro.mejorPuntuacion,
                                           descartadosPorTamano: resultado.filtro.descartadosPorTamano)
-        metricas.registrarLatencia(etapa: "detector", milisegundos: resultado.msTotal)
         deteccion = resultado.filtro.deteccion
         ancla = fusionar(deteccion, camara: camara, ahora: ahora)
-        metricas.registrarLatencia(etapa: "fusion", milisegundos: (CACurrentMediaTime() - ahora) * 1000)
-        aplicar(arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre))
+        let trasFusion = CACurrentMediaTime()
+        let decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
+        aplicar(decision)
+        let trasSenal = CACurrentMediaTime()
+        // Del instante de captura a la señal entregada (RNF-03). Un valor absurdo (relojes distintos,
+        // app detenida en el depurador) no se registra.
+        let total = (trasSenal - captura) * 1000
+        metricas.registrarFotograma(MedidasDeFotograma(
+            msPreparacion: resultado.msPreparacion, msModelo: resultado.msModelo,
+            msFiltros: max(resultado.msTotal - resultado.msPreparacion - resultado.msModelo, 0),
+            msFusion: (trasFusion - ahora) * 1000, msArbitro: (trasSenal - trasFusion) * 1000,
+            msTotal: (0...5000).contains(total) ? total : nil,
+            confianza: deteccion?.puntuacion, distancia: deteccion?.distancia ?? ancla?.distancia,
+            descartadosPorTamano: resultado.filtro.descartadosPorTamano, hito: decision.hito))
         if arbitro.guiandoConAncla(Date()) {
             // El punto puede seguir dentro de la imagen sin que el detector lo vea (oclusión, desenfoque).
             estado = arbitro.enInspeccion() ? .inspeccion : (ancla?.enEncuadre == true ? .guiando : .fueraDeEncuadre)

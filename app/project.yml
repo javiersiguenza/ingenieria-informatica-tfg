@@ -32,6 +32,9 @@ targets:
         NSMicrophoneUsageDescription: "El micrófono se usa para que digas qué objeto buscas. El audio se procesa en el dispositivo y no se guarda ni se envía."
         NSSpeechRecognitionUsageDescription: "El reconocimiento de voz convierte tu petición en texto dentro del propio iPhone, sin conexión."
         NSCameraUsageDescription: "La cámara y el sensor LiDAR se usan para encontrar objetos y avisar de obstáculos. Las imágenes no salen del dispositivo."
+        # Dirección HTTPS de la plataforma para el envío opcional de métricas (D12). Vacía hasta
+        # desplegarla (S06): sin ella las métricas solo se guardan en el teléfono.
+        PlataformaURL: $(PLATAFORMA_URL)
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arkit]
         UIRequiresFullScreen: true
@@ -41,6 +44,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.javiersiguenza.tfg.buscaobjetos
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        PLATAFORMA_URL: ""
 schemes:
   BuscaObjetos:
     build:
