@@ -1,0 +1,173 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Composición completa de la plataforma (RNF-08): Caddy (HTTPS) → API y Grafana → PostgreSQL.
+# Solo Caddy publica puertos. Las migraciones y el usuario de Grafana se aplican solos al arrancar.
+#
+# Uso (variables en .env, ver .env.ejemplo):
+#   docker compose --env-file .env up -d --build --wait
+#   python3 comprobar_despliegue.py https://$DOMINIO
+# Para desarrollar y ejecutar las pruebas se usa compose.desarrollo.yml (otro proyecto y otros
+# volúmenes: las dos composiciones no comparten datos).
+name: tfg-plataforma
+
+x-comun: &comun
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  # Los registros de Docker no crecen sin límite. La caducidad por tiempo es la tarea S09.
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-plataforma: &plataforma
+  image: tfg-plataforma:local
+  build: .
+  read_only: true
+  cap_drop:
+    - ALL
+  networks:
+    - datos
+
+x-bd-url: &bd_url postgresql+psycopg://${POSTGRES_USER:?falta en .env}:${POSTGRES_PASSWORD:?falta en .env}@postgres:5432/${POSTGRES_DB:?falta en .env}
+
+services:
+  caddy:
+    <<: *comun
+    image: caddy:2.11.9
+    depends_on:
+      api:
+        condition: service_healthy
+      grafana:
+        condition: service_healthy
+    environment:
+      DOMINIO: ${DOMINIO:?falta en .env}
+      CUERPO_MAXIMO: ${CUERPO_MAXIMO:-2MB}
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - datos_caddy:/data          # certificados y claves: no perderlos evita pedirlos de nuevo
+      - config_caddy:/config
+    networks:
+      - frontal
+
+  # Tarea de un solo uso: crea o actualiza el esquema y el usuario de solo lectura de Grafana.
+  # La API y Grafana no arrancan hasta que termina bien.
+  migraciones:
+    <<: [*comun, *plataforma]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BD_URL: *bd_url
+      GRAFANA_BD_USUARIO: ${GRAFANA_BD_USUARIO:-grafana_lector}
+      GRAFANA_BD_CLAVE: ${GRAFANA_BD_CLAVE:?falta en .env}
+    command: ["sh", "-c", "alembic upgrade head && python -m plataforma.lector"]
+
+  api:
+    <<: [*comun, *plataforma]
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    environment:
+      BD_URL: *bd_url
+      JWT_SECRETO: ${JWT_SECRETO:?falta en .env}
+      API_DOCUMENTACION: "0"
+    networks:
+      - frontal
+      - datos
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/salud', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  postgres:
+    <<: *comun
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - datos_postgres:/var/lib/postgresql
+    networks:
+      - datos
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+
+  grafana:
+    <<: *comun
+    # Imagen oficial de Grafana OSS, sin modificar (AGPL-3.0).
+    image: grafana/grafana:13.2.6
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    environment:
+      # Dirección pública: Grafana construye con ella sus enlaces y sirve bajo /paneles/.
+      GF_SERVER_ROOT_URL: ${URL_PUBLICA:-https://${DOMINIO}}/paneles/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USUARIO:?falta en .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_CLAVE:?falta en .env}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/paneles/resultados.json
+      GF_METRICS_ENABLED: "false"
+      # Sin llamadas a servidores de Grafana Labs: ni estadísticas de uso ni avisos de versiones.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Las usa grafana/provisioning/datasources/metricas.yml
+      GRAFANA_BD_SERVIDOR: postgres:5432
+      GRAFANA_BD_USUARIO: ${GRAFANA_BD_USUARIO:-grafana_lector}
+      GRAFANA_BD_CLAVE: ${GRAFANA_BD_CLAVE}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/paneles:/etc/grafana/paneles:ro
+      - datos_grafana:/var/lib/grafana
+    networks:
+      - frontal
+      - datos
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+networks:
+  # Caddy solo ve la API y Grafana; a PostgreSQL solo llegan la API, las migraciones y Grafana.
+  frontal:
+  datos:
+
+volumes:
+  datos_postgres:
+  datos_grafana:
+  datos_caddy:
+  config_caddy:

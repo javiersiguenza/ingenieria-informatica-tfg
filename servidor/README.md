@@ -7,7 +7,7 @@ seudónimas de las búsquedas para los paneles de la evaluación. La app funcion
 
 Estado: **modelo de datos y migraciones (S01), API de autenticación (S02), API de sincronización
 y de métricas (S03), supresión de las métricas de una instalación (S08) y paneles de Grafana
-(S04)**. La composición completa con HTTPS (S05) se añade en la tarea siguiente.
+(S04) y composición completa con HTTPS (S05)**. El despliegue en el VPS es la tarea S06.
 
 ## Contenido
 
@@ -35,6 +35,11 @@ y de métricas (S03), supresión de las métricas de una instalación (S08) y pa
 | `tests/test_sincronizacion.py` | 35 pruebas de preferencias y vocabulario |
 | `tests/test_metricas.py` | 67 pruebas de dispositivos, lotes de métricas, escenarios y supresión |
 | `tests/test_paneles.py` | 124 pruebas de las vistas, el usuario de solo lectura, el ejemplo y cada consulta de cada panel |
+| `tests/test_composicion.py` | 20 pruebas de la composición completa sin arrancarla (las resuelven Docker y Caddy) |
+| `compose.yml` | **Composición completa**: Caddy (HTTPS), API, migraciones, PostgreSQL y Grafana |
+| `Dockerfile`, `.dockerignore` | Imagen de la API y de las migraciones |
+| `caddy/Caddyfile` | Proxy inverso: HTTPS, rutas, cabeceras de seguridad y tope del cuerpo |
+| `comprobar_despliegue.py` | Comprueba desde fuera una plataforma en marcha (solo biblioteca estándar) |
 | `compose.desarrollo.yml` | PostgreSQL 18 y Grafana 13 para desarrollar en el Mac (solo escuchan en 127.0.0.1) |
 | `.env.ejemplo` | Variables de entorno; se copia a `.env`, que no se versiona |
 
@@ -60,6 +65,111 @@ documentación interactiva en `/v1/docs` (solo para desarrollo).
 Otras órdenes: `uv run alembic check` (¿los modelos y las migraciones coinciden?),
 `uv run alembic downgrade base` (deshace todo), `uv run alembic upgrade head --sql` (muestra el SQL
 sin ejecutarlo), `uv run ruff check . && uv run ruff format .` (estilo).
+
+## Composición completa (S05)
+
+`compose.yml` levanta la plataforma entera con una orden (RNF-08). Solo necesita Docker; sirve
+igual en el VPS (S06) y en el Mac, que es la alternativa gratuita para reproducir el trabajo.
+
+```mermaid
+flowchart LR
+    I(["Internet"]) -->|"80 → redirige · 443 HTTPS"| C["caddy"]
+    subgraph frontal["red frontal"]
+        C -->|"/v1/*"| A["api (Uvicorn, 1 proceso)"]
+        C -->|"/paneles/*"| G["grafana"]
+    end
+    subgraph datos["red datos"]
+        M["migraciones (una vez por arranque)"] --> P[("postgres")]
+        A --> P
+        G -->|"grafana_lector"| P
+    end
+```
+
+| Servicio | Imagen | Qué hace |
+|---|---|---|
+| `caddy` | `caddy:2.11.9` (Apache-2.0) | Único con puertos publicados. Certificado automático, redirección de HTTP a HTTPS, cabeceras de seguridad, tope de 2 MB por petición a la API y 404 para todo lo que no sea `/v1/*` o `/paneles/*` |
+| `migraciones` | la del `Dockerfile` | `alembic upgrade head` y `python -m plataforma.lector`; termina. La API y Grafana no arrancan si falla |
+| `api` | la del `Dockerfile` (Python 3.13, usuario sin privilegios, sistema de ficheros de solo lectura) | Uvicorn con un único proceso, sin puerto publicado |
+| `postgres` | `postgres:18-alpine` | Sin puerto publicado; datos en el volumen `datos_postgres` |
+| `grafana` | `grafana/grafana:13.2.6` | Paneles en `https://DOMINIO/paneles/`, sin puerto publicado |
+
+### En el Mac (sin dominio ni coste)
+
+```bash
+cd servidor
+cp .env.ejemplo .env     # contraseñas aleatorias (openssl rand -hex 24), JWT_SECRETO y, para no
+                         # chocar con otros programas: PUERTO_HTTP=8880, PUERTO_HTTPS=8443,
+                         # URL_PUBLICA=https://plataforma.localhost:8443
+docker compose --env-file .env up -d --build --wait
+docker compose --env-file .env cp caddy:/data/caddy/pki/authorities/local/root.crt raiz.crt
+python3 comprobar_despliegue.py https://plataforma.localhost:8443 --ip 127.0.0.1 \
+    --ca raiz.crt --http 8880 --sin-puertos
+```
+
+Con un nombre acabado en `.localhost` Caddy firma el certificado con una autoridad propia que
+crea en el primer arranque; `raiz.crt` es su certificado raíz (público, no se versiona). El
+navegador avisará de que no conoce esa autoridad: es lo esperado en local.
+
+### En el VPS (S06)
+
+`DOMINIO` con el nombre público, ya apuntando a la máquina, y los puertos 80 y 443 abiertos; sin
+`PUERTO_*` ni `URL_PUBLICA`. Caddy pide el certificado a Let's Encrypt en el primer arranque y lo
+renueva solo (se guarda en el volumen `datos_caddy`).
+
+```bash
+docker compose --env-file .env up -d --build --wait
+python3 comprobar_despliegue.py https://$DOMINIO --limites   # desde otra máquina
+```
+
+Órdenes de uso:
+
+```bash
+docker compose --env-file .env run --rm migraciones python -m plataforma.escenarios crear "gafas sobre la mesa"
+docker compose --env-file .env logs -f caddy          # registro de accesos (JSON)
+docker compose --env-file .env up -d --build --wait   # actualizar tras un git pull
+docker compose --env-file .env down                   # parar; los datos siguen en los volúmenes
+```
+
+`comprobar_despliegue.py` hace 27 comprobaciones desde fuera (24 con `--sin-puertos`, una más con
+`--limites`): certificado válido, redirección a HTTPS, cabeceras, 404 fuera de `/v1/` y
+`/paneles/`, documentación de la API no publicada, 401 sin token, 413 con un cuerpo de 3 MB
+(también troceado), paneles con inicio de sesión, puertos internos cerrados y, con `--limites`,
+que falsear `X-Forwarded-For` no esquiva el límite por IP.
+
+### Decisiones de la composición
+
+| Decisión | Motivo |
+|---|---|
+| Solo Caddy publica puertos; dos redes internas (`frontal` y `datos`) | Caddy no puede llegar a PostgreSQL y nada de dentro es alcanzable desde Internet |
+| Migraciones como servicio de un solo uso del que dependen la API y Grafana | Una máquina limpia queda lista con una orden y la API nunca arranca con un esquema antiguo |
+| Un único proceso de Uvicorn | El límite de peticiones vive en memoria (S02); con varios procesos cada uno contaría por su lado |
+| `--proxy-headers` fiándose de cualquier origen de la red interna | Caddy descarta el `X-Forwarded-For` que envía el cliente y pone la IP real; el puerto de la API no se publica |
+| Registro de accesos solo en Caddy (Uvicorn con `--no-access-log`) | Las IP quedan en un único registro, que es el que hay que caducar a los 30 días (S09) |
+| Tope de 2 MB por petición en Caddy | Un lote normal ocupa unos 100 kB; corta los cuerpos enormes antes de que lleguen a la API |
+| Errores de Caddy (404, 413, 502) con el formato `{"codigo", "mensaje"}` | La app trata igual todos los errores |
+| Sin HTTP/3 y sin interfaz de administración de Caddy | Un puerto menos que abrir (443/udp) y nada que configurar en caliente |
+| HSTS de un año sin `includeSubDomains` | El nombre será un subdominio; no debe afectar al resto del dominio |
+| `/paneles/api/health` y `/paneles/metrics` no se publican | Revelan la versión y datos internos de Grafana sin iniciar sesión |
+| Versiones fijas de todas las imágenes y dependencias de `uv.lock` | Reproducible; actualizar es un cambio revisado en el repositorio |
+| Contenedores sin capacidades de más, `no-new-privileges`, API con usuario propio y solo lectura | Limita lo que puede hacer quien explote un fallo de la API |
+| Registros de Docker con tope de 50 MB por servicio | El disco del VPS (40 GB) no se llena con registros |
+
+### Limitaciones conocidas de la composición
+
+- **Let's Encrypt no se ha probado todavía**: exige un nombre público y el VPS (S06). En local se
+  ha probado todo lo demás con la autoridad propia de Caddy.
+- **La API se conecta a PostgreSQL con el usuario propietario de la base de datos**, que en la
+  imagen oficial es superusuario. Un usuario con solo lectura y escritura sobre sus tablas es la
+  tarea S10.
+- Un lote de métricas que apure todos los límites a la vez (20 búsquedas con 500 eventos de 16
+  claves) puede superar los 2 MB y recibir un 413: la app debe partir los lotes grandes (D12).
+- En el Mac, Docker entrega todas las conexiones con la misma IP de origen, así que el límite por
+  IP es común a todo lo que entra por el puerto publicado. En el VPS (Linux) llega la IP real;
+  hay que comprobarlo allí con IPv4 e IPv6 (S06).
+- El inicio de sesión de Grafana queda expuesto a Internet: lo protegen una contraseña aleatoria
+  y el bloqueo de intentos del propio Grafana. No hay segundo factor.
+- Sin copias de seguridad ni caducidad de los registros por tiempo: son S06 y S09.
+- Reiniciar la API pone a cero los contadores de los límites (viven en memoria).
 
 ## API de autenticación (S02)
 
@@ -103,7 +213,8 @@ un límite, 429 `demasiados_intentos` con la cabecera `Retry-After`.
 - Si la respuesta de un refresco se pierde por la red y la app reintenta con el token anterior, la
   sesión se cierra y hay que volver a entrar: es el precio de detectar tokens robados.
 - No se comprueba la contraseña contra listas de contraseñas filtradas.
-- Detrás de Caddy, Uvicorn debe arrancar con `--proxy-headers` para que el límite vea la IP real (S05).
+- Detrás de Caddy, Uvicorn arranca con `--proxy-headers` para que el límite vea la IP real
+  (hecho en S05, ver «Composición completa»).
 
 ## API de sincronización (S03)
 
@@ -219,8 +330,8 @@ línea en esos registros.
   las claves que leen los paneles están en «Datos de cada tipo de evento» y las implementa D12.
 - Cualquiera puede registrar instalaciones y enviar métricas inventadas; solo lo frenan los límites
   por IP y por instalación. Para la evaluación se filtra por los dispositivos propios.
-- No se limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos: el
-  tope en bytes se pone en Caddy (S05).
+- La API no limita el tamaño del cuerpo de la petición más allá del número de búsquedas y eventos:
+  el tope en bytes (2 MB) lo pone Caddy (S05).
 - Quien pierde el token (app desinstalada, llavero borrado) ya no puede suprimir sus métricas por
   la API: el servidor no tiene otra forma de saber cuáles son. Se borran todas al cerrar la
   evaluación (S09).
@@ -303,9 +414,9 @@ Las vistas `panel.sesiones` y `panel.eventos` de S01 se conservan.
   con los datos de ejemplo, que son inventados y no deben usarse en la memoria.
 - Las claves de `datos` son una propuesta; hasta que D12 las implemente pueden cambiar.
 - Lo buscado solo se conoce si es del diccionario; el resto aparece como «(fuera del diccionario)».
-- La composición de desarrollo publica Grafana por HTTP en `127.0.0.1`. El acceso desde fuera, con
-  HTTPS y bajo `/paneles/`, es de S05 (hay que comprobar allí el enlace al detalle de una búsqueda,
-  que es una ruta absoluta `/d/…`).
+- La composición de desarrollo publica Grafana por HTTP en `127.0.0.1`. En la completa (S05) se
+  sirve con HTTPS bajo `/paneles/`; comprobado que Grafana antepone `/paneles` al enlace al
+  detalle de una búsqueda (ruta absoluta `/d/…`).
 - Quien entra en Grafana puede cambiar el valor de una variable en la URL y con ello el SQL que se
   ejecuta; por eso el usuario de la base de datos solo puede leer las vistas.
 - Sin alertas: los paneles se consultan, no avisan.
@@ -439,3 +550,10 @@ y la borran al acabar. Comprueban:
   usuario** con la base de datos vacía, con datos, con filtros y con un filtro que no deja nada.
   Las cifras de tasa de éxito y mediana se recalculan a mano y se comparan. No se arranca Grafana:
   el aspecto de los paneles se revisa en el navegador.
+- la composición completa, sin arrancarla: Docker resuelve `compose.yml` y se comprueba que solo
+  Caddy publica puertos, que Caddy no comparte red con PostgreSQL, que todas las imágenes llevan
+  versión fija, el orden de arranque (PostgreSQL → migraciones → API y Grafana → Caddy), que la
+  API no recibe las credenciales de Grafana, que no arranca si falta una variable obligatoria,
+  que `.env.ejemplo` las declara todas, que Uvicorn usa un único proceso detrás del proxy y que
+  Caddy acepta su configuración (tope del cuerpo, sin administración, sin HTTP/3). Se omiten sin
+  Docker. La plataforma en marcha se comprueba con `comprobar_despliegue.py`.

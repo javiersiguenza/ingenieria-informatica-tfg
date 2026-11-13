@@ -45,10 +45,21 @@ Fuentes: https://github.com/apple/ml-fastvlm · https://github.com/apple/ml-mobi
 | Componente | Licencia |
 |---|---|
 | FastAPI | MIT |
+| Starlette | BSD-3-Clause |
+| Uvicorn | BSD-3-Clause |
+| Pydantic | MIT |
+| SQLAlchemy | MIT |
+| Alembic | MIT |
+| Psycopg 3 (se usa sin modificar, como biblioteca) | LGPL-3.0-only |
 | PyJWT | MIT |
 | argon2-cffi | MIT |
-| PostgreSQL | PostgreSQL License |
+| PostgreSQL (imagen oficial) | PostgreSQL License |
 | Grafana (imagen oficial sin modificar) | AGPL-3.0 |
+| Caddy (imagen oficial sin modificar) | Apache-2.0 |
+| Python (imagen oficial `python:3.13-slim`) | PSF-2.0 |
+| uv (solo para construir la imagen; no queda en ella) | MIT o Apache-2.0 |
+
+Licencias de los paquetes de Python leídas de sus metadatos instalados (`uv.lock`) el 2026-11-12.
 
 ## Herramientas
 

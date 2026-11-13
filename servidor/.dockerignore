@@ -1,0 +1,8 @@
+# Solo entra en la imagen lo que el Dockerfile copia de forma explícita.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migraciones/
+!plataforma/
+**/__pycache__/
