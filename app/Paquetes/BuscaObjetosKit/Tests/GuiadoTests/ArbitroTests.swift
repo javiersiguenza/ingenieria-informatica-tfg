@@ -299,6 +299,109 @@ struct ArbitroAnclaTests {
     }
 }
 
+/// Gafas sobre una mesa de 0,75 m de alto: su punto 3D queda 2 cm por encima del tablero.
+private let gafasEnLaMesa = ApoyoDelObjeto(objeto: SIMD3<Float>(0, 0.77, -0.4), alturaDelPlano: 0.75)
+
+@Suite("Árbitro: modo inspección con la geometría del apoyo (RF-18, D10)")
+struct ArbitroInspeccionTests {
+    @Test func seEntraAMenosDe60CentimetrosYSeSaleAMasDe75() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.7), nombre: "ratón", ahora: t0)
+        #expect(!a.enInspeccion(t0))
+        _ = a.alDetectarObjeto(raton(0.55), nombre: "ratón", ahora: t0 + 0.1)
+        #expect(a.enInspeccion(t0 + 0.1))
+        // El LiDAR oscila en el límite: el modo no parpadea.
+        _ = a.alDetectarObjeto(raton(0.7), nombre: "ratón", ahora: t0 + 0.2)
+        #expect(a.enInspeccion(t0 + 0.2))
+        _ = a.alDetectarObjeto(raton(0.8), nombre: "ratón", ahora: t0 + 0.3)
+        #expect(!a.enInspeccion(t0 + 0.3))
+        _ = a.alDetectarObjeto(raton(0.7), nombre: "ratón", ahora: t0 + 0.4)
+        #expect(!a.enInspeccion(t0 + 0.4))
+        // Sin distancia no se puede afirmar que esté cerca.
+        _ = a.alDetectarObjeto(raton(0.4), nombre: "ratón", ahora: t0 + 0.5)
+        _ = a.alDetectarObjeto(raton(nil), nombre: "ratón", ahora: t0 + 0.6)
+        #expect(!a.enInspeccion(t0 + 0.6))
+        // Y sin detección reciente tampoco hay modo inspección.
+        _ = a.alDetectarObjeto(raton(0.4), nombre: "ratón", ahora: t0 + 0.7)
+        #expect(a.enInspeccion(t0 + 0.7) && !a.enInspeccion(t0 + 5))
+    }
+
+    /// Criterio de aceptación de RF-18: «gafas sobre la mesa» sin que el aviso de mesa bloquee la voz.
+    @Test func laMesaDondeEstaElObjetoNoBloqueaElGuiado() {
+        var a = ArbitroDeSalida()
+        a.fijarApoyo(gafasEnLaMesa)
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        // Borde de la mesa a 15 cm, sin clasificar, a la altura del tablero.
+        let mesa = EstadoObstaculo(distancia: 0.15, nivel: .peligro, alturaCima: 0.76)
+        #expect(a.esApoyoDelObjeto(mesa, ahora: t0 + 0.1))
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: mesa, ahora: t0 + 0.1)
+        #expect(d.voz == nil && d.haptica.patron == .toque && d.sonido != nil)
+        // El guiado sigue hablando (repetición a los 3 s de la primera frase).
+        #expect(a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0 + 3.5).voz?.texto
+                == "Gafas, delante de ti, a 50 centímetros")
+        // Una taza al lado, 10 cm más alta que las gafas, tampoco bloquea.
+        let conTaza = EstadoObstaculo(distancia: 0.15, nivel: .peligro, alturaCima: 0.87)
+        #expect(a.esApoyoDelObjeto(conTaza, ahora: t0 + 3.6))
+    }
+
+    /// Lo que la versión mínima dejaba pasar: algo sin clasificar que no es la mesa (una persona, un
+    /// mueble alto, una puerta abierta) con el objeto a menos de 0,6 m.
+    @Test func loQueSobresalePorEncimaDelObjetoSigueSiendoPeligro() {
+        var a = ArbitroDeSalida()
+        a.fijarApoyo(gafasEnLaMesa)
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        let alto = EstadoObstaculo(distancia: 0.3, nivel: .peligro, alturaCima: 1.3)
+        #expect(!a.esApoyoDelObjeto(alto, ahora: t0 + 0.1))
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: alto, ahora: t0 + 0.1)
+        #expect(d.voz == MensajeHablado("Cuidado, obstáculo a 30 centímetros", prioridad: .peligro))
+        #expect(d.haptica.patron == .zumbido && d.sonido == nil)
+        // Al apartarse vuelve el guiado.
+        let mesa = EstadoObstaculo(distancia: 0.15, nivel: .peligro, alturaCima: 0.75)
+        #expect(a.alCambiarObstaculo(de: alto, a: mesa, ahora: t0 + 0.2).haptica.patron == .toque)
+    }
+
+    @Test func unaParedNuncaEsElApoyoAunqueSeaBaja() {
+        var a = ArbitroDeSalida()
+        a.fijarApoyo(gafasEnLaMesa)
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        for tipo in ["pared", "puerta", "ventana"] {
+            #expect(!a.esApoyoDelObjeto(EstadoObstaculo(distancia: 0.3, tipo: tipo, nivel: .peligro, alturaCima: 0.7),
+                                        ahora: t0))
+        }
+        #expect(!a.esApoyoDelObjeto(EstadoObstaculo(distancia: 0.08, nivel: .peligro, pegadoACamara: true), ahora: t0))
+    }
+
+    /// Sin ancla 3D (ARKit sin seguimiento fiable) o sin altura del obstáculo decide la regla por tipo.
+    @Test func sinGeometriaDecideSoloElTipo() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        #expect(a.esApoyoDelObjeto(EstadoObstaculo(distancia: 0.3, nivel: .peligro, alturaCima: 1.3), ahora: t0))
+        a.fijarApoyo(gafasEnLaMesa)
+        #expect(a.esApoyoDelObjeto(EstadoObstaculo(distancia: 0.3, tipo: "mesa", nivel: .peligro), ahora: t0))
+    }
+
+    @Test func enInspeccionLaPrecaucionSoloSeIntercalaSiSobresale() {
+        var a = ArbitroDeSalida()
+        a.fijarApoyo(gafasEnLaMesa)
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        let mesa = EstadoObstaculo(distancia: 0.7, nivel: .precaucion, alturaCima: 0.75)
+        #expect(a.alCambiarObstaculo(de: EstadoObstaculo(), a: mesa, ahora: t0 + 0.1).haptica.intercalado == nil)
+        let armario = EstadoObstaculo(distancia: 0.7, nivel: .precaucion, alturaCima: 1.4)
+        #expect(a.alCambiarObstaculo(de: mesa, a: armario, ahora: t0 + 0.2).haptica.intercalado == .zumbido)
+    }
+
+    @Test func otraBusquedaOlvidaElApoyo() {
+        var a = ArbitroDeSalida()
+        a.fijarApoyo(gafasEnLaMesa)
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "gafas", ahora: t0)
+        a.reiniciarGuiado()
+        #expect(!a.enInspeccion(t0))
+        // Con el objeto nuevo y sin su ancla, el obstáculo alto vuelve a juzgarse solo por el tipo.
+        _ = a.alDetectarObjeto(raton(0.45), nombre: "llaves", ahora: t0 + 1)
+        #expect(a.esApoyoDelObjeto(EstadoObstaculo(distancia: 0.3, nivel: .peligro, alturaCima: 1.3), ahora: t0 + 1))
+    }
+}
+
 @Suite("Árbitro: patrones, sonido y ritmo de la voz (D09: RF-04, RF-05, RF-17)")
 struct ArbitroMultimodalTests {
     @Test func cadaEstadoTieneSuPatronDeVibracion() {

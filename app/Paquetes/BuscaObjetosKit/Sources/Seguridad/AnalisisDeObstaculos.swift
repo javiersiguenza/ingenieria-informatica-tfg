@@ -56,6 +56,8 @@ public struct AnalisisDeObstaculos: Sendable {
     public var profundidadMaxima: Float = 3.0
     /// Confianza mínima aceptada (ARConfidenceLevel.medium = 1).
     public var confianzaMinima: UInt8 = 1
+    /// Los puntos hasta esta distancia por detrás del más cercano forman el mismo obstáculo (m).
+    public var fondoDelObstaculo: Float = 0.10
 
     public init(distanciaPrecaucion: Float = 1.0, distanciaPeligro: Float = 0.5) {
         self.distanciaPrecaucion = distanciaPrecaucion
@@ -143,7 +145,11 @@ public struct AnalisisDeObstaculos: Sendable {
             return EstadoObstaculo(distancia: distancia, tipo: nil, nivel: .libre)
         }
         let nivel: NivelAviso = distancia < distanciaPeligro ? .peligro : .precaucion
+        // Hasta dónde sube el obstáculo (RF-18): percentil 90 de las alturas del grupo más cercano,
+        // para que unos pocos píxeles con ruido no lo conviertan en algo alto.
+        let alturas = candidatos.prefix { $0.distancia <= distancia + fondoDelObstaculo }.map(\.punto.y).sorted()
+        let cima = alturas.isEmpty ? nil : alturas[min(alturas.count - 1, alturas.count * 9 / 10)]
         return EstadoObstaculo(distancia: distancia, tipo: clasificar(representativo.punto, posicionCamara),
-                               nivel: nivel)
+                               nivel: nivel, alturaCima: cima)
     }
 }

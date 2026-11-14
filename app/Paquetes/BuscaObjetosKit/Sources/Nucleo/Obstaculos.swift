@@ -23,14 +23,18 @@ public struct EstadoObstaculo: Equatable, Sendable {
     /// Algo tapa buena parte de la cámara a menos de 15 cm de profundidad (fallo seguro). Es distinto
     /// de un obstáculo a poca distancia horizontal, como el borde de la mesa al apuntar hacia abajo.
     public var pegadoACamara: Bool
+    /// Altura en el mundo (m) hasta la que llega el grupo de puntos más cercano. El modo inspección
+    /// (RF-18) la compara con la del objeto: una mesa no sobresale por encima de lo que tiene encima.
+    public var alturaCima: Float?
 
     public init(distancia: Float? = nil, tipo: String? = nil, nivel: NivelAviso = .libre, motivo: String? = nil,
-                pegadoACamara: Bool = false) {
+                pegadoACamara: Bool = false, alturaCima: Float? = nil) {
         self.distancia = distancia
         self.tipo = tipo
         self.nivel = nivel
         self.motivo = motivo
         self.pegadoACamara = pegadoACamara
+        self.alturaCima = alturaCima
     }
 
     public static func desconocido(_ motivo: String) -> EstadoObstaculo {

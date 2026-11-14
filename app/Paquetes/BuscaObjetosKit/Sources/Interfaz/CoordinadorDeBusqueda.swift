@@ -2,8 +2,8 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica, sonido y voz
-// (D09). La máquina de estados completa de la búsqueda (figura A6) se termina con D10 y D15;
-// por ahora: reposo → buscando ⇄ guiando ⇄ fuera de encuadre (ancla 3D, D08), con el objeto elegido
+// (D09). La máquina de estados completa de la búsqueda (figura A6) se termina con D15; por ahora:
+// reposo → buscando ⇄ guiando ⇄ inspección (D10) ⇄ fuera de encuadre (ancla 3D, D08), con el objeto elegido
 // en un selector o escrito en inglés (modo de pruebas; el texto libre usa el codificador, D05).
 
 import ARKit
@@ -25,6 +25,8 @@ public final class CoordinadorDeBusqueda {
     /// Dónde queda el ancla 3D del objeto respecto al móvil (nil si no hay ancla). Se actualiza con
     /// cada resultado del detector, se vea o no el objeto.
     public private(set) var ancla: PosicionRelativa?
+    /// Dónde está apoyado el objeto (modo inspección, D10); nil si no hay ancla 3D. Diagnóstico.
+    public private(set) var apoyo: ApoyoDelObjeto?
     public private(set) var msAnalisisObstaculos: Double = 0
     /// Diagnóstico del detector (se muestra en pantalla mientras se calibra).
     public private(set) var diagnostico = DiagnosticoDetector()
@@ -54,6 +56,7 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private let monitor = MonitorDeObstaculos()
     @ObservationIgnored private let detector: DetectorDeObjetos
     @ObservationIgnored private let anclaDeObjeto = AnclaDeObjeto()
+    @ObservationIgnored private let planos = PlanosHorizontales()
     /// Pose de la cámara del último fotograma y si el seguimiento de ARKit es fiable.
     @ObservationIgnored private var camaraActual: PoseDeCamara?
     @ObservationIgnored private var seguimientoFiable = false
@@ -82,7 +85,9 @@ public final class CoordinadorDeBusqueda {
         sesion.alCambiarAnclas { [weak self] anclas in
             self?.monitor.actualizarSuelo(con: anclas)
             self?.anclaDeObjeto.actualizar(con: anclas)
+            self?.planos.actualizar(con: anclas)
         }
+        sesion.alRetirarAnclas { [weak self] anclas in self?.planos.retirar(anclas) }
         sesion.alRecibirFotograma { [weak self] frame in self?.procesar(frame) }
         // Vibración y sonido comparten ritmo: el tono suena con cada pulso de guiado.
         haptica.alPulsar = { [weak self] in
@@ -219,6 +224,7 @@ public final class CoordinadorDeBusqueda {
     private func olvidarAncla() {
         anclaDeObjeto.reiniciar(session: sesion.session)
         ancla = nil
+        apoyo = nil
     }
 
     private func procesar(_ frame: ARFrame) {
@@ -278,6 +284,11 @@ public final class CoordinadorDeBusqueda {
                                           descartadosPorTamano: resultado.filtro.descartadosPorTamano)
         deteccion = resultado.filtro.deteccion
         ancla = fusionar(deteccion, camara: camara, ahora: ahora)
+        // Modo inspección (D10): con el punto 3D del objeto se busca el plano donde está apoyado.
+        apoyo = ancla == nil ? nil : anclaDeObjeto.posicion.map {
+            ApoyoDelObjeto.estimar(objeto: $0, planos: planos.todos)
+        }
+        arbitro.fijarApoyo(apoyo)
         let trasFusion = CACurrentMediaTime()
         let decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
         aplicar(decision)

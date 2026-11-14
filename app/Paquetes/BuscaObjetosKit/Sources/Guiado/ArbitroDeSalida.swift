@@ -18,9 +18,14 @@
 // dirección, «lo tienes delante», «lo he perdido») se dice en cuanto ese plazo lo permite y lo demás
 // se repite cada 3 s. Solo el peligro interrumpe (lo aplica PoliticaDeVoz en el locutor). Los hitos
 // se señalan al instante con vibración y sonido, aunque la frase tenga que esperar.
-// Modo inspección (RF-18, versión mínima): con el objeto a menos de 0,6 m, la superficie donde se
-// apoya (mesa, asiento o sin clasificar) no es peligro. El modo completo con la geometría del plano
-// llega con D10.
+// Modo inspección (RF-18, D10): se entra con el objeto a menos de 0,6 m y se sale al alejarse más de
+// 0,75 m (histéresis, para que el modo no parpadee en el límite). Dentro, la superficie donde se apoya
+// el objeto no es peligro ni se anuncia. Un obstáculo es ese apoyo si cumple tres condiciones:
+//   a) no hay nada pegado a la cámara;
+//   b) ARKit no lo clasifica como pared, puerta o ventana (mesa, asiento o sin clasificar);
+//   c) no sobresale por encima del objeto (Nucleo/ApoyoDelObjeto): una mesa no lo hace; una pared, un
+//      mueble alto o una persona sí. Si falta la geometría (sin ancla 3D o sin altura del obstáculo),
+//      deciden solo a) y b): la geometría puede devolver un peligro, nunca quitarlo.
 
 import Foundation
 import Nucleo
@@ -105,6 +110,8 @@ public struct ArbitroDeSalida: Sendable {
     public let distanciaGuiadoMaxima: Float = 2.0
     /// RF-18: distancia al objeto por debajo de la cual se entra en modo inspección (m).
     public let distanciaInspeccion: Float = 0.6
+    /// Con el objeto más lejos que esto se sale del modo inspección (m).
+    public let distanciaSalidaInspeccion: Float = 0.75
     /// Objeto a menos de esta distancia y centrado → "lo tienes delante" (m, figura A6).
     public let distanciaEncontrado: Float = 0.3
     /// Se considera que se sigue guiando hasta este tiempo después de la última detección (s).
@@ -136,6 +143,10 @@ public struct ArbitroDeSalida: Sendable {
     private var momentoUltimaDeteccion = Date.distantPast
     private var guiando = false
     private var guiandoPorAncla = false
+    /// Modo inspección con histéresis (se decide con cada resultado del detector).
+    private var inspeccionando = false
+    /// Dónde está apoyado el objeto, si se conoce su punto 3D (D10).
+    private var apoyo: ApoyoDelObjeto?
     private var ultimaDireccionDicha: Direccion?
     private var encontradoAnunciado = false
     private var encontradoSenalizado = false
@@ -163,16 +174,24 @@ public struct ArbitroDeSalida: Sendable {
     /// Se está guiando con el ancla 3D porque el objeto no se ve en la imagen.
     public func guiandoConAncla(_ ahora: Date) -> Bool { guiandoPorAncla && guiandoAhora(ahora) }
 
-    /// Modo inspección: el objeto está (visto o por su ancla) a menos de `distanciaInspeccion`.
-    public func enInspeccion(_ ahora: Date = Date()) -> Bool {
-        guard guiandoAhora(ahora), let d = ultimaDeteccion?.distancia else { return false }
-        return d < distanciaInspeccion
-    }
+    /// Modo inspección: el objeto está (visto o por su ancla) a menos de `distanciaInspeccion`, o
+    /// todavía no se ha alejado más de `distanciaSalidaInspeccion`.
+    public func enInspeccion(_ ahora: Date = Date()) -> Bool { inspeccionando && guiandoAhora(ahora) }
+
+    /// Punto 3D del objeto y plano sobre el que está (D10); nil si no hay ancla 3D fiable.
+    public mutating func fijarApoyo(_ apoyo: ApoyoDelObjeto?) { self.apoyo = apoyo }
 
     /// En modo inspección, un peligro que puede ser la superficie de apoyo del objeto no cuenta.
     public func esApoyoDelObjeto(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
-        guard enInspeccion(ahora), estado.nivel == .peligro, !estado.pegadoACamara else { return false }
-        return estado.tipo == nil || estado.tipo == "mesa" || estado.tipo == "asiento"
+        enInspeccion(ahora) && estado.nivel == .peligro && puedeSerElApoyo(estado)
+    }
+
+    /// Condiciones a), b) y c) de la cabecera, sin mirar el nivel del aviso.
+    private func puedeSerElApoyo(_ estado: EstadoObstaculo) -> Bool {
+        guard !estado.pegadoACamara,
+              estado.tipo == nil || estado.tipo == "mesa" || estado.tipo == "asiento" else { return false }
+        guard let apoyo, let cima = estado.alturaCima else { return true }
+        return apoyo.explica(cimaDelObstaculo: cima)
     }
 
     func peligroReal(_ ahora: Date) -> Bool {
@@ -196,7 +215,8 @@ public struct ArbitroDeSalida: Sendable {
             // Centrado = toque fuerte y seco; hacia un lado = más débil (hay que girar el móvil).
             let intensidad = PatronHaptico.intensidad(paraCentrado: PatronSonoro.centrado(lateral: d.lateral))
             var intercalado: PatronDePulso?
-            if obstaculo.nivel == .precaucion, !enInspeccion(ahora) {
+            // En modo inspección la superficie de apoyo tampoco se intercala; lo que sobresale, sí.
+            if obstaculo.nivel == .precaucion, !(enInspeccion(ahora) && puedeSerElApoyo(obstaculo)) {
                 intercalado = .zumbido
             } else if obstaculo.nivel == .desconocido, guiandoPorAncla {
                 intercalado = .suave
@@ -289,6 +309,12 @@ public struct ArbitroDeSalida: Sendable {
         ultimaDeteccion = objetivo
         momentoUltimaDeteccion = ahora
         if recienVisto { localizacionPendiente = true }
+        if let d = objetivo.distancia {
+            if d < distanciaInspeccion { inspeccionando = true }
+            else if d > distanciaSalidaInspeccion { inspeccionando = false }
+        } else {
+            inspeccionando = false
+        }
 
         let encontrado = objetivo.direccion == .delante && (objetivo.distancia.map { $0 < distanciaEncontrado } ?? false)
         if let d = objetivo.distancia, d > distanciaEncontrado + histeresisEncontrado {  // se ha alejado
@@ -336,6 +362,8 @@ public struct ArbitroDeSalida: Sendable {
         if guiando, guiandoPorAncla || ahora.timeIntervalSince(momentoUltimaDeteccion) > tiempoPerdido {
             guiando = false
             guiandoPorAncla = false
+            inspeccionando = false
+            apoyo = nil
             ultimaDireccionDicha = nil
             localizacionPendiente = false
             encontradoAnunciado = false
@@ -366,6 +394,8 @@ public struct ArbitroDeSalida: Sendable {
         momentoUltimaDeteccion = .distantPast
         guiando = false
         guiandoPorAncla = false
+        inspeccionando = false
+        apoyo = nil
         ultimaDireccionDicha = nil
         localizacionPendiente = false
         perdidoPendiente = false

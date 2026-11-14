@@ -136,8 +136,17 @@ public struct PantallaPrincipal: View {
             String(format: "\nAncla 3D: %.2f m · %+.0f° horiz. · %+.0f° vert.", $0.distancia,
                    $0.azimut * 180 / .pi, $0.elevacion * 180 / .pi)
         } ?? ""
+        // Modo inspección (D10): de dónde sale la altura de referencia y cuánto sobresale el obstáculo.
+        let apoyo = coordinador.apoyo.map { apoyo -> String in
+            let plano = apoyo.alturaDelPlano.map { String(format: "plano %.0f cm bajo el objeto", (apoyo.objeto.y - $0) * 100) }
+                ?? "sin plano"
+            let cima = estado.alturaCima.map {
+                String(format: " · obstáculo %+.0f cm (tope %+.0f)", ($0 - apoyo.objeto.y) * 100, (apoyo.tope - apoyo.objeto.y) * 100)
+            } ?? ""
+            return "\nApoyo: \(plano)\(cima)"
+        } ?? ""
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
-            + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla
+            + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla + apoyo
             + "\n" + coordinador.estadoCodificador
             + "\n" + (voz.transcripcion.map { "Oído: «\($0)»\n" } ?? "") + voz.estado
     }

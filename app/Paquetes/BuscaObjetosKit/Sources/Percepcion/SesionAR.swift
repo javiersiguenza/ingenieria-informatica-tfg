@@ -15,6 +15,7 @@ public final class SesionAR: NSObject, ARSessionDelegate {
 
     private var consumidoresFotograma: [(ARFrame) -> Void] = []
     private var consumidoresAnclas: [([ARAnchor]) -> Void] = []
+    private var consumidoresAnclasRetiradas: [([ARAnchor]) -> Void] = []
 
     public override init() { super.init() }
 
@@ -49,6 +50,10 @@ public final class SesionAR: NSObject, ARSessionDelegate {
         consumidoresAnclas.append(consumidor)
     }
 
+    public func alRetirarAnclas(_ consumidor: @escaping ([ARAnchor]) -> Void) {
+        consumidoresAnclasRetiradas.append(consumidor)
+    }
+
     // MARK: - ARSessionDelegate (ARKit llama en la cola principal al no fijar delegateQueue)
 
     nonisolated public func session(_ session: ARSession, didUpdate frame: ARFrame) {
@@ -61,5 +66,9 @@ public final class SesionAR: NSObject, ARSessionDelegate {
 
     nonisolated public func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) {
         MainActor.assumeIsolated { consumidoresAnclas.forEach { $0(anchors) } }
+    }
+
+    nonisolated public func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
+        MainActor.assumeIsolated { consumidoresAnclasRetiradas.forEach { $0(anchors) } }
     }
 }

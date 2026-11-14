@@ -125,6 +125,24 @@ struct AnalisisDeObstaculosTests {
         #expect(abs(try #require(estado.distancia) - 0.8) < 0.01)
     }
 
+    /// RF-18 (D10): el estado dice hasta qué altura sube el obstáculo más cercano.
+    @Test func mideHastaDondeSubeElObstaculo() throws {
+        // Pared a 0,4 m que llena la imagen: sube unos 0,19 m por encima de la cámara (1,2 m).
+        let pared = try #require(evaluar(Self.mapa { _, _ in 0.4 }).estado.alturaCima)
+        #expect(pared > 1.30 && pared < 1.40)
+        // Mueble bajo: solo ocupa la mitad inferior de la imagen, así que no pasa de la cámara.
+        let bajo = evaluar(Self.mapa { _, v in v >= 24 ? 0.4 : 2.9 }).estado
+        #expect(bajo.nivel == .peligro)
+        let cima = try #require(bajo.alturaCima)
+        #expect(cima > 1.10 && cima <= 1.201)
+        // Lo que hay más de 10 cm por detrás del obstáculo no cuenta en su altura.
+        let conFondo = try #require(evaluar(Self.mapa { _, v in v >= 24 ? 0.4 : 0.9 }).estado.alturaCima)
+        #expect(abs(conFondo - cima) < 0.01)
+        // Sin obstáculo que avisar, o con algo pegado a la cámara, no hay altura.
+        #expect(evaluar(Self.mapa { _, _ in 2.0 }).estado.alturaCima == nil)
+        #expect(evaluar(Self.mapa(confianza: 0) { _, _ in 0.08 }).estado.alturaCima == nil)
+    }
+
     @Test func umbralesConfigurables() {
         let estricto = AnalisisDeObstaculos(distanciaPrecaucion: 2.5, distanciaPeligro: 1.0)
         let estado = estricto.evaluar(Self.mapa { _, _ in 0.8 }, intrinsecos: Self.k, camara: Self.camara(),
