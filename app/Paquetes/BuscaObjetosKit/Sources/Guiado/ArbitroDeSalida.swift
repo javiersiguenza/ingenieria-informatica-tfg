@@ -26,6 +26,11 @@
 //   c) no sobresale por encima del objeto (Nucleo/ApoyoDelObjeto): una mesa no lo hace; una pared, un
 //      mueble alto o una persona sí. Si falta la geometría (sin ancla 3D o sin altura del obstáculo),
 //      deciden solo a) y b): la geometría puede devolver un peligro, nunca quitarlo.
+// Obstáculo en el camino (2026-11-14): si mientras se guía hay un obstáculo
+// delante y el objeto está delante y más lejos, el aviso dice las dos cosas y qué hacer («Cuidado,
+// asiento a 40 centímetros en medio del camino. Ratón, justo detrás. Si puedes, apártalo o
+// rodéalo.») en vez de repetir «Cuidado, asiento». Se repite como mucho cada 8 s; en precaución se
+// dice una vez sin cortar el guiado, en peligro con prioridad de peligro.
 
 import Foundation
 import Nucleo
@@ -122,6 +127,11 @@ public struct ArbitroDeSalida: Sendable {
     public let separacionAvisosObstaculo: TimeInterval = 4
     /// Pasado este tiempo sin avisar, se recuerda el obstáculo aunque sea el mismo (s).
     public let recordatorioObstaculo: TimeInterval = 10
+    /// El objeto está «detrás» del obstáculo si queda al menos esto más lejos (m). La distancia al
+    /// obstáculo es horizontal y la del objeto en línea recta: el margen cubre la diferencia de altura.
+    public let margenDetrasDelObstaculo: Float = 0.15
+    /// Separación mínima entre dos avisos de obstáculo en el camino, salvo que pase a peligro (s).
+    public let recordatorioBloqueo: TimeInterval = 8
 
     /// RF-05: tiempo mínimo entre dos frases de guiado, sean del tipo que sean (s).
     public let separacionMinimaVoz: TimeInterval = 2
@@ -158,6 +168,10 @@ public struct ArbitroDeSalida: Sendable {
     private var ultimoAvisoObstaculo = Date.distantPast
     private var ultimoTipoAnunciado: String?
     private var ultimoNivelAnunciado: NivelAviso = .libre
+    /// Nombre del objeto que se busca, para los avisos de obstáculo en el camino.
+    private var nombreObjeto: String?
+    private var ultimoAvisoBloqueo = Date.distantPast
+    private var nivelBloqueoAnunciado: NivelAviso = .libre
 
     public init(distanciaPrecaucion: Float = 1.0, separacionAvisosObjeto: TimeInterval = 3) {
         self.distanciaPrecaucion = distanciaPrecaucion
@@ -192,6 +206,16 @@ public struct ArbitroDeSalida: Sendable {
               estado.tipo == nil || estado.tipo == "mesa" || estado.tipo == "asiento" else { return false }
         guard let apoyo, let cima = estado.alturaCima else { return true }
         return apoyo.explica(cimaDelObstaculo: cima)
+    }
+
+    /// El obstáculo está entre el usuario y el objeto que se guía: el objeto se ve delante y más lejos.
+    public func estaEnElCamino(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
+        guard guiandoAhora(ahora), estado.nivel >= .precaucion, !estado.pegadoACamara,
+              estado.tipo != "pared", estado.tipo != "ventana",
+              let distanciaObstaculo = estado.distancia, let objetivo = ultimaDeteccion,
+              objetivo.direccion == .delante, let distanciaObjeto = objetivo.distancia,
+              !esApoyoDelObjeto(estado, ahora: ahora) else { return false }
+        return distanciaObjeto > distanciaObstaculo + margenDetrasDelObstaculo
     }
 
     func peligroReal(_ ahora: Date) -> Bool {
@@ -264,6 +288,11 @@ public struct ArbitroDeSalida: Sendable {
         }
         guard nuevo.nivel != .libre, !esApoyoDelObjeto(nuevo, ahora: ahora),
               let distancia = nuevo.distancia else { return decision }
+        if estaEnElCamino(nuevo, ahora: ahora) {
+            decision.voz = avisoDeBloqueo(nuevo, distancia: distancia, ahora: ahora)
+            return decision
+        }
+        if ahora.timeIntervalSince(ultimoAvisoBloqueo) > separacionAvisosObstaculo { nivelBloqueoAnunciado = .libre }
         // Mientras se guía, la precaución no se dice: solo el peligro interrumpe el guiado.
         if guiandoAhora(ahora), nuevo.nivel != .peligro { return decision }
         let transcurrido = ahora.timeIntervalSince(ultimoAvisoObstaculo)
@@ -285,6 +314,25 @@ public struct ArbitroDeSalida: Sendable {
         return decision
     }
 
+    /// Aviso de obstáculo en el camino hacia el objeto, si toca decirlo ahora.
+    private mutating func avisoDeBloqueo(_ estado: EstadoObstaculo, distancia: Float, ahora: Date) -> MensajeHablado? {
+        let transcurrido = ahora.timeIntervalSince(ultimoAvisoBloqueo)
+        let sube = estado.nivel > nivelBloqueoAnunciado
+        guard (sube && transcurrido > 1.5) || transcurrido > recordatorioBloqueo else { return nil }
+        let tipo = estado.tipo ?? "obstáculo"
+        let pronombre = tipo == "mesa" || tipo == "puerta" ? "la" : "lo"
+        let nombre = nombreObjeto.map { "\($0.prefix(1).uppercased())\($0.dropFirst())" } ?? "El objeto"
+        let texto = "Cuidado, \(tipo) a \(Formatos.distanciaHablada(distancia)) en medio del camino. "
+            + "\(nombre), justo detrás. Si puedes, apárta\(pronombre) o rodéa\(pronombre)."
+        ultimoAvisoBloqueo = ahora
+        nivelBloqueoAnunciado = estado.nivel
+        // El aviso general no debe repetir lo mismo justo después.
+        ultimoAvisoObstaculo = ahora
+        ultimoTipoAnunciado = estado.tipo ?? ultimoTipoAnunciado
+        ultimoNivelAnunciado = max(ultimoNivelAnunciado, estado.nivel)
+        return MensajeHablado(texto, prioridad: estado.nivel == .peligro ? .peligro : .novedad)
+    }
+
     /// Resultado del detector en cada fotograma procesado (nil = no se ve el objeto) → vibración,
     /// sonido, frases y señales de hito del guiado.
     ///
@@ -300,6 +348,7 @@ public struct ArbitroDeSalida: Sendable {
             Objetivo(direccion: $0.direccion, distancia: $0.distancia, lateral: PatronSonoro.lateral(azimut: $0.azimut))
         }
         guard let objetivo = visto ?? porAncla else { return alNoSaberDondeEsta(ahora) }
+        nombreObjeto = nombre
 
         // Verlo por primera vez, o volver a verlo tras guiar con el ancla, es una novedad.
         let recienVisto = visto != nil && (!guiando || guiandoPorAncla)
@@ -403,5 +452,8 @@ public struct ArbitroDeSalida: Sendable {
         encontradoSenalizado = false
         ultimaSenalLocalizado = .distantPast
         ultimoAvisoObjeto = ahora ?? .distantPast
+        nombreObjeto = nil
+        ultimoAvisoBloqueo = .distantPast
+        nivelBloqueoAnunciado = .libre
     }
 }

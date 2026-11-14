@@ -402,6 +402,85 @@ struct ArbitroInspeccionTests {
     }
 }
 
+/// Prueba en el iPhone del 2026-11-14: ratón detectado y una silla delante, entre él y el ratón.
+@Suite("Árbitro: obstáculo en el camino hacia el objeto")
+struct ArbitroObstaculoEnElCaminoTests {
+    static let frase = "Cuidado, asiento a 40 centímetros en medio del camino. Ratón, justo detrás. Si puedes, apártalo o rodéalo."
+
+    @Test func diceQueElObjetoEstaDetrasYQueHacer() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
+        let silla = EstadoObstaculo(distancia: 0.4, tipo: "asiento", nivel: .peligro)
+        #expect(a.estaEnElCamino(silla, ahora: t0 + 0.1))
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: silla, ahora: t0 + 0.1)
+        #expect(d.voz == MensajeHablado(Self.frase, prioridad: .peligro))
+        #expect(d.haptica.patron == .zumbido)  // sigue siendo un peligro
+    }
+
+    @Test func noLoRepiteMientrasLaSillaSigaAhi() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
+        var anterior = EstadoObstaculo()
+        var frases: [Double] = []
+        // La distancia medida oscila y la clasificación parpadea durante 20 s.
+        for i in 0..<200 {
+            let t = Double(i) * 0.1
+            if i % 10 == 0 { _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0 + t) }
+            let nuevo = EstadoObstaculo(distancia: 0.38 + Float(i % 5) * 0.01, tipo: i % 7 == 0 ? nil : "asiento",
+                                        nivel: .peligro)
+            if a.alCambiarObstaculo(de: anterior, a: nuevo, ahora: t0 + t + 0.05).voz != nil { frases.append(t) }
+            anterior = nuevo
+        }
+        #expect(frases.count == 3)  // al empezar y cada 8 s
+        #expect(zip(frases, frases.dropFirst()).allSatisfy { $1 - $0 > 8 })
+    }
+
+    @Test func enPrecaucionSeDiceUnaVezSinCortarElGuiado() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.6), nombre: "ratón", ahora: t0)
+        let lejos = EstadoObstaculo(distancia: 0.8, tipo: "asiento", nivel: .precaucion)
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: lejos, ahora: t0 + 0.1)
+        #expect(d.voz?.prioridad == .novedad)
+        #expect(d.voz?.texto.hasPrefix("Cuidado, asiento a 80 centímetros en medio del camino.") == true)
+        #expect(d.haptica.patron == .toque && d.haptica.intercalado == .zumbido)
+        // Al acercarse a peligro se vuelve a decir, ya como peligro.
+        let cerca = EstadoObstaculo(distancia: 0.45, tipo: "asiento", nivel: .peligro)
+        #expect(a.alCambiarObstaculo(de: lejos, a: cerca, ahora: t0 + 1).voz == nil)  // < 1,5 s
+        #expect(a.alCambiarObstaculo(de: cerca, a: cerca.conDistancia(0.44), ahora: t0 + 2).voz?.prioridad == .peligro)
+    }
+
+    @Test func conOtroTipoCambiaElPronombre() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2), nombre: "gafas negras", ahora: t0)
+        let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: EstadoObstaculo(distancia: 0.4, tipo: "mesa", nivel: .peligro),
+                                     ahora: t0 + 0.1)
+        #expect(d.voz?.texto == "Cuidado, mesa a 40 centímetros en medio del camino. Gafas negras, justo detrás. Si puedes, apártala o rodéala.")
+    }
+
+    @Test func siNoEstaEnElCaminoEsElAvisoDeSiempre() {
+        let silla = EstadoObstaculo(distancia: 0.4, tipo: "asiento", nivel: .peligro)
+        // Objeto a un lado.
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2, x: 0.7), nombre: "ratón", ahora: t0)
+        #expect(a.alCambiarObstaculo(de: EstadoObstaculo(), a: silla, ahora: t0 + 0.1).voz?.texto
+                == "Cuidado, asiento a 40 centímetros")
+        // Objeto más cerca que el obstáculo (el obstáculo no tapa el camino).
+        var b = ArbitroDeSalida()
+        _ = b.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
+        #expect(!b.estaEnElCamino(EstadoObstaculo(distancia: 0.4, tipo: "asiento", nivel: .peligro, alturaCima: 2), ahora: t0))
+        // Una pared no se puede apartar; sin guiado tampoco hay objeto del que hablar.
+        var c = ArbitroDeSalida()
+        _ = c.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
+        #expect(!c.estaEnElCamino(EstadoObstaculo(distancia: 0.4, tipo: "pared", nivel: .peligro), ahora: t0))
+        #expect(!c.estaEnElCamino(silla, ahora: t0 + 5))
+        #expect(!ArbitroDeSalida().estaEnElCamino(silla, ahora: t0))
+    }
+}
+
+private extension EstadoObstaculo {
+    func conDistancia(_ d: Float) -> EstadoObstaculo { var e = self; e.distancia = d; return e }
+}
+
 @Suite("Árbitro: patrones, sonido y ritmo de la voz (D09: RF-04, RF-05, RF-17)")
 struct ArbitroMultimodalTests {
     @Test func cadaEstadoTieneSuPatronDeVibracion() {
@@ -430,7 +509,8 @@ struct ArbitroMultimodalTests {
 
     @Test func laPrecaucionSeIntercalaSinCortarElGuiado() {
         var a = ArbitroDeSalida()
-        _ = a.alDetectarObjeto(raton(1.5), nombre: "ratón", ahora: t0)
+        // Ratón a un lado: la silla no está en el camino hacia él (si lo estuviera, se diría).
+        _ = a.alDetectarObjeto(raton(1.5, x: 0.7), nombre: "ratón", ahora: t0)
         let silla = EstadoObstaculo(distancia: 0.8, tipo: "asiento", nivel: .precaucion)
         let d = a.alCambiarObstaculo(de: EstadoObstaculo(), a: silla, ahora: t0 + 0.1)
         #expect(d.haptica.patron == .toque && d.haptica.intercalado == .zumbido)
