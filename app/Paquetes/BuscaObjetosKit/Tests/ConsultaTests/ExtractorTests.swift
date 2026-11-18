@@ -83,6 +83,22 @@ struct ExtractorTests {
         #expect(p.idDiccionario == "cepillo_dientes")
     }
 
+    @Test func confirmarYNegarElFinDeLaBusqueda() {
+        for frase in ["Ya lo tengo", "lo tengo", "Sí", "sí, lo tengo", "las tengo", "lo he encontrado", "encontradas",
+                      "ya está", "la tengo en la mano, gracias", "ya los he cogido"] {
+            #expect(Self.extractor.interpretar(frase) == .confirmar, "«\(frase)»")
+        }
+        for frase in ["No", "todavía no", "aún no lo tengo", "sigue buscando", "no es eso"] {
+            #expect(Self.extractor.interpretar(frase) == .negar, "«\(frase)»")
+        }
+        // Siguen siendo peticiones de búsqueda.
+        for frase in ["no encuentro mis gafas", "tengo que buscar las llaves", "no sé dónde está el móvil"] {
+            guard case .buscar = Self.extractor.interpretar(frase) else {
+                Issue.record("«\(frase)» debería ser una búsqueda"); continue
+            }
+        }
+    }
+
     @Test func cancelarSinConfundirConPreposicion() {
         #expect(Self.extractor.interpretar("para") == .cancelar)
         #expect(Self.extractor.interpretar("Cancela, por favor") == .cancelar)

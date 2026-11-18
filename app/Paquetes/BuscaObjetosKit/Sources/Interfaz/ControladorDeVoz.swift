@@ -99,6 +99,20 @@ public final class ControladorDeVoz {
             }
             if accion == .verificar { rutaLenta.verificar() } else { rutaLenta.describir() }
             estado = accion == .verificar ? "Voz: ¿es esto?" : "Voz: ¿qué hay delante?"
+        case .confirmar:
+            if coordinador.estado == .reposo {
+                coordinador.decir("No hay ninguna búsqueda en marcha.")
+            } else {
+                coordinador.confirmarEncontrado()
+            }
+            estado = "Voz: lo tengo"
+        case .negar:
+            if coordinador.preguntaPendiente {
+                coordinador.negarEncontrado()
+            } else {
+                coordinador.decir(coordinador.estado == .reposo ? "No hay ninguna búsqueda en marcha." : "Sigo buscando")
+            }
+            estado = "Voz: no"
         case .responder(let texto):
             coordinador.decir(texto)
             estado = "Voz: \(texto)"

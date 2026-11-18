@@ -28,6 +28,10 @@ public enum SenalDeHito: Sendable, Equatable, CaseIterable {
     case encontrado
     /// Se ha dejado de saber dónde está.
     case perdido
+    /// La app pregunta «¿Lo tienes?» y pausa el guiado (D15).
+    case pregunta
+    /// El usuario confirma que tiene el objeto: fin de la búsqueda (D15).
+    case terminado
 }
 
 /// Un evento háptico elemental, independiente de Core Haptics.
@@ -88,7 +92,8 @@ public enum PatronHaptico {
     }
 
     /// Eventos de cada señal de hito: dos toques (localizado), tres toques crecientes y un zumbido
-    /// (encontrado) y un zumbido largo y débil (perdido).
+    /// (encontrado), un zumbido largo y débil (perdido), dos toques medios y
+    /// separados (pregunta) y un toque fuerte seguido de un zumbido largo (terminado).
     public static func eventos(hito: SenalDeHito) -> [EventoHaptico] {
         switch hito {
         case .localizado:
@@ -101,6 +106,12 @@ public enum PatronHaptico {
                     EventoHaptico(tiempo: 0.32, duracion: 0.35, intensidad: 1, nitidez: 0.5)]
         case .perdido:
             return [EventoHaptico(tiempo: 0, duracion: 0.5, intensidad: 0.5, nitidez: 0)]
+        case .pregunta:
+            return [EventoHaptico(tiempo: 0, intensidad: 0.7, nitidez: 0.6),
+                    EventoHaptico(tiempo: 0.25, intensidad: 0.7, nitidez: 0.6)]
+        case .terminado:
+            return [EventoHaptico(tiempo: 0, intensidad: 1, nitidez: 1),
+                    EventoHaptico(tiempo: 0.15, duracion: 0.6, intensidad: 1, nitidez: 0.3)]
         }
     }
 

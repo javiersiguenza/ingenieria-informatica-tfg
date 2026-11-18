@@ -3,7 +3,8 @@
 //
 // Pantalla principal: cámara, estado de obstáculos y, en modo de pruebas, selector del objeto con la
 // caja detectada y los tiempos del detector. La búsqueda se pide por voz (D07: botón «Hablar» o
-// Magic Tap); el selector queda como modo de pruebas. La accesibilidad completa llega con D11.
+// Magic Tap); el selector queda como modo de pruebas. La búsqueda termina con «Lo tengo» (botón, voz,
+// o Magic Tap cuando la app pregunta «¿Lo tienes?», D15). La accesibilidad completa llega con D11.
 
 import ARKit
 import Consulta
@@ -44,12 +45,16 @@ public struct PantallaPrincipal: View {
                     .padding(.horizontal)
                 Spacer()
                 if rutaLenta.disponible { BotonesRutaLenta(rutaLenta: rutaLenta, hayBusqueda: coordinador.consulta != nil) }
+                if coordinador.estado != .reposo { BotonLoTengo(coordinador: coordinador) }
                 BotonHablar(voz: voz)
                 panel
             }
         }
-        // Magic Tap (doble toque con dos dedos con VoiceOver): hablar desde cualquier punto (D07).
-        .accessibilityAction(.magicTap) { voz.alternar() }
+        // Magic Tap (doble toque con dos dedos con VoiceOver): hablar desde cualquier punto (D07) o,
+        // si la app acaba de preguntar «¿Lo tienes?», confirmar que se tiene el objeto (D15).
+        .accessibilityAction(.magicTap) {
+            if coordinador.preguntaPendiente { coordinador.confirmarEncontrado() } else { voz.alternar() }
+        }
         // Al volver a primer plano se envían las métricas pendientes, si el envío está activado (D12).
         .onChange(of: fase) { _, nueva in
             if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
@@ -131,6 +136,9 @@ public struct PantallaPrincipal: View {
     }
 
     private var titulo: String {
+        if coordinador.preguntaPendiente, let consulta = coordinador.consulta {
+            return "¿Tienes \(consulta.nombre)? Pulsa «Lo tengo»"
+        }
         if guiando, let consulta = coordinador.consulta {
             // Sin detección en este fotograma se guía con el ancla 3D (D08).
             if coordinador.deteccion == nil, let ancla = coordinador.ancla {
@@ -169,10 +177,19 @@ public struct PantallaPrincipal: View {
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
             + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla + apoyo
             + "\n" + coordinador.estadoCodificador + "\n" + rutaLenta.estado
+            + "\n" + textoDeFin
             + "\n" + (voz.transcripcion.map { "Oído: «\($0)»\n" } ?? "") + voz.estado
     }
 
+    /// Diagnóstico del fin de la búsqueda (D15): preguntas automáticas y cómo acabó la última.
+    private var textoDeFin: String {
+        let p = coordinador.preguntasDeFin
+        let preguntas = "Fin: ¿lo tienes? ×\(p.values.reduce(0, +)) (oclusión \(p[.oclusion] ?? 0), movido \(p[.desplazado] ?? 0))"
+        return preguntas + (coordinador.ultimoFin.map { " · última: \($0)" } ?? "")
+    }
+
     private var colorFondo: Color {
+        if coordinador.preguntaPendiente { return .orange }
         if guiando { return .green }
         switch coordinador.obstaculo.nivel {
         case .desconocido: return .gray
@@ -198,6 +215,24 @@ struct BotonHablar: View {
         .tint(voz.escuchando ? .red : .blue)
         .padding(.horizontal)
         .accessibilityHint("Di qué objeto buscas, por ejemplo: dónde están mis gafas")
+    }
+}
+
+/// «Lo tengo» (D15): la búsqueda solo termina con éxito cuando el usuario lo confirma. Se resalta
+/// cuando la app pregunta «¿Lo tienes?».
+struct BotonLoTengo: View {
+    let coordinador: CoordinadorDeBusqueda
+
+    var body: some View {
+        Button { coordinador.confirmarEncontrado() } label: {
+            Label("Lo tengo", systemImage: "hand.raised.fill")
+                .font(.title2.bold())
+                .frame(maxWidth: .infinity, minHeight: coordinador.preguntaPendiente ? 80 : 56)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(coordinador.preguntaPendiente ? .orange : .green)
+        .padding(.horizontal)
+        .accessibilityHint("Termina la búsqueda: ya tienes el objeto en la mano")
     }
 }
 

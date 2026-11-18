@@ -33,6 +33,10 @@ public enum IntencionDeVoz: Equatable, Sendable {
     case verificar
     /// «¿Qué hay delante?»: describir con la ruta lenta lo que enfoca la cámara.
     case describir
+    /// «Ya lo tengo», «sí»: el usuario confirma que tiene el objeto (D15).
+    case confirmar
+    /// «No», «todavía no»: respuesta negativa a «¿Lo tienes?» (D15).
+    case negar
     case noEntendida
 }
 
@@ -98,6 +102,8 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
         if Self.esCancelar(plegados) { return .cancelar }
         if Self.esVerificar(plegados) { return .verificar }
         if Self.esDescribir(plegados) { return .describir }
+        if Self.esConfirmar(plegados) { return .confirmar }
+        if Self.esNegar(plegados) { return .negar }
 
         if let (inicio, fin, nombre) = coincidencia(en: plegados) {
             let (atributos, sinTraducir, finAtributos) = Self.atributos(plegados, desde: fin, original: tokens)
@@ -303,6 +309,31 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
                 "que hay en frente", "que hay enfrente", "que ves", "que estas viendo", "que tengo delante",
                 "que tengo aqui", "que es esto", "que es eso", "que hay delante de mi", "que tengo delante de mi", "que tengo enfrente"]
             .contains(frase)
+    }
+
+    /// «Ya lo tengo», «los tengo», «lo he encontrado», «sí», «ya está» (D15). Solo frases completas:
+    /// «no encuentro mis gafas» o «tengo que buscar las llaves» siguen siendo peticiones.
+    static func esConfirmar(_ p: [String]) -> Bool {
+        let n = nucleo(p.filter { $0 != "gracias" })
+        let frase = n.joined(separator: " ")
+        let pronombres = ["lo", "la", "los", "las"]
+        var frases: Set<String> = ["si", "si si", "esta", "encontrado", "encontrada", "encontrados", "encontradas",
+                                   "lo encontre", "la encontre", "los encontre", "las encontre", "tengo"]
+        for pr in pronombres {
+            for base in ["\(pr) tengo", "\(pr) he encontrado", "\(pr) he cogido", "\(pr) cogi"] {
+                frases.formUnion([base, "si \(base)", "\(base) en la mano", "si \(base) en la mano"])
+            }
+        }
+        return frases.contains(frase)
+    }
+
+    /// «No», «todavía no», «no lo tengo», «sigue buscando» (D15).
+    static func esNegar(_ p: [String]) -> Bool {
+        let frase = nucleo(p.filter { $0 != "gracias" }).joined(separator: " ")
+        var frases: Set<String> = ["no", "no no", "todavia no", "aun no", "sigue", "sigue buscando", "continua",
+                                   "continua buscando", "sigue guiando", "no es", "no es eso"]
+        for pr in ["lo", "la", "los", "las"] { frases.formUnion(["no \(pr) tengo", "todavia no \(pr) tengo", "aun no \(pr) tengo"]) }
+        return frases.contains(frase)
     }
 
     /// Quita la fórmula de petición, los determinantes y la cortesía final: «busca la agenda roja por favor» → «agenda roja».

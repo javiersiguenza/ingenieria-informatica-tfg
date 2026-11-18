@@ -10,6 +10,9 @@ public enum AccionDeVoz: Equatable, Sendable {
     /// Ruta lenta (D14): «¿es esto?» y «¿qué hay delante?».
     case verificar
     case describir
+    /// Fin de la búsqueda (D15): «ya lo tengo» y respuesta negativa a «¿Lo tienes?».
+    case confirmar
+    case negar
     /// Objeto del diccionario sin atributos: vector precalculado, instantáneo.
     case buscarEnDiccionario(nombre: String, dicho: String)
     /// Objeto del diccionario con atributos ("red mug"): vector con el codificador de respaldo,
@@ -38,6 +41,10 @@ public enum PlanificadorDeVoz {
             return (.verificar, nil)
         case .describir:
             return (.describir, nil)
+        case .confirmar:
+            return (.confirmar, nil)
+        case .negar:
+            return (.negar, nil)
         case .noEntendida:
             return (.responder("No te he entendido. Di, por ejemplo: dónde están mis gafas."), nil)
         case .buscar(let p):

@@ -69,7 +69,8 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | GrabadorDeSesion, ResumenDeLatencias, SesionDeMetricas | Datos | Hecho, con pruebas (lógica pura): cada búsqueda se resume en el JSON que admite la plataforma: latencia por etapa (n, media, p50, p95, máximo; `total` = de la captura del fotograma a la señal), hitos (localizado, perdido, recuperado, alcance), avisos de obstáculos y rachas del filtro de tamaño. Nunca imágenes, audio ni lo dicho por el usuario; el nombre del objeto solo si es del diccionario | D12 |
 | AlmacenSwiftData, ColaDeEnvio, ClientePlataforma, Llavero, RegistroDeMetricasLocal | Datos | Hecho, con pruebas (salvo el llavero, que solo existe en el dispositivo): las búsquedas se guardan en el teléfono sin red ni cuenta (SwiftData, fuera de la copia de iCloud); el envío es opcional y está desactivado por defecto; lotes de ≤ 20 búsquedas y < 1,5 MB, reintentos con espera creciente, token de dispositivo en el llavero. Sin `PLATAFORMA_URL` en `project.yml` (hasta S06) solo se guarda. Falta el envío real desde el iPhone (S06), el texto informativo y el borrado (D16) | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
-| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12; hoy todas terminan como «cancelado»: «encontrado» y «tiempo» llegan con D15); falta la máquina de estados completa | D07–D10, D12, D15 |
+| CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12) + fin de la búsqueda (D15): termina con «encontrado» solo si el usuario lo confirma, «tiempo» a los 3 min y «cancelado» en los demás casos | D07–D10, D12, D15 |
+| VigilanteDeFin, FinDeBusqueda | Nucleo | Hecho (D15), con pruebas: pregunta «¿Lo tienes?» y pausa el guiado si algo tapa el objeto al alcance (LiDAR más cerca que su ancla) o si el objeto se mueve > 10 cm en modo inspección; sin respuesta, reanuda al volver a verlo tras 5 s o a los 15 s; no vuelve a preguntar en 10 s. Nunca termina la búsqueda por su cuenta | D15 |
 | VerificadorVisual + VerificadorMLX (Verificacion), PreguntaVisual (Nucleo), ControladorDeRutaLenta (Interfaz) | Verificacion / Nucleo / Interfaz | Hecho (Should): ruta lenta bajo demanda con FastVLM-0.5B a 8 bits en MLX Swift. «¿Es esto?» recorta la caja del detector (+50 % por lado) o el centro de la imagen y pregunta sí o no; «¿Qué hay?» describe el fotograma y Translation lo pasa al español. Botones y voz («¿es esto?», «¿qué hay delante?»); el detector y el guiado se pausan mientras responde, los obstáculos no. El modelo se carga al primer uso y se libera con aviso de memoria o en segundo plano. Pregunta, recorte y respuesta con pruebas; el modelo solo se prueba en el iPhone (`-MedirRutaLenta`). Exactitud en COCO/LVIS 68 % (no llega al 80 % provisional de RF-07): ver `modelos/vlm/README.md` | D14 |
 
 ## Métricas (D12)
@@ -99,6 +100,25 @@ después `servidor/tests/test_contrato_app.py`.
 Los modelos Core ML no se versionan. El detector (YOLOE-26 L pal8) se genera con `modelos/` y
 `preparar_app.py` lo copia a `BuscaObjetos/Generado/` (ver `modelos/README.md`); el codificador de
 texto MobileCLIP2-B (pal8) también: `preparar_app.py` copia los dos. Licencias en `THIRD_PARTY_LICENSES.md`.
+
+## Fin de la búsqueda (D15)
+
+La búsqueda solo termina con éxito cuando el usuario lo confirma: botón «Lo tengo» (visible durante
+toda la búsqueda), la voz («ya lo tengo», «sí», «lo he encontrado») o el Magic Tap **cuando la app
+acaba de preguntar «¿Lo tienes?»** (en el resto de casos el Magic Tap sigue abriendo el micrófono).
+Al confirmar suena la señal `terminado`, se dice «Hecho. Búsqueda de … terminada.» y la métrica se
+cierra con `resultado = encontrado` y la duración desde el inicio. A los 3 minutos sin confirmar
+termina con `resultado = tiempo` (`FinDeBusqueda.tiempoMaximo`).
+
+La pregunta automática (`Nucleo/VigilanteDeFin`) solo pregunta y pausa el guiado (vibración, tono y
+frases); los obstáculos se siguen avisando. Indicios: (1) **oclusión al alcance**: el objeto se veía
+a < 0,35 m, deja de detectarse y durante 0,6 s el LiDAR mide en el píxel del ancla al menos 5 cm
+menos que la profundidad del ancla (la mano delante); (2) **objeto movido**: en modo inspección, tres
+medidas seguidas a más de 10 cm del punto de referencia (media de las tres primeras medidas en
+inspección). «No» o «sigue buscando» reanudan al momento. La pose de la mano de Vision (tercer
+indicio opcional del plan) no se ha implementado. En la pantalla de pruebas la línea «Fin» cuenta las
+preguntas por indicio, para comprobar en el iPhone que no saltan en falso. Las preguntas no se
+registran en las métricas (el servidor no admite ese evento sin una migración nueva).
 
 ## Ruta lenta (D14)
 

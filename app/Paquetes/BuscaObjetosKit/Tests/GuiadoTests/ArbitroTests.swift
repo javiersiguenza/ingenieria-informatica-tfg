@@ -635,3 +635,33 @@ struct PoliticaDeVozTests {
         #expect(PoliticaDeVoz.accion(para: .peligro, enCurso: nil, enPausa: true) == .descartar)
     }
 }
+
+@Suite("Árbitro: guiado en pausa mientras se pregunta «¿Lo tienes?» (D15)")
+struct ArbitroPausaTests {
+    @Test func enPausaNoGuiaPeroAvisaDelPeligro() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0)
+        a.guiadoEnPausa = true
+        let d = a.alDetectarObjeto(raton(0.25), nombre: "ratón", ahora: t0 + 3)
+        #expect(d.haptica == .silencio)
+        #expect(d.sonido == nil)
+        #expect(d.voz == nil && d.hito == nil)
+        #expect(a.guiandoAhora(t0 + 3))  // sigue sabiendo dónde está
+        let peligro = a.alCambiarObstaculo(de: EstadoObstaculo(),
+                                           a: EstadoObstaculo(distancia: 0.3, tipo: "pared", nivel: .peligro), ahora: t0 + 4)
+        #expect(peligro.haptica.patron == .zumbido)
+        #expect(peligro.voz?.prioridad == .peligro)
+    }
+
+    @Test func alReanudarVuelveElGuiadoYNuevaBusquedaQuitaLaPausa() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
+        a.guiadoEnPausa = true
+        #expect(a.haptica(t0 + 0.5) == .silencio)
+        a.guiadoEnPausa = false
+        #expect(a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0 + 1).haptica.patron == .toque)
+        a.guiadoEnPausa = true
+        a.reiniciarGuiado(ahora: t0 + 2)
+        #expect(!a.guiadoEnPausa)
+    }
+}

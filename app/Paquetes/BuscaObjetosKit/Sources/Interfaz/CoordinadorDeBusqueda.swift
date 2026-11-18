@@ -2,9 +2,9 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Une los módulos: sesión AR → monitor de obstáculos y detector → árbitro → háptica, sonido y voz
-// (D09). La máquina de estados completa de la búsqueda (figura A6) se termina con D15; por ahora:
-// reposo → buscando ⇄ guiando ⇄ inspección (D10) ⇄ fuera de encuadre (ancla 3D, D08), con el objeto elegido
-// en un selector o escrito en inglés (modo de pruebas; el texto libre usa el codificador, D05).
+// (D09). Estados (figura A6): reposo → buscando ⇄ guiando ⇄ inspección (D10) ⇄ fuera de encuadre
+// (ancla 3D, D08) → encontrado («¿Lo tienes?», D15) → reposo. La búsqueda termina solo cuando el
+// usuario confirma que tiene el objeto, cuando la cancela o cuando se agota el tiempo máximo (D15).
 
 import ARKit
 import Consulta
@@ -48,6 +48,12 @@ public final class CoordinadorDeBusqueda {
         }
     }
     public var errorSoporte: String? { sesion.errorSoporte }
+    /// La app ha preguntado «¿Lo tienes?» y espera respuesta (D15): el Magic Tap confirma.
+    public var preguntaPendiente: Bool { estado == .encontrado }
+    /// Preguntas automáticas de la búsqueda en curso, por indicio (diagnóstico, D15).
+    public private(set) var preguntasDeFin: [IndicioDeFin: Int] = [:]
+    /// Cómo terminó la última búsqueda (diagnóstico, D15).
+    public private(set) var ultimoFin: String?
     /// Estado del codificador de texto de respaldo (carga, autocomprobación y último tiempo).
     public private(set) var estadoCodificador = "Codificador de texto: no incluido en la app"
     public private(set) var codificadorListo = false
@@ -69,6 +75,13 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private let haptica = GuiaHaptica()
     @ObservationIgnored private let sonora = GuiaSonora()
     @ObservationIgnored private let locutor = Locutor()
+
+    /// Fin de la búsqueda (D15): cuándo preguntar «¿Lo tienes?» y el tiempo máximo.
+    @ObservationIgnored private var vigilante = VigilanteDeFin()
+    @ObservationIgnored private var temporizador: Task<Void, Never>?
+    @ObservationIgnored private var numeroDeBusqueda = 0
+    /// Mapa de profundidad del último fotograma (para ver si algo tapa el ancla, D15).
+    @ObservationIgnored private var profundidadActual: CVPixelBuffer?
 
     @ObservationIgnored private let intervaloAnalisis: TimeInterval = 0.1
     @ObservationIgnored private var ultimoAnalisis: TimeInterval = 0
@@ -182,6 +195,9 @@ public final class CoordinadorDeBusqueda {
         olvidarAncla()
         deteccion = nil
         estado = .buscando
+        vigilante.reiniciar()
+        preguntasDeFin = [:]
+        programarTiempoMaximo()
         // Si había otra búsqueda abierta, el registro la cierra como cancelada.
         metricas.iniciarBusqueda(consulta, preparacion: preparacion)
         locutor.decir(MensajeHablado("Buscando \(nombre)", prioridad: .novedad))
@@ -202,7 +218,89 @@ public final class CoordinadorDeBusqueda {
     var diccionarioCargado: DiccionarioDeConsultas? { diccionario }
     var codificadorActual: CodificadorConDiccionario { codificador }
 
-    public func cancelar() { terminar(.cancelado) }
+    public func cancelar() {
+        if estado != .reposo { ultimoFin = "cancelada" }
+        terminar(.cancelado)
+    }
+
+    // MARK: - Fin de la búsqueda (D15)
+
+    /// «Lo tengo» (botón, Magic Tap tras la pregunta o voz): única forma de terminar con éxito.
+    public func confirmarEncontrado() {
+        guard estado != .reposo, let nombre = consulta?.nombre else { return }
+        ultimoFin = "encontrado (confirmado)"
+        terminar(.encontrado)
+        emitirHito(.terminado)
+        locutor.decir(MensajeHablado(FinDeBusqueda.fraseConfirmado(nombre: nombre), prioridad: .novedad))
+    }
+
+    /// «No» a «¿Lo tienes?»: se vuelve a guiar sin esperar.
+    public func negarEncontrado() {
+        guard estado == .encontrado else { return }
+        vigilante.negar(ahora: CACurrentMediaTime())
+        reanudarGuiado()
+        locutor.decir(MensajeHablado("Sigo guiando", prioridad: .novedad))
+    }
+
+    private func programarTiempoMaximo() {
+        temporizador?.cancel()
+        numeroDeBusqueda += 1
+        let numero = numeroDeBusqueda
+        temporizador = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(FinDeBusqueda.tiempoMaximo))
+            guard !Task.isCancelled else { return }
+            self?.agotarTiempo(numero)
+        }
+    }
+
+    private func agotarTiempo(_ numero: Int) {
+        guard numero == numeroDeBusqueda, estado != .reposo, let nombre = consulta?.nombre else { return }
+        ultimoFin = "tiempo agotado"
+        terminar(.tiempo)
+        emitirHito(.perdido)
+        locutor.decir(MensajeHablado(FinDeBusqueda.fraseTiempoAgotado(nombre: nombre), prioridad: .novedad))
+    }
+
+    private func preguntarSiLoTiene(_ indicio: IndicioDeFin) {
+        let primera = preguntasDeFin.values.reduce(0, +) == 0
+        preguntasDeFin = vigilante.preguntas
+        estado = .encontrado
+        arbitro.guiadoEnPausa = true
+        haptica.aplicar(arbitro.haptica(Date()))
+        sonora.salida = nil
+        emitirHito(.pregunta)
+        locutor.decir(MensajeHablado(FinDeBusqueda.frasePregunta(primera: primera), prioridad: .novedad))
+        print("[fin] ¿Lo tienes? (indicio: \(indicio.rawValue))")
+    }
+
+    private func reanudarGuiado() {
+        arbitro.guiadoEnPausa = false
+        // El siguiente resultado del detector fija el estado real (guiando, inspección…).
+        estado = arbitro.guiandoAhora(Date()) ? (arbitro.enInspeccion() ? .inspeccion : .guiando) : .buscando
+        haptica.aplicar(arbitro.haptica(Date()))
+    }
+
+    private func emitirHito(_ hito: SenalDeHito) {
+        haptica.senalar(hito)
+        if sonidoActivo { sonora.senalar(hito) }
+    }
+
+    /// Lo que el vigilante necesita saber del fotograma: si se ve el objeto, dónde se ha medido y si
+    /// el LiDAR ve algo delante de su ancla.
+    private func observacionDeFin(_ deteccion: Deteccion?, camara: PoseDeCamara?) -> ObservacionDeFin {
+        var o = ObservacionDeFin(visto: deteccion != nil, distancia: deteccion?.distancia ?? ancla?.distancia,
+                                 enInspeccion: arbitro.enInspeccion(), anclaEnEncuadre: ancla?.enEncuadre ?? false)
+        if let d = deteccion, let profundidad = d.distancia, let camara {
+            o.punto = Fusion3D.puntoEnMundo(x: d.x + d.ancho / 2, y: d.y + d.alto / 2, profundidad: profundidad, camara: camara)
+        }
+        if deteccion == nil, seguimientoFiable, let punto = anclaDeObjeto.posicion, let actual = camaraActual,
+           let mapa = profundidadActual, let p = Fusion3D.proyectar(punto, camara: actual),
+           (0...1).contains(p.x), (0...1).contains(p.y) {
+            o.profundidadDelAncla = p.profundidad
+            o.profundidadMedida = Profundidad.mediana(en: Orientacion.retratoASensor(x: p.x, y: p.y), mapa: mapa)
+        }
+        return o
+    }
 
     // MARK: - Ruta lenta (D14)
 
@@ -237,10 +335,13 @@ public final class CoordinadorDeBusqueda {
         metricas.registrarVerificacionVisual(veredicto, conDeteccion: conDeteccion, milisegundos: milisegundos)
     }
 
-    /// Fin de la búsqueda con su resultado para las métricas. Hoy solo se cancela; «encontrado»
-    /// (confirmado por el usuario) y «tiempo» llegan con D15.
+    /// Fin de la búsqueda con su resultado para las métricas: «encontrado» solo si lo confirma el
+    /// usuario, «tiempo» al agotarse el tiempo máximo y «cancelado» en los demás casos.
     func terminar(_ resultado: ResultadoBusqueda) {
         guard estado != .reposo else { return }
+        temporizador?.cancel()
+        temporizador = nil
+        vigilante.reiniciar()
         estadoAntesDeVerificar = nil
         metricas.finalizarBusqueda(resultado)
         estado = .reposo
@@ -263,6 +364,7 @@ public final class CoordinadorDeBusqueda {
 
     private func procesar(_ frame: ARFrame) {
         camaraActual = PoseDeCamara(frame)
+        profundidadActual = (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap
         if case .normal = frame.camera.trackingState { seguimientoFiable = true } else { seguimientoFiable = false }
         analizarObstaculos(frame)
         buscarObjeto(frame)
@@ -288,7 +390,7 @@ public final class CoordinadorDeBusqueda {
 
     /// Solo se pasa el fotograma al detector mientras se busca y si está libre (descarta, no encola: AD-06).
     private func buscarObjeto(_ frame: ARFrame) {
-        guard [.buscando, .candidato, .guiando, .fueraDeEncuadre, .inspeccion].contains(estado),
+        guard [.buscando, .candidato, .guiando, .fueraDeEncuadre, .inspeccion, .encontrado].contains(estado),
               let consulta, !detectorOcupado else { return }
         detectorOcupado = true
         let resolucion = frame.camera.imageResolution
@@ -324,6 +426,12 @@ public final class CoordinadorDeBusqueda {
             ApoyoDelObjeto.estimar(objeto: $0, planos: planos.todos)
         }
         arbitro.fijarApoyo(apoyo)
+        // Fin de la búsqueda (D15): ¿parece que la mano ha llegado al objeto?
+        switch vigilante.observar(observacionDeFin(deteccion, camara: camara), ahora: ahora) {
+        case .preguntar(let indicio): preguntarSiLoTiene(indicio)
+        case .reanudar: reanudarGuiado()
+        case .nada: break
+        }
         let trasFusion = CACurrentMediaTime()
         let decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
         aplicar(decision)
@@ -338,7 +446,9 @@ public final class CoordinadorDeBusqueda {
             msTotal: (0...5000).contains(total) ? total : nil,
             confianza: deteccion?.puntuacion, distancia: deteccion?.distancia ?? ancla?.distancia,
             descartadosPorTamano: resultado.filtro.descartadosPorTamano, hito: decision.hito))
-        if arbitro.guiandoConAncla(Date()) {
+        if estado == .encontrado {
+            // Esperando la respuesta a «¿Lo tienes?»: el estado no cambia hasta confirmar o reanudar.
+        } else if arbitro.guiandoConAncla(Date()) {
             // El punto puede seguir dentro de la imagen sin que el detector lo vea (oclusión, desenfoque).
             estado = arbitro.enInspeccion() ? .inspeccion : (ancla?.enEncuadre == true ? .guiando : .fueraDeEncuadre)
         } else if deteccion != nil {

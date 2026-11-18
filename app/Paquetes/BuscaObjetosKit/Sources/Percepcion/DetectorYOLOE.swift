@@ -124,9 +124,9 @@ public final class DetectorYOLOE: DetectorDeObjetos {
     }
 }
 
-enum Profundidad {
+public enum Profundidad {
     /// Mediana de la profundidad LiDAR (m) en una ventana 5 × 5 alrededor del punto (sensor normalizado).
-    static func mediana(en punto: (x: Double, y: Double), mapa: CVPixelBuffer) -> Float? {
+    public static func mediana(en punto: (x: Double, y: Double), mapa: CVPixelBuffer) -> Float? {
         CVPixelBufferLockBaseAddress(mapa, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(mapa, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(mapa) else { return nil }

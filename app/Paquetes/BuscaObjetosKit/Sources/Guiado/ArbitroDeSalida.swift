@@ -31,6 +31,8 @@
 // asiento a 40 centímetros en medio del camino. Ratón, justo detrás. Si puedes, apártalo o
 // rodéalo.») en vez de repetir «Cuidado, asiento». Se repite como mucho cada 8 s; en precaución se
 // dice una vez sin cortar el guiado, en peligro con prioridad de peligro.
+// Guiado en pausa (D15): mientras la app pregunta «¿Lo tienes?» el árbitro sigue la pista del objeto
+// pero no vibra, no suena ni habla para guiar; los obstáculos se avisan igual que sin búsqueda.
 
 import Foundation
 import Nucleo
@@ -110,6 +112,8 @@ public struct ArbitroDeSalida: Sendable {
     public var vozActiva = true
     /// Tono espacial de guiado (RF-17).
     public var sonidoActivo = true
+    /// Pregunta «¿Lo tienes?» pendiente (D15): el guiado calla sin olvidar dónde está el objeto.
+    public var guiadoEnPausa = false
 
     /// A esta distancia del objeto (o más) el guiado vibra al ritmo más lento (m).
     public let distanciaGuiadoMaxima: Float = 2.0
@@ -210,7 +214,7 @@ public struct ArbitroDeSalida: Sendable {
 
     /// El obstáculo está entre el usuario y el objeto que se guía: el objeto se ve delante y más lejos.
     public func estaEnElCamino(_ estado: EstadoObstaculo, ahora: Date) -> Bool {
-        guard guiandoAhora(ahora), estado.nivel >= .precaucion, !estado.pegadoACamara,
+        guard !guiadoEnPausa, guiandoAhora(ahora), estado.nivel >= .precaucion, !estado.pegadoACamara,
               estado.tipo != "pared", estado.tipo != "ventana",
               let distanciaObstaculo = estado.distancia, let objetivo = ultimaDeteccion,
               objetivo.direccion == .delante, let distanciaObjeto = objetivo.distancia,
@@ -232,7 +236,7 @@ public struct ArbitroDeSalida: Sendable {
         if peligroReal(ahora) {
             return SalidaHaptica(intervalo: ritmoObstaculo, intensidad: 1.0, patron: .zumbido)
         }
-        if guiandoAhora(ahora), let d = ultimaDeteccion {
+        if !guiadoEnPausa, guiandoAhora(ahora), let d = ultimaDeteccion {
             let distancia = d.distancia ?? distanciaGuiadoMaxima
             let intervalo = PatronHaptico.intervalo(paraDistancia: distancia, maxima: distanciaGuiadoMaxima)
                 ?? PatronHaptico.intervaloMaximo
@@ -256,7 +260,7 @@ public struct ArbitroDeSalida: Sendable {
 
     /// Tono que acompaña a cada pulso: solo mientras se guía y sin un peligro real que avisar.
     public func sonido(_ ahora: Date) -> SalidaSonora? {
-        guard sonidoActivo, guiandoAhora(ahora), !peligroReal(ahora), let d = ultimaDeteccion else { return nil }
+        guard sonidoActivo, !guiadoEnPausa, guiandoAhora(ahora), !peligroReal(ahora), let d = ultimaDeteccion else { return nil }
         return SalidaSonora(
             frecuencia: PatronSonoro.frecuencia(centrado: PatronSonoro.centrado(lateral: d.lateral),
                                                 detras: d.direccion == .detras),
@@ -371,7 +375,7 @@ public struct ArbitroDeSalida: Sendable {
             encontradoSenalizado = false
         }
         var decision = decision(ahora)
-        guard !peligroReal(ahora) else { return decision }
+        guard !peligroReal(ahora), !guiadoEnPausa else { return decision }
 
         // Los hitos se señalan al instante con vibración y sonido; la frase puede esperar.
         if encontrado, !encontradoSenalizado {
@@ -422,7 +426,7 @@ public struct ArbitroDeSalida: Sendable {
             hito = .perdido
         }
         var decision = decision(ahora)
-        guard !peligroReal(ahora) else { return decision }
+        guard !peligroReal(ahora), !guiadoEnPausa else { return decision }
         decision.hito = hito
         if perdidoPendiente, ahora.timeIntervalSince(ultimoAvisoObjeto) >= separacionMinimaVoz {
             perdidoPendiente = false
@@ -453,6 +457,7 @@ public struct ArbitroDeSalida: Sendable {
         ultimaSenalLocalizado = .distantPast
         ultimoAvisoObjeto = ahora ?? .distantPast
         nombreObjeto = nil
+        guiadoEnPausa = false
         ultimoAvisoBloqueo = .distantPast
         nivelBloqueoAnunciado = .libre
     }

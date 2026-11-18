@@ -57,6 +57,8 @@ public enum PatronSonoro {
         case .localizado: return [(660, 0.07), (880, 0.09)]
         case .encontrado: return [(660, 0.09), (880, 0.09), (1320, 0.22)]
         case .perdido: return [(440, 0.12), (330, 0.2)]
+        case .pregunta: return [(660, 0.1), (990, 0.16)]
+        case .terminado: return [(660, 0.08), (880, 0.08), (1100, 0.08), (1320, 0.35)]
         }
     }
 

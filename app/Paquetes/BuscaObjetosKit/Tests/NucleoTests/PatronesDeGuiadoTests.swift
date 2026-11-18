@@ -54,7 +54,8 @@ struct VocabularioHapticoTests {
 
     @Test func cadaHitoTieneSuPatron() {
         let patrones = SenalDeHito.allCases.map(PatronHaptico.eventos(hito:))
-        #expect(Set(patrones.map(\.count)).count == 3)  // 2, 4 y 1 eventos
+        // Ningún hito se confunde con otro (D15 añade pregunta y terminado).
+        for i in patrones.indices { for j in patrones.indices where j > i { #expect(patrones[i] != patrones[j]) } }
         for p in patrones {
             #expect(PatronHaptico.duracion(p) > 0 && PatronHaptico.duracion(p) < 1)
             #expect(p.map(\.tiempo) == p.map(\.tiempo).sorted())
