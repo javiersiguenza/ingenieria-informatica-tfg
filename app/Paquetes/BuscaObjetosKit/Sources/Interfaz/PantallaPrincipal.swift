@@ -13,16 +13,23 @@ import Percepcion
 import RealityKit
 import SwiftUI
 import Translation
+import Verificacion
 
 public struct PantallaPrincipal: View {
     @State private var coordinador: CoordinadorDeBusqueda
     @State private var voz: ControladorDeVoz
+    @State private var rutaLenta: ControladorDeRutaLenta
     @Environment(\.scenePhase) private var fase
 
     public init() {
         let coordinador = CoordinadorDeBusqueda.desdeElPaqueteDeLaApp()
         _coordinador = State(initialValue: coordinador)
-        _voz = State(initialValue: ControladorDeVoz(coordinador: coordinador))
+        let voz = ControladorDeVoz(coordinador: coordinador)
+        let rutaLenta = ControladorDeRutaLenta(coordinador: coordinador,
+                                               verificador: CoordinadorDeBusqueda.verificadorDelPaqueteDeLaApp())
+        voz.rutaLenta = rutaLenta
+        _voz = State(initialValue: voz)
+        _rutaLenta = State(initialValue: rutaLenta)
     }
 
     public var body: some View {
@@ -36,6 +43,7 @@ public struct PantallaPrincipal: View {
                 BarraBusqueda(coordinador: coordinador)
                     .padding(.horizontal)
                 Spacer()
+                if rutaLenta.disponible { BotonesRutaLenta(rutaLenta: rutaLenta, hayBusqueda: coordinador.consulta != nil) }
                 BotonHablar(voz: voz)
                 panel
             }
@@ -45,6 +53,19 @@ public struct PantallaPrincipal: View {
         // Al volver a primer plano se envían las métricas pendientes, si el envío está activado (D12).
         .onChange(of: fase) { _, nueva in
             if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
+            // El modelo de la ruta lenta ocupa cientos de MB: fuera de primer plano se suelta (D14).
+            if nueva == .background { rutaLenta.liberar() }
+        }
+        // Medición de la ruta lenta en el iPhone sin intervención (D14): -MedirRutaLenta 10
+        .task {
+            let argumentos = ProcessInfo.processInfo.arguments
+            if let i = argumentos.firstIndex(of: "-MedirRutaLenta") {
+                let n = argumentos.indices.contains(i + 1) ? Int(argumentos[i + 1]) ?? 10 : 10
+                await rutaLenta.medir(repeticiones: n)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            rutaLenta.liberar()
         }
         // Descarga única del par español → inglés para objetos fuera del diccionario (D06). El sistema
         // muestra su hoja de descarga al llamar a prepareTranslation().
@@ -147,7 +168,7 @@ public struct PantallaPrincipal: View {
         } ?? ""
         return "Obstáculo: \(distancia) · \(tipo)\nAnálisis LiDAR: "
             + String(format: "%.1f ms", coordinador.msAnalisisObstaculos) + ancla + apoyo
-            + "\n" + coordinador.estadoCodificador
+            + "\n" + coordinador.estadoCodificador + "\n" + rutaLenta.estado
             + "\n" + (voz.transcripcion.map { "Oído: «\($0)»\n" } ?? "") + voz.estado
     }
 
@@ -177,6 +198,33 @@ struct BotonHablar: View {
         .tint(voz.escuchando ? .red : .blue)
         .padding(.horizontal)
         .accessibilityHint("Di qué objeto buscas, por ejemplo: dónde están mis gafas")
+    }
+}
+
+/// Ruta lenta (D14): «¿Es esto?» comprueba lo detectado con el modelo de visión y lenguaje y
+/// «¿Qué hay?» describe lo que enfoca la cámara. También se piden por voz.
+struct BotonesRutaLenta: View {
+    let rutaLenta: ControladorDeRutaLenta
+    let hayBusqueda: Bool
+
+    var body: some View {
+        HStack {
+            Button { rutaLenta.verificar() } label: {
+                Label("¿Es esto?", systemImage: "questionmark.circle.fill")
+                    .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .disabled(!hayBusqueda)
+            .accessibilityHint("Comprueba con el modelo de visión si lo que tienes delante es lo que buscas")
+            Button { rutaLenta.describir() } label: {
+                Label("¿Qué hay?", systemImage: "text.viewfinder")
+                    .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .accessibilityHint("Describe lo que enfoca la cámara")
+        }
+        .font(.headline)
+        .buttonStyle(.bordered)
+        .disabled(rutaLenta.ocupado)
+        .padding(.horizontal)
     }
 }
 
@@ -293,6 +341,17 @@ extension CoordinadorDeBusqueda {
     static let recursoModelo = "DetectorYOLOE26L"
     static let recursoDiccionario = "consultas"
     static let recursoCodificador = "CodificadorMobileCLIP2B"
+    /// Carpeta con el modelo de visión y lenguaje (pesos MLX + tokenizador; modelos/vlm/preparar_vlm_app.py).
+    static let recursoVLM = "VLM"
+
+    /// Ruta lenta (D14): nil si la app se compiló sin el modelo.
+    static func verificadorDelPaqueteDeLaApp() -> VerificadorVisual? {
+        guard let carpeta = Bundle.main.url(forResource: recursoVLM, withExtension: nil),
+              FileManager.default.fileExists(atPath: carpeta.appendingPathComponent("config.json").path) else { return nil }
+        let nombre = (try? String(contentsOf: carpeta.appendingPathComponent("nombre.txt"), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return VerificadorMLX(carpeta: carpeta, nombre: nombre)
+    }
 
     /// Carga el detector y el diccionario del paquete de la app; si falta alguno, la app sigue
     /// funcionando con el aviso de obstáculos y avisa en pantalla.

@@ -31,6 +31,26 @@ del diccionario (`consultas.json`), que por eso no se versionan.
 
 Fuentes: https://github.com/apple/ml-fastvlm · https://github.com/apple/ml-mobileclip
 
+## Ruta lenta: modelo de visión y lenguaje en el iPhone (D14)
+
+Bibliotecas que la app enlaza (paquetes Swift en versiones fijas, `Package.resolved`) y que se usan
+sin modificar:
+
+| Componente | Uso | Licencia | Origen |
+|---|---|---|---|
+| MLX Swift 0.33.0 (Apple) | Cálculo en la GPU del iPhone | MIT | https://github.com/ml-explore/mlx-swift |
+| MLX Swift LM 3.33.0 (Apple) | Arquitecturas SmolVLM2 y FastVLM, preprocesado de imagen y generación (`MLXVLM`, `MLXLMCommon`) | MIT | https://github.com/ml-explore/mlx-swift-lm |
+| swift-transformers 1.4.0 (Hugging Face) | Tokenizador (`Tokenizers`) | Apache-2.0 | https://github.com/huggingface/swift-transformers |
+| Dependencias de los anteriores: swift-jinja, swift-huggingface (Hugging Face); swift-collections, swift-numerics, swift-crypto, swift-asn1 (Apple); swift-syntax (Swift); EventSource (Mattt); yyjson | Plantillas de chat, utilidades | Apache-2.0 (Hugging Face, Apple, Swift) · MIT (EventSource, yyjson) | ver `Package.resolved` |
+| mlx-vlm 0.8.0 (Prince Canuma) | Solo en el Mac: evaluación y cuantización (`modelos/vlm/`) | MIT | https://github.com/Blaizzy/mlx-vlm |
+
+Modelos evaluados (los pesos no están en el repositorio; los descarga `modelos/vlm/preparar_vlm.py`):
+
+| Modelo | Licencia de los pesos | Origen |
+|---|---|---|
+| SmolVLM2-256M y SmolVLM2-500M Video Instruct (Hugging Face), conversión MLX | Apache-2.0 | https://huggingface.co/mlx-community/SmolVLM2-500M-Video-Instruct-mlx |
+| FastVLM-0.5B (Apple), conversión MLX | Apple Machine Learning Research Model License (solo investigación no comercial) | https://huggingface.co/mlx-community/FastVLM-0.5B-bf16 |
+
 ## Datasets (calibración y validación)
 
 | Dataset | Licencia de las anotaciones | Imágenes / vídeos | Origen |

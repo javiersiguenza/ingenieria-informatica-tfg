@@ -20,7 +20,13 @@ targets:
     platform: iOS
     sources:
       - path: BuscaObjetos
-        excludes: [Generado/LEEME.txt]
+        excludes: [Generado/LEEME.txt, Generado/VLM, Generado/VLM/**]
+      # Modelo de la ruta lenta (D14): como carpeta, para que conserve sus nombres (config.json…).
+      # Opcional: si no se ha generado (modelos/vlm/preparar_vlm.py), la app funciona sin ruta lenta.
+      - path: BuscaObjetos/Generado/VLM
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: BuscaObjetosKit
         product: Interfaz

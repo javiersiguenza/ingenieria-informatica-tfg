@@ -204,10 +204,44 @@ public final class CoordinadorDeBusqueda {
 
     public func cancelar() { terminar(.cancelado) }
 
+    // MARK: - Ruta lenta (D14)
+
+    /// Estado antes de pasar a `verificando`, para volver a él.
+    @ObservationIgnored private var estadoAntesDeVerificar: EstadoBusqueda?
+
+    /// Sesión de ARKit, para tomar el último fotograma.
+    var sesionAR: ARSession? { sesion.session }
+
+    /// Pausa el detector y el guiado mientras responde el modelo de visión y lenguaje (AD-10): el
+    /// detector no recibe fotogramas en `verificando` y la vibración de guiado se calla. El aviso de
+    /// obstáculos sigue funcionando.
+    func entrarEnVerificacion() {
+        guard estado != .verificando else { return }
+        estadoAntesDeVerificar = estado
+        estado = .verificando
+        haptica.aplicar(.silencio)
+        sonora.salida = nil
+    }
+
+    /// Vuelve a donde estaba; el siguiente fotograma del detector corrige el estado. Si la búsqueda
+    /// se canceló mientras tanto, se queda en reposo.
+    func salirDeVerificacion() {
+        guard estado == .verificando else { return }
+        estado = estadoAntesDeVerificar ?? .reposo
+        estadoAntesDeVerificar = nil
+        if estado == .reposo { haptica.aplicar(arbitro.haptica(Date())) }
+    }
+
+    /// Respuesta de la ruta lenta para las métricas de la búsqueda en curso.
+    func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double) {
+        metricas.registrarVerificacionVisual(veredicto, conDeteccion: conDeteccion, milisegundos: milisegundos)
+    }
+
     /// Fin de la búsqueda con su resultado para las métricas. Hoy solo se cancela; «encontrado»
     /// (confirmado por el usuario) y «tiempo» llegan con D15.
     func terminar(_ resultado: ResultadoBusqueda) {
         guard estado != .reposo else { return }
+        estadoAntesDeVerificar = nil
         metricas.finalizarBusqueda(resultado)
         estado = .reposo
         consulta = nil
@@ -273,8 +307,9 @@ public final class CoordinadorDeBusqueda {
     private func alDetectar(_ resultado: ResultadoDeteccion, consulta: ConsultaDeObjeto, camara: PoseDeCamara?,
                             captura: TimeInterval) {
         detectorOcupado = false
-        // La consulta pudo cambiar o cancelarse mientras el detector trabajaba.
-        guard consulta == self.consulta, estado != .reposo else { return }
+        // La consulta pudo cambiar o cancelarse mientras el detector trabajaba; durante la ruta lenta
+        // se descarta el fotograma que ya estaba en marcha.
+        guard consulta == self.consulta, estado != .reposo, estado != .verificando else { return }
         let ahora = CACurrentMediaTime()
         marcasDetector.append(ahora)
         marcasDetector.removeAll { ahora - $0 > 1 }

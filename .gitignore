@@ -45,3 +45,6 @@ modelos/coreml/
 app/BuscaObjetos/Generado/
 # Calibración D04: detecciones en caché (se regeneran con modelos/calibrar_umbrales.py)
 modelos/cache/
+# Ruta lenta (D14): pesos del VLM y recortes de COCO para evaluarlo (no se versionan)
+modelos/vlm/pesos/
+modelos/vlm/datos/recortes/

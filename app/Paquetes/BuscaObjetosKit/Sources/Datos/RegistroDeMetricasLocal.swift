@@ -109,6 +109,11 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
                         distancia: estado.distancia, t: reloj() - comienzo)
     }
 
+    public func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double) {
+        grabador?.verificacionVisual(veredicto, conDeteccion: conDeteccion, milisegundos: milisegundos,
+                                     t: reloj() - comienzo)
+    }
+
     public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {
         guard var abierto = grabador else { return }
         grabador = nil

@@ -191,7 +191,22 @@ struct GrabadorTests {
         let sesion = g.cerrar(resultado: .cancelado, t: 700)
         #expect(sesion.eventos.count == GrabadorDeSesion.maximoDeEventos)
         #expect(sesion.eventos(.latencia).count == EtapaDeLatencia.allCases.count)  // los resúmenes no se pierden
-        #expect(try #require(sesion.latencia(.total)).datos["sucesos_descartados"] == .entero(209))
+        let caben = GrabadorDeSesion.maximoDeEventos - EtapaDeLatencia.allCases.count
+        #expect(try #require(sesion.latencia(.total)).datos["sucesos_descartados"] == .entero(700 - caben))
+    }
+
+    @Test func laRutaLentaGuardaSoloElVeredictoYElTiempo() throws {
+        var g = GrabadorDeSesion(inicio: Ejemplos.inicio, consulta: Ejemplos.gafas)
+        g.verificacionVisual(.no, conDeteccion: true, milisegundos: 812.4, t: 3)
+        g.verificacionVisual(.si, conDeteccion: false, milisegundos: 640, t: 6)
+        let sesion = g.cerrar(resultado: .cancelado, t: 8)
+        let eventos = sesion.eventos(.verificacion)
+        #expect(eventos.map(\.tMs) == [3000, 6000])
+        #expect(eventos[0].datos == ["metodo": .codigo("vlm"), "veredicto": .codigo("no"),
+                                     "con_deteccion": .logico(true), "ms": .entero(812)])
+        #expect(eventos[1].datos["veredicto"] == .codigo("si"))
+        let vlm = try #require(sesion.latencia(.vlm))
+        #expect(vlm.datos["n"] == .entero(2))
     }
 
     @Test func duracionYFotogramasPorSegundo() {

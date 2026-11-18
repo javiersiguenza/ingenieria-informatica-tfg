@@ -40,6 +40,7 @@ app/
     │   ├── Seguridad/           monitor de obstáculos con LiDAR (fallo seguro)
     │   ├── Guiado/              árbitro de salida, háptica, sonido y voz
     │   ├── Datos/               métricas locales y cliente de la API
+    │   ├── Verificacion/        ruta lenta: VLM en el dispositivo con MLX Swift (D14)
     │   └── Interfaz/            SwiftUI y coordinador de la búsqueda
     └── Tests/                   pruebas con Swift Testing
 ```
@@ -69,7 +70,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | AlmacenSwiftData, ColaDeEnvio, ClientePlataforma, Llavero, RegistroDeMetricasLocal | Datos | Hecho, con pruebas (salvo el llavero, que solo existe en el dispositivo): las búsquedas se guardan en el teléfono sin red ni cuenta (SwiftData, fuera de la copia de iCloud); el envío es opcional y está desactivado por defecto; lotes de ≤ 20 búsquedas y < 1,5 MB, reintentos con espera creciente, token de dispositivo en el llavero. Sin `PLATAFORMA_URL` en `project.yml` (hasta S06) solo se guarda. Falta el envío real desde el iPhone (S06), el texto informativo y el borrado (D16) | D12 |
 | ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
 | CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12; hoy todas terminan como «cancelado»: «encontrado» y «tiempo» llegan con D15); falta la máquina de estados completa | D07–D10, D12, D15 |
-| VerificadorVisual (VLM) | futuro módulo RutaLenta | Pendiente (Should) | D14 |
+| VerificadorVisual + VerificadorMLX (Verificacion), PreguntaVisual (Nucleo), ControladorDeRutaLenta (Interfaz) | Verificacion / Nucleo / Interfaz | Hecho (Should): ruta lenta bajo demanda con FastVLM-0.5B a 8 bits en MLX Swift. «¿Es esto?» recorta la caja del detector (+50 % por lado) o el centro de la imagen y pregunta sí o no; «¿Qué hay?» describe el fotograma y Translation lo pasa al español. Botones y voz («¿es esto?», «¿qué hay delante?»); el detector y el guiado se pausan mientras responde, los obstáculos no. El modelo se carga al primer uso y se libera con aviso de memoria o en segundo plano. Pregunta, recorte y respuesta con pruebas; el modelo solo se prueba en el iPhone (`-MedirRutaLenta`). Exactitud en COCO/LVIS 68 % (no llega al 80 % provisional de RF-07): ver `modelos/vlm/README.md` | D14 |
 
 ## Métricas (D12)
 
@@ -98,6 +99,14 @@ después `servidor/tests/test_contrato_app.py`.
 Los modelos Core ML no se versionan. El detector (YOLOE-26 L pal8) se genera con `modelos/` y
 `preparar_app.py` lo copia a `BuscaObjetos/Generado/` (ver `modelos/README.md`); el codificador de
 texto MobileCLIP2-B (pal8) también: `preparar_app.py` copia los dos. Licencias en `THIRD_PARTY_LICENSES.md`.
+
+## Ruta lenta (D14)
+
+El modelo de visión y lenguaje (FastVLM-0.5B a 8 bits, ≈ 800 MB) no se versiona: lo genera
+`modelos/vlm/preparar_vlm.py` en `BuscaObjetos/Generado/VLM/` (ver `modelos/vlm/README.md`). Es
+opcional: sin esa carpeta la app compila y funciona sin ruta lenta. Con él la app instalada pasa de
+≈ 90 MB a ≈ 0,9 GB (RNF-15 excluye este modelo). Compilar MLX necesita el componente Metal Toolchain
+de Xcode (`xcodebuild -downloadComponent MetalToolchain`).
 
 ## Cabeceras
 

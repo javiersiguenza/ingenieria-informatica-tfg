@@ -13,6 +13,9 @@
 //   verificacion  Filtro de tamaño con LiDAR (RF-16): metodo = tamano; veredicto = rechazado, uno
 //                 por racha de fotogramas con candidatos descartados (fotogramas, candidatos,
 //                 episodio_ms), o aceptado cuando un candidato pasa el filtro y se confirma.
+//                 Ruta lenta (RF-07, D14): metodo = vlm; veredicto = si, no o dudoso; con_deteccion
+//                 (si había caja del detector o se preguntó por el centro de la imagen) y ms. La
+//                 latencia de cada pregunta va además a la etapa «vlm» (sin la carga del modelo).
 
 import Foundation
 import Nucleo
@@ -28,6 +31,8 @@ public enum EtapaDeLatencia: String, CaseIterable, Sendable {
     /// fusión 3D y árbitro de salida.
     case preparacion, detector, filtros, fusion, arbitro
     case total
+    /// Bajo demanda: cada pregunta al modelo de visión y lenguaje (ruta lenta, D14).
+    case vlm
 }
 
 /// Lo medido en un fotograma analizado por el detector.
@@ -156,6 +161,17 @@ public struct GrabadorDeSesion: Sendable {
         ]
         if let distancia, distancia.isFinite { datos["distancia_m"] = .numero(Self.redondear(Double(distancia), 2)) }
         suceso(.aviso, t: t, datos)
+    }
+
+    /// Pregunta «¿es esto?» a la ruta lenta (D14). Nunca se guarda la pregunta ni la respuesta en
+    /// texto: solo el veredicto.
+    public mutating func verificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double,
+                                            t: TimeInterval) {
+        latencia(.vlm, milisegundos: milisegundos)
+        suceso(.verificacion, t: t, [
+            "metodo": .codigo("vlm"), "veredicto": .codigo(veredicto.rawValue),
+            "con_deteccion": .logico(conDeteccion), "ms": .entero(Int(milisegundos.rounded())),
+        ])
     }
 
     // MARK: - Cierre

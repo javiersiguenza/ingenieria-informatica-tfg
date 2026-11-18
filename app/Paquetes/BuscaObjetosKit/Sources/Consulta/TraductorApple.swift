@@ -8,6 +8,9 @@
 // atar el módulo a la interfaz: en esas versiones el objeto fuera del diccionario no se puede buscar
 // por voz y se avisa (el iPhone de las pruebas tiene iOS 27).
 //
+// La ruta lenta (D14) lo usa también al revés, inglés → español, para decir en voz alta la
+// descripción del modelo de visión y lenguaje, que solo habla inglés.
+//
 // Si los idiomas no están descargados, la descarga la pide la interfaz con `translationTask` y
 // `prepareTranslation()` (hoja del sistema, una sola vez y con conexión).
 
@@ -33,25 +36,43 @@ public final class TraductorApple: Traductor, @unchecked Sendable {
     public static let origen = Locale.Language(identifier: "es")
     public static let destino = Locale.Language(identifier: "en")
 
-    public init() {}
+    private let desde: Locale.Language
+    private let hacia: Locale.Language
+
+    /// Por defecto, español → inglés (objetos fuera del diccionario).
+    public init(desde: Locale.Language = TraductorApple.origen, hacia: Locale.Language = TraductorApple.destino) {
+        self.desde = desde
+        self.hacia = hacia
+    }
+
+    /// Inglés → español, para las descripciones de la ruta lenta.
+    public static var alEspanol: TraductorApple { TraductorApple(desde: destino, hacia: origen) }
 
     /// ¿Están descargados los dos idiomas?
     public static func idiomasInstalados() async -> Bool {
         await LanguageAvailability().status(from: origen, to: destino) == .installed
     }
 
+    /// Nombre de objeto en inglés, limpio para el codificador ("The red diary." → "red diary").
     public func traducir(_ objeto: String) async throws -> String {
+        let limpio = Self.limpiar(try await traducirFrase(objeto))
+        guard !limpio.isEmpty else { throw Error.vacio }
+        return limpio
+    }
+
+    /// Traducción tal cual, sin limpiar (frases completas).
+    public func traducirFrase(_ texto: String) async throws -> String {
         guard #available(iOS 26.0, *) else { throw Error.noDisponible }
-        switch await LanguageAvailability().status(from: Self.origen, to: Self.destino) {
+        switch await LanguageAvailability().status(from: desde, to: hacia) {
         case .installed: break
         case .supported: throw Error.idiomaNoDescargado
         default: throw Error.noDisponible
         }
-        let sesion = TranslationSession(installedSource: Self.origen, target: Self.destino)
-        let respuesta = try await sesion.translate(objeto)
-        let limpio = Self.limpiar(respuesta.targetText)
-        guard !limpio.isEmpty else { throw Error.vacio }
-        return limpio
+        let sesion = TranslationSession(installedSource: desde, target: hacia)
+        let respuesta = try await sesion.translate(texto)
+        let resultado = respuesta.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !resultado.isEmpty else { throw Error.vacio }
+        return resultado
     }
 
     /// Minúsculas, sin puntuación ni artículo inicial: "The red diary." → "red diary". El codificador

@@ -7,6 +7,9 @@
 /// Acción que resulta de una frase.
 public enum AccionDeVoz: Equatable, Sendable {
     case cancelar
+    /// Ruta lenta (D14): «¿es esto?» y «¿qué hay delante?».
+    case verificar
+    case describir
     /// Objeto del diccionario sin atributos: vector precalculado, instantáneo.
     case buscarEnDiccionario(nombre: String, dicho: String)
     /// Objeto del diccionario con atributos ("red mug"): vector con el codificador de respaldo,
@@ -31,6 +34,10 @@ public enum PlanificadorDeVoz {
         switch intencion {
         case .cancelar:
             return (.cancelar, nil)
+        case .verificar:
+            return (.verificar, nil)
+        case .describir:
+            return (.describir, nil)
         case .noEntendida:
             return (.responder("No te he entendido. Di, por ejemplo: dónde están mis gafas."), nil)
         case .buscar(let p):

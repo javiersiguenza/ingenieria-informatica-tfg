@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
@@ -14,6 +14,13 @@ let package = Package(
     products: [
         .library(name: "Interfaz", targets: ["Interfaz"]),
     ],
+    dependencies: [
+        // Ruta lenta (D14, AD-10): modelos de visión y lenguaje con MLX (MIT) y tokenizadores de
+        // Hugging Face (Apache-2.0). Versiones fijas: la evaluación de modelos/vlm se hizo con ellas.
+        // Sin el rasgo FoundationModelsIntegration, que no se usa y exige iOS 27.
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.33.0", traits: []),
+        .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.4.0"),
+    ],
     targets: [
         // Tipos de dominio y lógica pura (solo Foundation y simd): todo lo que se puede probar sin dispositivo.
         .target(name: "Nucleo"),
@@ -27,8 +34,16 @@ let package = Package(
         .target(name: "Guiado", dependencies: ["Nucleo"]),
         // Métricas locales y cliente de la API (D12, D13).
         .target(name: "Datos", dependencies: ["Nucleo"]),
+        // Ruta lenta bajo demanda: «¿es esto?» y descripción con un VLM en el dispositivo (D14).
+        .target(name: "Verificacion", dependencies: [
+            "Nucleo",
+            .product(name: "MLXVLM", package: "mlx-swift-lm"),
+            .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+            .product(name: "Tokenizers", package: "swift-transformers"),
+        ]),
         // SwiftUI y coordinador de la búsqueda.
-        .target(name: "Interfaz", dependencies: ["Nucleo", "Consulta", "Percepcion", "Seguridad", "Guiado", "Datos"]),
+        .target(name: "Interfaz", dependencies: ["Nucleo", "Consulta", "Percepcion", "Seguridad", "Guiado", "Datos",
+                                                 "Verificacion"]),
 
         .testTarget(name: "NucleoTests", dependencies: ["Nucleo"]),
         .testTarget(name: "GuiadoTests", dependencies: ["Guiado", "Nucleo"]),

@@ -27,6 +27,8 @@ public final class ControladorDeVoz {
     public var pedirDescargaDeIdioma = false
 
     @ObservationIgnored private let coordinador: CoordinadorDeBusqueda
+    /// Ruta lenta (D14) para «¿es esto?» y «¿qué hay delante?»; la fija la pantalla.
+    @ObservationIgnored weak var rutaLenta: ControladorDeRutaLenta?
     @ObservationIgnored private let traductor: Traductor = TraductorApple()
     /// Objeto que esperaba la descarga del idioma: se busca en cuanto termina.
     @ObservationIgnored private var pendienteDeTraducir: String?
@@ -89,6 +91,14 @@ public final class ControladorDeVoz {
             coordinador.cancelar()
             coordinador.decir("Búsqueda cancelada")
             estado = "Voz: cancelar"
+        case .verificar, .describir:
+            guard let rutaLenta, rutaLenta.disponible else {
+                coordinador.decir("La comprobación con el modelo de visión no está instalada en esta versión.")
+                estado = "Voz: ruta lenta no disponible"
+                break
+            }
+            if accion == .verificar { rutaLenta.verificar() } else { rutaLenta.describir() }
+            estado = accion == .verificar ? "Voz: ¿es esto?" : "Voz: ¿qué hay delante?"
         case .responder(let texto):
             coordinador.decir(texto)
             estado = "Voz: \(texto)"

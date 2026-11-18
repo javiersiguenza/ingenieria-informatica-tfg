@@ -92,6 +92,26 @@ struct ExtractorTests {
         #expect(p.idDiccionario == "gafas")
     }
 
+    @Test(arguments: ["¿Es esto?", "es esto", "¿Es esta mi taza?", "¿Son estas mis llaves?", "Compruébalo",
+                      "oye, ¿es esto lo que busco?", "¿Estás seguro?", "Verifica, por favor"])
+    func preguntasDeVerificacion(frase: String) {
+        #expect(Self.extractor.interpretar(frase) == .verificar)
+    }
+
+    @Test(arguments: ["¿Qué hay delante?", "¿Qué ves?", "Descríbelo", "¿Qué es esto?", "¿Qué tengo delante de mí?",
+                      "¿Qué hay alrededor?"])
+    func preguntasDeDescripcion(frase: String) {
+        #expect(Self.extractor.interpretar(frase) == .describir)
+    }
+
+    @Test func lasPeticionesNoSeConfundenConLaRutaLenta() {
+        for frase in ["¿Dónde está esta taza?", "¿Qué hay de mis gafas?", "busca esto: la cartera",
+                      "¿dónde están las llaves?", "¿Qué hay que buscar? las gafas"] {
+            if case .buscar = Self.extractor.interpretar(frase) { continue }
+            Issue.record("«\(frase)» debería ser una búsqueda")
+        }
+    }
+
     @Test func vacioYRuidoNoSeEntienden() {
         #expect(Self.extractor.interpretar("") == .noEntendida)
         #expect(Self.extractor.interpretar("¿¡ !?") == .noEntendida)

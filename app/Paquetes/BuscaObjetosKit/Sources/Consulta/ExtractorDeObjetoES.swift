@@ -4,7 +4,8 @@
 // De la frase reconocida a lo que hay que buscar (RF-01, RF-15; D07): "¿Dónde está la taza roja?" →
 // objeto «taza» del diccionario + atributo «roja» → consulta en inglés "red mug".
 //
-// Reglas, sin modelo de lenguaje: (1) órdenes de cancelar; (2) el objeto es la coincidencia más
+// Reglas, sin modelo de lenguaje: (1) órdenes de cancelar y preguntas a la ruta lenta («¿es esto?»,
+// «¿qué hay delante?», D14); (2) el objeto es la coincidencia más
 // larga y más a la izquierda con un nombre del diccionario (481 nombres con plurales), así el resto de
 // la frase («dónde he dejado…», «por favor») no necesita una gramática completa; (3) las palabras que
 // siguen al objeto (en español el adjetivo va detrás) se traducen con una tabla cerrada de colores,
@@ -28,6 +29,10 @@ public struct EntradaVocabulario: Codable, Equatable, Sendable {
 public enum IntencionDeVoz: Equatable, Sendable {
     case buscar(PeticionDeObjeto)
     case cancelar
+    /// «¿Es esto?»: comprobar con la ruta lenta si lo detectado (o lo que hay delante) es lo buscado.
+    case verificar
+    /// «¿Qué hay delante?»: describir con la ruta lenta lo que enfoca la cámara.
+    case describir
     case noEntendida
 }
 
@@ -91,6 +96,8 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
         let tokens = Self.tokens(frase)
         let plegados = tokens.map(\.plegado)
         if Self.esCancelar(plegados) { return .cancelar }
+        if Self.esVerificar(plegados) { return .verificar }
+        if Self.esDescribir(plegados) { return .describir }
 
         if let (inicio, fin, nombre) = coincidencia(en: plegados) {
             let (atributos, sinTraducir, finAtributos) = Self.atributos(plegados, desde: fin, original: tokens)
@@ -262,6 +269,40 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
             .contains(primera) && resto.count <= 3 { return true }
         return ["para", "parar", "para la busqueda", "para de buscar", "deja de buscar", "dejalo", "no busques mas",
                 "no busques nada"].contains(frase)
+    }
+
+    /// Sin las muletillas del principio y del final («oye», «por favor», «ya»).
+    static func nucleo(_ p: [String]) -> [String] {
+        let muletillas: Set<String> = ["oye", "vale", "bueno", "por", "favor", "porfa", "ya", "ahora", "entonces", "y"]
+        var r = p[...]
+        while let w = r.first, muletillas.contains(w) { r = r.dropFirst() }
+        while let w = r.last, muletillas.contains(w) { r = r.dropLast() }
+        return Array(r)
+    }
+
+    /// «¿Es esto?», «¿es esta mi taza?», «compruébalo», «¿seguro?»: pregunta sobre lo que hay delante.
+    static func esVerificar(_ p: [String]) -> Bool {
+        let n = nucleo(p)
+        guard let primera = n.first else { return false }
+        if ["comprueba", "compruebalo", "comprobar", "verifica", "verificalo", "verificar", "confirma", "confirmalo"]
+            .contains(primera) && n.count <= 4 { return true }
+        if n.count >= 2, primera == "es" || primera == "son",
+           ["esto", "este", "esta", "eso", "ese", "esa", "estos", "estas", "lo"].contains(n[1]) { return true }
+        return [["esto", "es"], ["seguro"], ["estas", "seguro"], ["estas", "segura"], ["es", "el"], ["es", "la"]]
+            .contains(n)
+    }
+
+    /// «¿Qué hay delante?», «¿qué ves?», «descríbelo», «¿qué es esto?».
+    static func esDescribir(_ p: [String]) -> Bool {
+        let n = nucleo(p)
+        guard let primera = n.first else { return false }
+        if ["describe", "describeme", "describelo", "describir", "describemelo"].contains(primera) { return true }
+        guard primera == "que", n.count >= 2, n.count <= 5 else { return false }
+        let frase = n.joined(separator: " ")
+        return ["que hay delante", "que hay aqui", "que hay ahi", "que hay alrededor", "que hay al lado",
+                "que hay en frente", "que hay enfrente", "que ves", "que estas viendo", "que tengo delante",
+                "que tengo aqui", "que es esto", "que es eso", "que hay delante de mi", "que tengo delante de mi", "que tengo enfrente"]
+            .contains(frase)
     }
 
     /// Quita la fórmula de petición, los determinantes y la cortesía final: «busca la agenda roja por favor» → «agenda roja».

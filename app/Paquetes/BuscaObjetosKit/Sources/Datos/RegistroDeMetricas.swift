@@ -21,6 +21,8 @@ public protocol RegistroDeMetricas: AnyObject {
     func registrarFotograma(_ medidas: MedidasDeFotograma)
     /// Cambio de nivel de obstáculo que se comunica al usuario.
     func registrarAviso(_ estado: EstadoObstaculo)
+    /// Respuesta de la ruta lenta a «¿es esto?» (D14): solo el veredicto y el tiempo.
+    func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double)
     func finalizarBusqueda(_ resultado: ResultadoBusqueda)
 }
 
@@ -31,5 +33,6 @@ public final class RegistroDeMetricasNulo: RegistroDeMetricas {
     public func registrarLatencia(_ etapa: EtapaDeLatencia, milisegundos: Double) {}
     public func registrarFotograma(_ medidas: MedidasDeFotograma) {}
     public func registrarAviso(_ estado: EstadoObstaculo) {}
+    public func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double) {}
     public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {}
 }
