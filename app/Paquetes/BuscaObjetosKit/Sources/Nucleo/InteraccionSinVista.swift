@@ -9,7 +9,10 @@
 //  - Toda la pantalla es una única zona táctil: no hay que encontrar ningún botón.
 //  - Sin VoiceOver, pocos gestos fijos; ninguno cuenta si empieza en un borde (agarre).
 //  - Con VoiceOver, los gestos de siempre de VoiceOver: doble toque, Magic Tap y rotor de acciones.
-//  - El doble toque y el Magic Tap hacen lo mismo: hablar o, si la app pregunta «¿Lo tienes?», confirmar.
+//  - El doble toque y el Magic Tap hacen siempre lo mismo: hablar. También tras «¿Lo tienes?»: se
+//    responde hablando («sí», «todavía no», «no es esto»). Revisión del 2026-11-19: antes confirmaban
+//    tras la pregunta, y en una prueba un doble toque para decir «no es esto» terminó la
+//    búsqueda como encontrada.
 //  - Ningún gesto termina una búsqueda con éxito por accidente: «Lo tengo» es mantener pulsado (o la
 //    respuesta a la pregunta), y cancelar se anuncia siempre por voz.
 
@@ -34,14 +37,17 @@ public struct ContextoDeInteraccion: Equatable, Sendable {
     public var rutaLentaDisponible = false
     /// El modelo de visión y lenguaje está respondiendo.
     public var rutaLentaOcupada = false
+    /// Acaba de terminar una búsqueda como encontrada: «no es esto» aún puede retomarla.
+    public var puedeRetomar = false
 
     public init(hayBusqueda: Bool = false, preguntaPendiente: Bool = false, escuchando: Bool = false,
-                rutaLentaDisponible: Bool = false, rutaLentaOcupada: Bool = false) {
+                rutaLentaDisponible: Bool = false, rutaLentaOcupada: Bool = false, puedeRetomar: Bool = false) {
         self.hayBusqueda = hayBusqueda
         self.preguntaPendiente = preguntaPendiente
         self.escuchando = escuchando
         self.rutaLentaDisponible = rutaLentaDisponible
         self.rutaLentaOcupada = rutaLentaOcupada
+        self.puedeRetomar = puedeRetomar
     }
 }
 
@@ -76,7 +82,7 @@ public enum InteraccionSinVista {
         case .toque:
             return .decirEstado
         case .dobleToque, .magicTap:
-            return c.preguntaPendiente ? .confirmar : .hablar
+            return .hablar
         case .mantener:
             return c.hayBusqueda ? .confirmar : .explicar(sinBusqueda)
         case .deslizarAbajo:
@@ -93,7 +99,7 @@ public enum InteraccionSinVista {
         case .deslizarDerecha:
             return .ayuda
         case .noEsEsto:
-            return c.hayBusqueda ? .rechazar : .explicar(sinBusqueda)
+            return c.hayBusqueda || c.puedeRetomar ? .rechazar : .explicar(sinBusqueda)
         }
     }
 
@@ -103,7 +109,7 @@ public enum InteraccionSinVista {
         if voiceOver {
             var partes = [
                 "En la zona de búsqueda, toca dos veces y di qué buscas, por ejemplo: mis gafas. El Magic Tap, doble toque con dos dedos, hace lo mismo desde cualquier sitio.",
-                "Cuando lo tengas en la mano, haz Magic Tap si te pregunto si lo tienes, o elige Lo tengo en el rotor de acciones, deslizando hacia arriba o hacia abajo.",
+                "Cuando lo tengas en la mano, di: lo tengo, o elige Lo tengo en el rotor de acciones, deslizando hacia arriba o hacia abajo.",
                 "En el rotor también están No es esto, si lo que tocas no es el objeto, Cancelar la búsqueda y Dónde está.",
             ]
             if rutaLentaDisponible { partes.append("Y Es esto, para comprobar el objeto, y Qué hay delante, para que lo describa.") }
@@ -141,7 +147,7 @@ public enum InteraccionSinVista {
         let direccionTexto = direccion.map { ", " + $0.hablada } ?? ""
         switch estado {
         case .encontrado:
-            partes.append("¿Tienes \(nombre)? Mantén pulsado o toca dos veces para confirmar.")
+            partes.append("¿Tienes \(nombre)? Toca dos veces y responde: sí, todavía no, o no es esto.")
         case .verificando:
             partes.append("Estoy comprobando con el modelo de visión, espera.")
         case .guiando, .candidato:

@@ -28,14 +28,17 @@ struct InteraccionSinVistaTests {
         }
         #expect(InteraccionSinVista.accion(para: .dobleToque, en: reposo) == .hablar)
         #expect(InteraccionSinVista.accion(para: .dobleToque, en: buscando) == .hablar)
+        // Tras «¿Lo tienes?» también habla: se responde de palabra (prueba del 2026-11-19, en la que
+        // un doble toque para decir «no es esto» confirmaba la búsqueda).
+        #expect(InteraccionSinVista.accion(para: .dobleToque, en: ContextoDeInteraccion(hayBusqueda: true, preguntaPendiente: true)) == .hablar)
     }
 
     @Test func soloSeConfirmaConUnaBusquedaEnMarcha() {
         #expect(InteraccionSinVista.accion(para: .mantener, en: buscando) == .confirmar)
         #expect(InteraccionSinVista.accion(para: .mantener, en: reposo) == .explicar(InteraccionSinVista.sinBusqueda))
-        // Tras «¿Lo tienes?» el doble toque confirma, como el Magic Tap de D15.
+        // Tras «¿Lo tienes?» se confirma manteniendo pulsado (o de palabra); el doble toque habla.
         let pregunta = ContextoDeInteraccion(hayBusqueda: true, preguntaPendiente: true)
-        #expect(InteraccionSinVista.accion(para: .dobleToque, en: pregunta) == .confirmar)
+        #expect(InteraccionSinVista.accion(para: .dobleToque, en: pregunta) == .hablar)
         #expect(InteraccionSinVista.accion(para: .mantener, en: pregunta) == .confirmar)
     }
 
@@ -127,6 +130,8 @@ struct InteraccionSinVistaTests {
     @Test func noEsEstoSoloConBusqueda() {
         #expect(InteraccionSinVista.accion(para: .noEsEsto, en: buscando) == .rechazar)
         #expect(InteraccionSinVista.accion(para: .noEsEsto, en: reposo) == .explicar(InteraccionSinVista.sinBusqueda))
+        // Recién terminada como encontrada, «no es esto» la retoma.
+        #expect(InteraccionSinVista.accion(para: .noEsEsto, en: ContextoDeInteraccion(puedeRetomar: true)) == .rechazar)
         #expect(InteraccionSinVista.ayuda(rutaLentaDisponible: true, voiceOver: true).contains("No es esto"))
         #expect(InteraccionSinVista.ayuda(rutaLentaDisponible: true).contains("no es esto"))
     }

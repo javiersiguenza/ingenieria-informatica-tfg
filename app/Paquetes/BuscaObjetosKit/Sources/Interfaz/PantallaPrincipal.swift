@@ -139,7 +139,7 @@ public struct PantallaPrincipal: View {
     private var contexto: ContextoDeInteraccion {
         ContextoDeInteraccion(hayBusqueda: coordinador.estado != .reposo, preguntaPendiente: coordinador.preguntaPendiente,
                               escuchando: voz.escuchando, rutaLentaDisponible: rutaLenta.disponible,
-                              rutaLentaOcupada: rutaLenta.ocupado)
+                              rutaLentaOcupada: rutaLenta.ocupado, puedeRetomar: coordinador.puedeRetomar)
     }
 
     private func ejecutar(_ gesto: GestoSinVista) {

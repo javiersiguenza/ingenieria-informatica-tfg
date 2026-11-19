@@ -30,7 +30,7 @@ se validan en el iPhone, con VoiceOver y con la cortina de pantalla.
 | Gesto de VoiceOver | Acción |
 |---|---|
 | Doble toque sobre la zona de búsqueda | Hablar (o cortar la escucha) |
-| Magic Tap (doble toque con dos dedos), desde cualquier sitio | Hablar; tras «¿Lo tienes?», confirmar |
+| Magic Tap (doble toque con dos dedos), desde cualquier sitio | Hablar (siempre; también tras «¿Lo tienes?») |
 | Rotor de acciones (deslizar arriba o abajo sobre la zona) | «Lo tengo», «Cancelar la búsqueda», «¿Es esto?», «¿Qué hay delante?», «¿Dónde está?», «Ayuda» |
 | Deslizar a derecha o izquierda | Lo normal de VoiceOver: zona de búsqueda ⇄ botón «Ajustes» |
 
@@ -39,7 +39,7 @@ se validan en el iPhone, con VoiceOver y con la cortina de pantalla.
 | Gesto (un dedo, lejos de los lados) | Acción | Si no vale ahora |
 |---|---|---|
 | Doble toque | Hablar: «¿dónde están mis gafas?», «cancela», «¿es esto?»… Con el micrófono abierto, lo corta | — |
-| Doble toque tras «¿Lo tienes?» | Confirmar que se tiene el objeto | — |
+| Doble toque tras «¿Lo tienes?» | Hablar, para responder «sí», «todavía no» o «no es esto» (revisión del 2026-11-19: antes confirmaba, y un doble toque para decir «no es esto» terminaba la búsqueda) | — |
 | Un toque | Decir el estado: peligro si lo hay, y dónde está el objeto («Gafas a 1,2 metros, a tu derecha») | Sin búsqueda, lo dice |
 | Mantener pulsado (0,6 s) | **Lo tengo**: termina la búsqueda con éxito | «No hay ninguna búsqueda en marcha…» |
 | Deslizar hacia abajo | Cancelar la búsqueda | Igual |
@@ -87,6 +87,8 @@ como «ratón»). La verificación natural de una persona ciega es el tacto, y l
   lo distinguiré mejor: su tamaño, su material o su forma, y el color si lo sabes». El color nunca se
   da por sabido. Si el usuario describe el objeto con la búsqueda en marcha, los sitios descartados se
   conservan; una búsqueda nueva empieza sin ninguno.
+- Si la búsqueda acaba de terminar como encontrada (por error), «no es esto» en los 30 s siguientes la
+  retoma con ese sitio descartado («Vale, ese no era. Retomo la búsqueda de…»).
 - El modelo de visión («¿Es esto?») sigue siendo orientativo y nunca descarta por su cuenta (D14).
 
 ## 3. Ajustes

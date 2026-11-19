@@ -227,8 +227,15 @@ public enum FinDeBusqueda {
         return base + " Si me dices cómo es, lo distinguiré mejor: su tamaño, su material o su forma, y el color si lo sabes. Por ejemplo: \(nombre) de plástico, el pequeño."
     }
 
+    /// Segundos tras terminar una búsqueda como encontrada en los que «no es esto» la retoma.
+    public static let plazoParaRetomar: Double = 30
+
+    public static func fraseRetomar(nombre: String) -> String {
+        "Vale, ese no era. Retomo la búsqueda de \(nombre)."
+    }
+
     /// La primera pregunta de cada búsqueda explica cómo responder; las demás son cortas.
     public static func frasePregunta(primera: Bool) -> String {
-        primera ? "¿Lo tienes? Mantén pulsada la pantalla, toca dos veces o di: lo tengo. Si no es lo que buscas, di: no." : "¿Lo tienes?"
+        primera ? "¿Lo tienes? Toca dos veces y responde: sí, todavía no, o no es esto." : "¿Lo tienes?"
     }
 }

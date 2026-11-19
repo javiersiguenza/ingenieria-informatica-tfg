@@ -173,6 +173,7 @@ struct VigilanteDeFinTests {
         #expect(FinDeBusqueda.fraseConfirmado(nombre: "gafas") == "Hecho. Búsqueda de gafas terminada.")
         #expect(FinDeBusqueda.fraseTiempoAgotado(nombre: "llaves").contains("3 minutos"))
         #expect(FinDeBusqueda.frasePregunta(primera: false) == "¿Lo tienes?")
-        #expect(FinDeBusqueda.frasePregunta(primera: true).contains("lo tengo"))
+        #expect(FinDeBusqueda.frasePregunta(primera: true).contains("Toca dos veces"))
+        #expect(FinDeBusqueda.frasePregunta(primera: true).contains("no es esto"))
     }
 }

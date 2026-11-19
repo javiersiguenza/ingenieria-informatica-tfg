@@ -88,6 +88,15 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private var sitiosDescartados = SitiosDescartados()
     /// Rechazos de la búsqueda en curso (diagnóstico y sugerencia de describir el objeto).
     public private(set) var rechazos = 0
+    /// Última búsqueda terminada como encontrada, por si el usuario dice enseguida «no es esto»
+    /// (p. ej. confirmó sin querer): consulta, sitios ya descartados y dónde estaba lo que confirmó.
+    @ObservationIgnored private var recienTerminada: (consulta: ConsultaDeObjeto, sitios: SitiosDescartados,
+                                                      rechazos: Int, fin: Date)?
+    /// Se puede retomar la última búsqueda con «no es esto».
+    public var puedeRetomar: Bool {
+        guard estado == .reposo, let r = recienTerminada else { return false }
+        return Date().timeIntervalSince(r.fin) < FinDeBusqueda.plazoParaRetomar
+    }
 
     /// Fin de la búsqueda (D15): cuándo preguntar «¿Lo tienes?» y el tiempo máximo.
     @ObservationIgnored private var vigilante = VigilanteDeFin()
@@ -207,6 +216,7 @@ public final class CoordinadorDeBusqueda {
             sitiosDescartados.vaciar()
             rechazos = 0
         }
+        recienTerminada = nil
         self.consulta = consulta
         detector.fijar(consulta)
         detector.descartar(sitiosDescartados)
@@ -258,11 +268,16 @@ public final class CoordinadorDeBusqueda {
 
     // MARK: - Fin de la búsqueda (D15)
 
-    /// «Lo tengo» (botón, Magic Tap tras la pregunta o voz): única forma de terminar con éxito.
+    /// «Lo tengo» (mantener pulsado, rotor o voz): única forma de terminar con éxito.
     public func confirmarEncontrado() {
-        guard estado != .reposo, let nombre = consulta?.nombre else { return }
+        guard estado != .reposo, let consulta else { return }
+        let nombre = consulta.nombre
+        var sitios = sitiosDescartados
+        if let punto = anclaDeObjeto.posicion { sitios.anadir(punto) }
+        let rechazosPrevios = rechazos
         ultimoFin = "encontrado (confirmado)"
         terminar(.encontrado)
+        recienTerminada = (consulta, sitios, rechazosPrevios, Date())
         emitirHito(.terminado)
         locutor.decir(MensajeHablado(FinDeBusqueda.fraseConfirmado(nombre: nombre), prioridad: .novedad))
     }
@@ -271,7 +286,11 @@ public final class CoordinadorDeBusqueda {
     /// sitio del ancla 3D, se olvida el ancla y se busca de nuevo, exigiendo otra vez lo de localizar.
     /// Vale tanto si la app preguntaba «¿Lo tienes?» como en pleno guiado.
     public func rechazarObjetoActual() {
-        guard estado != .reposo, let consulta else { return }
+        if estado == .reposo {
+            retomarTrasRechazo()
+            return
+        }
+        guard let consulta else { return }
         if let punto = anclaDeObjeto.posicion { sitiosDescartados.anadir(punto) }
         detector.descartar(sitiosDescartados)
         rechazos += 1
@@ -286,6 +305,21 @@ public final class CoordinadorDeBusqueda {
         locutor.decir(MensajeHablado(FinDeBusqueda.fraseRechazo(nombre: consulta.nombre, primero: rechazos == 1,
                                                                 conAtributos: consulta.conAtributos),
                                      prioridad: .novedad))
+    }
+
+    /// «No es esto» poco después de terminar como encontrada: se retoma la búsqueda con ese sitio
+    /// descartado. Para las métricas, la búsqueda anterior queda como encontrada y esta es otra.
+    private func retomarTrasRechazo() {
+        guard puedeRetomar, let r = recienTerminada else {
+            locutor.decir(MensajeHablado(InteraccionSinVista.sinBusqueda, prioridad: .novedad))
+            return
+        }
+        recienTerminada = nil
+        iniciar(r.consulta)
+        sitiosDescartados = r.sitios
+        rechazos = r.rechazos + 1
+        detector.descartar(sitiosDescartados)
+        locutor.decir(MensajeHablado(FinDeBusqueda.fraseRetomar(nombre: r.consulta.nombre), prioridad: .novedad))
     }
 
     /// «No» a «¿Lo tienes?» (aún no lo tiene en la mano): se vuelve a guiar sin esperar.

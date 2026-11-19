@@ -187,9 +187,9 @@ struct Bienvenida: View {
 
     private var textoUso: String {
         if voiceOver {
-            return "Con VoiceOver: en la pantalla de búsqueda, toca dos veces y di qué buscas. El Magic Tap, doble toque con dos dedos, hace lo mismo desde cualquier sitio. El resto de órdenes están en el rotor de acciones, deslizando hacia arriba o hacia abajo. Prueba ahora en la zona de práctica."
+            return "Con VoiceOver: en la pantalla de búsqueda, toca dos veces y di qué buscas. El Magic Tap, doble toque con dos dedos, hace lo mismo desde cualquier sitio. Cuando te pregunte si lo tienes, toca dos veces y responde: sí, todavía no, o no es esto. El resto de órdenes están en el rotor de acciones, deslizando hacia arriba o hacia abajo. Prueba ahora en la zona de práctica."
         }
-        return "Toda la pantalla de búsqueda responde a gestos, sin buscar botones: toca dos veces para hablar, un toque para saber dónde está el objeto, mantén pulsado cuando lo tengas y desliza hacia abajo para cancelar. Prueba ahora: toca dos veces en el centro de la pantalla."
+        return "Toda la pantalla de búsqueda responde a gestos, sin buscar botones: toca dos veces para hablar, un toque para saber dónde está el objeto, mantén pulsado cuando lo tengas y desliza hacia abajo para cancelar. Cuando te pregunte si lo tienes, toca dos veces y responde: sí, todavía no, o no es esto. Prueba ahora: toca dos veces en el centro de la pantalla."
     }
 
     static let textoPermisos = """

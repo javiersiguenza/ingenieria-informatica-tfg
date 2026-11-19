@@ -107,11 +107,8 @@ public final class ControladorDeVoz {
             }
             estado = "Voz: lo tengo"
         case .rechazar:
-            if coordinador.estado == .reposo {
-                coordinador.decir("No hay ninguna búsqueda en marcha.")
-            } else {
-                coordinador.rechazarObjetoActual()
-            }
+            // Sin búsqueda, el coordinador retoma la última si acaba de terminar, o lo explica.
+            coordinador.rechazarObjetoActual()
             estado = "Voz: no es esto"
         case .negar:
             if coordinador.preguntaPendiente {
