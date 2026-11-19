@@ -128,6 +128,22 @@ opcional: sin esa carpeta la app compila y funciona sin ruta lenta. Con él la a
 ≈ 90 MB a ≈ 0,9 GB (RNF-15 excluye este modelo). Compilar MLX necesita el componente Metal Toolchain
 de Xcode (`xcodebuild -downloadComponent MetalToolchain`).
 
+## Interfaz sin vista (D18) y cuenta (D13)
+
+La pantalla principal es una zona táctil a pantalla completa con gestos fijos, iguales con y sin
+VoiceOver: doble toque para hablar, un toque para saber dónde está el objeto, mantener pulsado
+cuando se tiene, deslizar abajo para cancelar, arriba para «¿es esto?», a la izquierda para
+«¿qué hay?» y a la derecha para la ayuda. Ajustes (voz, vibración, sonido, cuenta, métricas, modo de
+pruebas) en el botón de la esquina superior derecha; el panel de diagnóstico anterior es el *modo de
+pruebas*. Reglas y gestos completos en [`GUIA_INTERACCION.md`](GUIA_INTERACCION.md).
+
+Cuenta opcional (Ajustes → Cuenta): alta, inicio y cierre de sesión y borrado; sincroniza velocidad
+de la voz, intensidad de la vibración y sonido de guiado. Token de refresco y email en el llavero,
+token de acceso solo en memoria. Sin `PLATAFORMA_URL` la pantalla indica que no está disponible. En
+compilaciones de desarrollo se puede probar en el simulador contra la API local lanzando la app con
+`-PlataformaURL http://127.0.0.1:8000`; las pruebas de extremo a extremo de la cuenta están en
+`DatosTests/CuentaExtremoAExtremoTests` (`TEST_RUNNER_PLATAFORMA_URL=http://127.0.0.1:8000`).
+
 ## Cabeceras
 
 Cada fichero fuente empieza por:

@@ -24,6 +24,10 @@ public final class GuiaHaptica {
     /// que vibración y sonido lleven exactamente el mismo ritmo.
     public var alPulsar: (() -> Void)?
 
+    /// Intensidad elegida por el usuario (D18), de 0 a 1. Escala todos los pulsos sin llegar a
+    /// apagarlos: la vibración es la salida principal (RF-04). Ver `PatronHaptico.escala`.
+    public var intensidadUsuario: Double = 1
+
     public init() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         motor = try? CHHapticEngine()
@@ -78,8 +82,9 @@ public final class GuiaHaptica {
 
     private func reproducir(_ eventos: [EventoHaptico]) {
         guard let motor, !eventos.isEmpty else { return }
+        let escala = PatronHaptico.escala(intensidadUsuario)
         let nativos = eventos.map { e in
-            let parametros = [CHHapticEventParameter(parameterID: .hapticIntensity, value: e.intensidad),
+            let parametros = [CHHapticEventParameter(parameterID: .hapticIntensity, value: e.intensidad * escala),
                               CHHapticEventParameter(parameterID: .hapticSharpness, value: e.nitidez)]
             return e.duracion > 0
                 ? CHHapticEvent(eventType: .hapticContinuous, parameters: parametros, relativeTime: e.tiempo,

@@ -1,0 +1,209 @@
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Cuenta opcional (RF-14, RNF-11; D13) siguiendo la guía de D18 (app/GUIA_INTERACCION.md §5):
+//  - Un único formulario para entrar o crear la cuenta; el modo se elige arriba y el botón dice
+//    exactamente qué va a hacer.
+//  - Campos con etiqueta propia, tipo de contenido para el llavero de iOS (autorrellenar y guardar
+//    la contraseña) y orden de foco natural (correo → contraseña → botón; «Siguiente» en el teclado).
+//  - Los errores se anuncian con VoiceOver, aparecen como texto bajo el formulario y el foco salta a
+//    ellos; el éxito también se anuncia. Mientras hay una petición en marcha se dice «Un momento».
+//  - Borrar la cuenta pide confirmación y solo se da por hecho cuando el servidor lo confirma.
+
+import Datos
+import SwiftUI
+
+struct PantallaCuenta: View {
+    let cuenta: GestorDeCuenta
+
+    var body: some View {
+        Group {
+            switch cuenta.estado {
+            case .sinPlataforma:
+                Form {
+                    Section {
+                        Text("Esta versión de la app no tiene servidor configurado, así que no se puede crear una cuenta. La app funciona entera sin ella.")
+                    }
+                }
+            case .sinCuenta:
+                FormularioDeAcceso(cuenta: cuenta)
+            case .conectada(let email):
+                CuentaAbierta(cuenta: cuenta, email: email)
+            }
+        }
+        .navigationTitle("Cuenta")
+    }
+}
+
+/// Avisa a VoiceOver de un texto (errores y confirmaciones).
+@MainActor
+func anunciar(_ texto: String) {
+    UIAccessibility.post(notification: .announcement, argument: texto)
+}
+
+private struct FormularioDeAcceso: View {
+    enum Modo: String, CaseIterable, Identifiable {
+        case entrar = "Iniciar sesión", crear = "Crear cuenta"
+        var id: String { rawValue }
+    }
+
+    enum Campo { case email, contrasena, error }
+
+    let cuenta: GestorDeCuenta
+    @State private var modo = Modo.entrar
+    @State private var email = ""
+    @State private var contrasena = ""
+    @State private var error: String?
+    @FocusState private var foco: Campo?
+    @AccessibilityFocusState private var focoAccesible: Campo?
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Qué quieres hacer", selection: $modo) {
+                    ForEach(Modo.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: modo) { error = nil }
+            } footer: {
+                Text("La cuenta es opcional. Sirve para guardar tus preferencias de voz, sonido y vibración y recuperarlas en otro iPhone.")
+            }
+
+            Section {
+                TextField("Correo electrónico", text: $email)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .focused($foco, equals: .email)
+                    .onSubmit { foco = .contrasena }
+                SecureField("Contraseña", text: $contrasena)
+                    .textContentType(modo == .crear ? .newPassword : .password)
+                    .submitLabel(.go)
+                    .focused($foco, equals: .contrasena)
+                    .onSubmit { enviar() }
+                    .accessibilityHint(modo == .crear ? "Al menos \(ValidacionDeCuenta.longitudMinima) caracteres" : "")
+            } footer: {
+                if modo == .crear {
+                    Text("Al menos \(ValidacionDeCuenta.longitudMinima) caracteres, sin más reglas. No hay forma de recuperar una contraseña olvidada: deja que el llavero de iOS la guarde.")
+                }
+            }
+
+            if let error {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("Error: \(error)")
+                        .accessibilityFocused($focoAccesible, equals: .error)
+                }
+            }
+
+            Section {
+                Button(action: enviar) {
+                    HStack {
+                        Text(cuenta.ocupado ? "Un momento…" : modo.rawValue)
+                            .font(.headline)
+                        Spacer()
+                        if cuenta.ocupado { ProgressView() }
+                    }
+                }
+                .disabled(cuenta.ocupado)
+            } footer: {
+                if modo == .crear {
+                    // Texto provisional: el informativo completo del art. 13 del RGPD llega con D16.
+                    Text("Se guardan tu correo, la contraseña cifrada con Argon2id y tus preferencias, en un servidor en la Unión Europea, hasta que borres la cuenta. No se guardan imágenes, voz ni lo que buscas.")
+                }
+            }
+        }
+    }
+
+    private func enviar() {
+        guard !cuenta.ocupado else { return }
+        foco = nil
+        error = nil
+        anunciar("Un momento")
+        Task {
+            let resultado = modo == .crear
+                ? await cuenta.crearCuenta(email: email, contrasena: contrasena)
+                : await cuenta.iniciarSesion(email: email, contrasena: contrasena)
+            if let resultado {
+                error = resultado
+                anunciar("Error: " + resultado)
+                try? await Task.sleep(for: .milliseconds(300))
+                focoAccesible = .error
+            } else {
+                contrasena = ""
+                anunciar(modo == .crear ? "Cuenta creada. Sesión iniciada." : "Sesión iniciada.")
+            }
+        }
+    }
+}
+
+private struct CuentaAbierta: View {
+    let cuenta: GestorDeCuenta
+    let email: String
+    @State private var confirmandoBorrado = false
+    @State private var error: String?
+    @AccessibilityFocusState private var focoEnError: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Correo", value: email)
+                if let sincronizacion = cuenta.ultimaSincronizacion {
+                    Text(sincronizacion).font(.footnote)
+                }
+            } footer: {
+                Text("Tus preferencias de voz, sonido y vibración se guardan en la cuenta cada vez que las cambias.")
+            }
+
+            if let error {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("Error: \(error)")
+                        .accessibilityFocused($focoEnError)
+                }
+            }
+
+            Section {
+                Button("Cerrar sesión") {
+                    Task {
+                        await cuenta.cerrarSesion()
+                        anunciar("Sesión cerrada")
+                    }
+                }
+                .disabled(cuenta.ocupado)
+            }
+
+            Section {
+                Button("Borrar la cuenta", role: .destructive) { confirmandoBorrado = true }
+                    .disabled(cuenta.ocupado)
+            } footer: {
+                Text("Borra del servidor tu correo, tu contraseña y tus preferencias. No se puede deshacer. Las métricas anónimas no están ligadas a la cuenta y se borran aparte.")
+            }
+        }
+        .alert("¿Borrar la cuenta?", isPresented: $confirmandoBorrado) {
+            Button("Borrar para siempre", role: .destructive) { borrar() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Se borrarán \(email) y tus preferencias del servidor. No se puede deshacer.")
+        }
+    }
+
+    private func borrar() {
+        error = nil
+        anunciar("Un momento")
+        Task {
+            if let fallo = await cuenta.borrarCuenta() {
+                error = fallo
+                anunciar("Error: " + fallo)
+                try? await Task.sleep(for: .milliseconds(300))
+                focoEnError = true
+            } else {
+                anunciar("Cuenta borrada")
+            }
+        }
+    }
+}

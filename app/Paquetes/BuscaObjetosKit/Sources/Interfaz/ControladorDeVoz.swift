@@ -21,7 +21,7 @@ public final class ControladorDeVoz {
     /// Lo que se va oyendo, y después la última frase reconocida (se muestra en pantalla).
     public private(set) var transcripcion: String?
     /// Resultado de la última frase, para el panel de pruebas.
-    public private(set) var estado = "Voz: pulsa «Hablar» o haz Magic Tap"
+    public private(set) var estado = "Voz: toca dos veces la pantalla o haz Magic Tap"
 
     /// La interfaz lo vigila: cuando pasa a true muestra la descarga del idioma (translationTask).
     public var pedirDescargaDeIdioma = false

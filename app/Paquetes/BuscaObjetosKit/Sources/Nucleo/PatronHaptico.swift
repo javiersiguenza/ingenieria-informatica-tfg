@@ -55,6 +55,12 @@ public struct EventoHaptico: Equatable, Sendable {
 public enum PatronHaptico {
     /// Intervalo entre pulsos en el punto más cercano y a la distancia máxima, en segundos.
     public static let intervaloMinimo: TimeInterval = 0.08
+
+    /// Factor de la intensidad elegida por el usuario (D18): 0 → 0,3 y 1 → 1. Nunca apaga la
+    /// vibración, que es la salida principal del guiado (RF-04).
+    public static func escala(_ intensidadUsuario: Double) -> Float {
+        Float(0.3 + 0.7 * min(max(intensidadUsuario, 0), 1))
+    }
     public static let intervaloMaximo: TimeInterval = 0.5
     /// Por debajo de esta distancia el ritmo ya es el máximo.
     public static let distanciaSaturacion: Float = 0.3

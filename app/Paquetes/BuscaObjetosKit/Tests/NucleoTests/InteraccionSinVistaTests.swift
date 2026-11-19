@@ -1,0 +1,115 @@
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Pruebas de la interacción sin vista (D18): qué hace cada gesto en cada momento y qué se dice.
+
+import Testing
+@testable import Nucleo
+
+@Suite("Interacción sin vista")
+struct InteraccionSinVistaTests {
+    let reposo = ContextoDeInteraccion(rutaLentaDisponible: true)
+    let buscando = ContextoDeInteraccion(hayBusqueda: true, rutaLentaDisponible: true)
+
+    @Test func ningunGestoSeQuedaSinRespuesta() {
+        // Fuera de la escucha, todo gesto hace algo o explica por qué no: nunca silencio.
+        for contexto in [reposo, buscando, ContextoDeInteraccion(), ContextoDeInteraccion(hayBusqueda: true, preguntaPendiente: true)] {
+            for gesto in GestoSinVista.allCases {
+                #expect(InteraccionSinVista.accion(para: gesto, en: contexto) != .ignorar, "\(gesto) en \(contexto)")
+            }
+        }
+    }
+
+    @Test func dobleToqueYMagicTapHacenLoMismo() {
+        for contexto in [reposo, buscando, ContextoDeInteraccion(hayBusqueda: true, preguntaPendiente: true),
+                         ContextoDeInteraccion(escuchando: true)] {
+            #expect(InteraccionSinVista.accion(para: .dobleToque, en: contexto)
+                == InteraccionSinVista.accion(para: .magicTap, en: contexto))
+        }
+        #expect(InteraccionSinVista.accion(para: .dobleToque, en: reposo) == .hablar)
+        #expect(InteraccionSinVista.accion(para: .dobleToque, en: buscando) == .hablar)
+    }
+
+    @Test func soloSeConfirmaConUnaBusquedaEnMarcha() {
+        #expect(InteraccionSinVista.accion(para: .mantener, en: buscando) == .confirmar)
+        #expect(InteraccionSinVista.accion(para: .mantener, en: reposo) == .explicar(InteraccionSinVista.sinBusqueda))
+        // Tras «¿Lo tienes?» el doble toque confirma, como el Magic Tap de D15.
+        let pregunta = ContextoDeInteraccion(hayBusqueda: true, preguntaPendiente: true)
+        #expect(InteraccionSinVista.accion(para: .dobleToque, en: pregunta) == .confirmar)
+        #expect(InteraccionSinVista.accion(para: .mantener, en: pregunta) == .confirmar)
+    }
+
+    @Test func cancelarYComprobarNecesitanBusqueda() {
+        #expect(InteraccionSinVista.accion(para: .deslizarAbajo, en: buscando) == .cancelar)
+        #expect(InteraccionSinVista.accion(para: .deslizarAbajo, en: reposo) == .explicar(InteraccionSinVista.sinBusqueda))
+        #expect(InteraccionSinVista.accion(para: .deslizarArriba, en: buscando) == .verificar)
+        if case .explicar = InteraccionSinVista.accion(para: .deslizarArriba, en: reposo) {} else {
+            Issue.record("sin búsqueda, «¿es esto?» debe explicarse")
+        }
+        // Describir no necesita búsqueda.
+        #expect(InteraccionSinVista.accion(para: .deslizarIzquierda, en: reposo) == .describir)
+    }
+
+    @Test func rutaLentaNoInstaladaOcupada() {
+        let sinRuta = ContextoDeInteraccion(hayBusqueda: true)
+        #expect(InteraccionSinVista.accion(para: .deslizarArriba, en: sinRuta) == .explicar(InteraccionSinVista.rutaLentaNoInstalada))
+        #expect(InteraccionSinVista.accion(para: .deslizarIzquierda, en: sinRuta) == .explicar(InteraccionSinVista.rutaLentaNoInstalada))
+        let ocupada = ContextoDeInteraccion(hayBusqueda: true, rutaLentaDisponible: true, rutaLentaOcupada: true)
+        #expect(InteraccionSinVista.accion(para: .deslizarArriba, en: ocupada) == .explicar(InteraccionSinVista.esperaRutaLenta))
+        #expect(InteraccionSinVista.accion(para: .deslizarIzquierda, en: ocupada) == .explicar(InteraccionSinVista.esperaRutaLenta))
+    }
+
+    @Test func mientrasEscuchaSoloSeCortaLaEscucha() {
+        let escuchando = ContextoDeInteraccion(hayBusqueda: true, escuchando: true, rutaLentaDisponible: true)
+        for gesto in GestoSinVista.allCases {
+            let accion = InteraccionSinVista.accion(para: gesto, en: escuchando)
+            if [.toque, .dobleToque, .magicTap].contains(gesto) {
+                #expect(accion == .dejarDeEscuchar)
+            } else {
+                #expect(accion == .ignorar, "\(gesto) no debe cancelar ni confirmar con el micrófono abierto")
+            }
+        }
+    }
+
+    @Test func laAyudaNombraCadaGesto() {
+        let ayuda = InteraccionSinVista.ayuda(rutaLentaDisponible: true)
+        for texto in ["dos veces", "Un toque", "Mantén pulsado", "abajo", "arriba", "izquierda", "derecha", "ajustes"] {
+            #expect(ayuda.contains(texto), "falta «\(texto)»")
+        }
+        #expect(!InteraccionSinVista.ayuda(rutaLentaDisponible: false).contains("arriba"))
+    }
+
+    @Test func fraseDeEstadoSegunElMomento() {
+        let libre = EstadoObstaculo()
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .reposo, nombre: nil, distancia: nil, direccion: nil, obstaculo: libre)
+            == InteraccionSinVista.sinBusqueda)
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .buscando, nombre: "gafas", distancia: nil, direccion: nil, obstaculo: libre)
+            .hasPrefix("Buscando gafas"))
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .guiando, nombre: "gafas", distancia: 1.24, direccion: .derecha, obstaculo: libre)
+            == "Gafas a 1,2 metros, a tu derecha.")
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .fueraDeEncuadre, nombre: "ratón", distancia: 2, direccion: .detras, obstaculo: libre)
+            == "Ratón a 2,0 metros, detrás de ti. Gira el móvil hacia ese lado.")
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .inspeccion, nombre: "llaves", distancia: 0.4, direccion: .delante, obstaculo: libre)
+            .contains("muy cerca a 40 centímetros"))
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .encontrado, nombre: "gafas", distancia: 0.2, direccion: nil, obstaculo: libre)
+            .hasPrefix("¿Tienes gafas?"))
+    }
+
+    @Test func elPeligroVaPrimero() {
+        let peligro = EstadoObstaculo(distancia: 0.4, tipo: "mesa", nivel: .peligro)
+        let frase = InteraccionSinVista.fraseDeEstado(estado: .guiando, nombre: "gafas", distancia: 1, direccion: .delante,
+                                                      obstaculo: peligro)
+        #expect(frase.hasPrefix("Cuidado, mesa a 40 centímetros."))
+        #expect(frase.contains("Gafas a 1,0 metros"))
+        let sinTipo = EstadoObstaculo(nivel: .precaucion)
+        #expect(InteraccionSinVista.fraseDeEstado(estado: .reposo, nombre: nil, distancia: nil, direccion: nil, obstaculo: sinTipo)
+            .hasPrefix("Atención, obstáculo."))
+    }
+
+    @Test func escalaDeLaVibracionNuncaLaApaga() {
+        #expect(PatronHaptico.escala(0) == 0.3)
+        #expect(PatronHaptico.escala(1) == 1)
+        #expect(PatronHaptico.escala(-5) == 0.3)
+        #expect(PatronHaptico.escala(7) == 1)
+    }
+}

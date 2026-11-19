@@ -47,6 +47,14 @@ public final class CoordinadorDeBusqueda {
             if !sonidoActivo { sonora.salida = nil }
         }
     }
+    /// Velocidad de la voz propia de la app (ajustes, D18); con VoiceOver manda la de VoiceOver.
+    public var velocidadVoz: Double = 0.5 {
+        didSet { locutor.velocidad = velocidadVoz }
+    }
+    /// Intensidad de la vibración elegida por el usuario (ajustes, D18).
+    public var intensidadHaptica: Double = 1 {
+        didSet { haptica.intensidadUsuario = intensidadHaptica }
+    }
     public var errorSoporte: String? { sesion.errorSoporte }
     /// La app ha preguntado «¿Lo tienes?» y espera respuesta (D15): el Magic Tap confirma.
     public var preguntaPendiente: Bool { estado == .encontrado }
@@ -212,6 +220,19 @@ public final class CoordinadorDeBusqueda {
     /// Respuesta hablada fuera del árbitro (confirmaciones y errores de la voz, D07).
     func decir(_ texto: String, encolar: Bool = false) {
         if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, prioridad: .novedad)) }
+    }
+
+    /// Resumen hablado del momento (un toque en la zona táctil, D18).
+    public var fraseDeEstado: String {
+        let distancia = deteccion?.distancia ?? ancla?.distancia
+        let direccion = deteccion?.direccion ?? ancla?.direccion
+        if let error = errorSoporte { return error }
+        return InteraccionSinVista.fraseDeEstado(estado: estado, nombre: consulta?.nombre, distancia: distancia,
+                                                 direccion: direccion, obstaculo: obstaculo)
+    }
+
+    public func decirEstado() {
+        locutor.decir(MensajeHablado(fraseDeEstado, prioridad: .novedad))
     }
 
     /// Diccionario y codificador para construir consultas desde la voz (D07).

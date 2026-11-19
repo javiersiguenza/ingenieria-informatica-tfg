@@ -3,8 +3,8 @@
 //
 // Cliente de las rutas de métricas de la plataforma (arquitectura.md §8.2, servidor/README.md):
 // registro anónimo de la instalación, envío de lotes y supresión. Solo usa el token de
-// dispositivo: ninguna petición lleva datos de la cuenta (AD-16). Las rutas de la cuenta llegan
-// con D13.
+// dispositivo: ninguna petición lleva datos de la cuenta (AD-16). Las rutas de la cuenta (D13)
+// están en ClienteDeCuenta.swift y usan solo el token de acceso.
 
 import Foundation
 
@@ -13,6 +13,8 @@ public enum ErrorDePlataforma: Error, Equatable, Sendable {
     case noAutorizado
     /// 422: el servidor no admite lo enviado (`datos_invalidos`, `escenario_desconocido`…).
     case rechazado(codigo: String)
+    /// 409: conflicto (`email_en_uso`…).
+    case conflicto(codigo: String)
     /// 413: el cuerpo supera el tope del servidor (2 MB).
     case demasiadoGrande
     /// 429: demasiadas peticiones; segundos que pide esperar el servidor, si lo dice.
@@ -85,7 +87,7 @@ public struct ClientePlataforma: ServicioDeMetricas {
         _ = try await pedir("DELETE", "v1/dispositivos/yo", cuerpo: nil, token: token)
     }
 
-    private func pedir(_ metodo: String, _ ruta: String, cuerpo: Data?, token: String?) async throws -> Data {
+    func pedir(_ metodo: String, _ ruta: String, cuerpo: Data?, token: String?) async throws -> Data {
         var peticion = URLRequest(url: base.appendingPathComponent(ruta))
         peticion.httpMethod = metodo
         peticion.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -104,6 +106,9 @@ public struct ClientePlataforma: ServicioDeMetricas {
         switch http.statusCode {
         case 200..<300: return datos
         case 401: throw ErrorDePlataforma.noAutorizado
+        case 409:
+            struct Fallo: Decodable { let codigo: String }
+            throw ErrorDePlataforma.conflicto(codigo: (try? JSONDecoder().decode(Fallo.self, from: datos))?.codigo ?? "conflicto")
         case 413: throw ErrorDePlataforma.demasiadoGrande
         case 422:
             struct Fallo: Decodable { let codigo: String }

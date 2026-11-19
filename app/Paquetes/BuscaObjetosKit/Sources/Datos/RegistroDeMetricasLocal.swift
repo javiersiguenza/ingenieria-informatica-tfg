@@ -28,6 +28,11 @@ public struct AjustesDeMetricas: @unchecked Sendable {
     }
 
     public static func urlDeLaPlataforma(bundle: Bundle = .main) -> URL? {
+        #if DEBUG
+        // Solo en compilaciones de desarrollo: `-PlataformaURL http://127.0.0.1:8000` al lanzar la app
+        // en el simulador para probar cuenta y métricas contra la API local (D13).
+        if let texto = UserDefaults.standard.string(forKey: clavePlataforma), let url = URL(string: texto) { return url }
+        #endif
         guard let texto = bundle.object(forInfoDictionaryKey: clavePlataforma) as? String,
               !texto.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return URL(string: texto.trimmingCharacters(in: .whitespaces))
@@ -161,7 +166,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         case .limite: return "demasiados envíos"
         case .noAutorizado: return "instalación no reconocida"
         case .servidor(let estado): return "error \(estado) del servidor"
-        case .rechazado, .demasiadoGrande: return "datos no admitidos"
+        case .rechazado, .demasiadoGrande, .conflicto: return "datos no admitidos"
         }
     }
 

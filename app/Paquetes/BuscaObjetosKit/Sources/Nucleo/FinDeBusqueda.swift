@@ -209,6 +209,6 @@ public enum FinDeBusqueda {
 
     /// La primera pregunta de cada búsqueda explica cómo responder; las demás son cortas.
     public static func frasePregunta(primera: Bool) -> String {
-        primera ? "¿Lo tienes? Pulsa «Lo tengo», toca dos veces con dos dedos o di: lo tengo." : "¿Lo tienes?"
+        primera ? "¿Lo tienes? Mantén pulsada la pantalla, toca dos veces o di: lo tengo." : "¿Lo tienes?"
     }
 }
