@@ -209,8 +209,20 @@ struct ArbitroAnclaTests {
         _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
         // Sale por la derecha 2 s después: se dice enseguida, sin esperar a los 3 s.
         let d = a.alDetectarObjeto(nil, ancla: ancla(1.2, grados: 40), nombre: "ratón", ahora: t0 + 2)
-        #expect(d.voz == MensajeHablado("Ratón, a tu derecha, a 1,2 metros", prioridad: .novedad))
+        // Ya no se ve: se dice que es un recuerdo (2026-11-19).
+        #expect(d.voz == MensajeHablado("No lo veo ahora. Lo vi a tu derecha, a 1,2 metros", prioridad: .novedad))
         #expect(a.guiandoAhora(t0 + 2) && a.guiandoConAncla(t0 + 2))
+    }
+
+    @Test func unParpadeoDelDetectorNoEsDejarDeVerlo() {
+        var a = ArbitroDeSalida()
+        _ = a.alDetectarObjeto(raton(1.2), nombre: "ratón", ahora: t0)
+        // 0,5 s sin detección (dentro del margen de 1 s): ninguna frase de «no lo veo».
+        for i in 1...15 {
+            let texto = a.alDetectarObjeto(nil, ancla: ancla(1.2, grados: 5, enEncuadre: true), nombre: "ratón",
+                                           ahora: t0 + Double(i) / 30).voz?.texto ?? ""
+            #expect(!texto.contains("No lo veo"))
+        }
     }
 
     @Test func sigueVibrandoSegunElAncla() throws {
@@ -228,12 +240,12 @@ struct ArbitroAnclaTests {
         var a = ArbitroDeSalida()
         _ = a.alDetectarObjeto(raton(1.0), nombre: "ratón", ahora: t0)
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 150), nombre: "ratón", ahora: t0 + 2).voz?.texto
-                == "Ratón, detrás de ti, a 1,0 metros")
+                == "No lo veo ahora. Lo vi detrás de ti, a 1,0 metros")
         // Cambia a la derecha medio segundo después: espera a que pasen 2 s desde la última frase.
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 80), nombre: "ratón", ahora: t0 + 2.5).voz == nil)
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 3.6).voz == nil)
         #expect(a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón", ahora: t0 + 4.1).voz
-                == MensajeHablado("Ratón, a tu derecha, a 1,0 metros", prioridad: .novedad))
+                == MensajeHablado("No lo veo ahora. Lo vi a tu derecha, a 1,0 metros", prioridad: .novedad))
         // Sin cambio de dirección, una frase cada 3 s.
         var frases = 0
         for i in 1...60 where a.alDetectarObjeto(nil, ancla: ancla(1, grados: 70), nombre: "ratón",
@@ -274,7 +286,8 @@ struct ArbitroAnclaTests {
         _ = a.alDetectarObjeto(raton(0.5), nombre: "ratón", ahora: t0)
         let d = a.alDetectarObjeto(nil, ancla: ancla(0.25, grados: 4, enEncuadre: true), nombre: "ratón", ahora: t0 + 2.5)
         #expect(d.hito == .encontrado)
-        #expect(d.voz?.texto == "Lo tienes delante, a 30 centímetros. Extiende la mano.")
+        // Con el ancla no se afirma lo que no se ve.
+        #expect(d.voz?.texto == "Debería estar delante, a 30 centímetros. Extiende la mano.")
     }
 
     /// El detector pierde el objeto en el último tramo (demasiado cerca o tapado por la mano): con el

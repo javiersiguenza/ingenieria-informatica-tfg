@@ -224,6 +224,7 @@ public final class CoordinadorDeBusqueda {
         sonora.salida = nil
         olvidarAncla()
         deteccion = nil
+        ultimaVezVisto = nil
         estado = .buscando
         vigilante.reiniciar()
         preguntasDeFin = [:]
@@ -244,13 +245,24 @@ public final class CoordinadorDeBusqueda {
         if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, prioridad: .novedad)) }
     }
 
+    /// Última vez que el detector vio el objeto (con detección confirmada).
+    public private(set) var ultimaVezVisto: Date?
+
+    /// Segundos desde que se vio por última vez, si ahora se guía con lo que se recuerda (ancla 3D
+    /// sin detección durante más de un parpadeo); nil si se está viendo o no hay ancla.
+    public var vistoHace: Double? {
+        guard deteccion == nil, ancla != nil, let ultimaVezVisto else { return nil }
+        let s = Date().timeIntervalSince(ultimaVezVisto)
+        return s > ArbitroDeSalida.margenRecuerdo ? s : nil
+    }
+
     /// Resumen hablado del momento (un toque en la zona táctil, D18).
     public var fraseDeEstado: String {
         let distancia = deteccion?.distancia ?? ancla?.distancia
         let direccion = deteccion?.direccion ?? ancla?.direccion
         if let error = errorSoporte { return error }
         return InteraccionSinVista.fraseDeEstado(estado: estado, nombre: consulta?.nombre, distancia: distancia,
-                                                 direccion: direccion, obstaculo: obstaculo)
+                                                 direccion: direccion, obstaculo: obstaculo, vistoHace: vistoHace)
     }
 
     public func decirEstado() {
@@ -508,6 +520,7 @@ public final class CoordinadorDeBusqueda {
                                           mejorPuntuacion: resultado.filtro.mejorPuntuacion,
                                           descartadosPorTamano: resultado.filtro.descartadosPorTamano)
         deteccion = resultado.filtro.deteccion
+        if deteccion != nil { ultimaVezVisto = Date() }
         ancla = fusionar(deteccion, camara: camara, ahora: ahora)
         // Modo inspección (D10): con el punto 3D del objeto se busca el plano donde está apoyado.
         apoyo = ancla == nil ? nil : anclaDeObjeto.posicion.map {

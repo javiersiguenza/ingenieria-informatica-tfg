@@ -131,8 +131,11 @@ public enum InteraccionSinVista {
     }
 
     /// Frase que resume el estado (un toque). Primero el peligro, si lo hay; después el objeto.
+    /// - Parameter vistoHace: segundos desde la última vez que el detector vio el objeto, si ahora se
+    ///   guía con lo que se recuerda (nil = se está viendo, o no se ha visto nunca).
     public static func fraseDeEstado(estado: EstadoBusqueda, nombre: String?, distancia: Float?,
-                                     direccion: Direccion?, obstaculo: EstadoObstaculo) -> String {
+                                     direccion: Direccion?, obstaculo: EstadoObstaculo,
+                                     vistoHace: Double? = nil) -> String {
         var partes: [String] = []
         if obstaculo.nivel == .peligro || obstaculo.nivel == .precaucion {
             let que = obstaculo.tipo ?? "obstáculo"
@@ -145,6 +148,14 @@ public enum InteraccionSinVista {
         }
         let distanciaTexto = distancia.map { " a " + Formatos.distanciaHablada($0) } ?? ""
         let direccionTexto = direccion.map { ", " + $0.hablada } ?? ""
+        // Guiando con lo que se recuerda: se dice que no se ve y desde cuándo.
+        if let vistoHace, [.guiando, .candidato, .fueraDeEncuadre, .inspeccion].contains(estado) {
+            let cuando = vistoHace < 1.5 ? "hace un momento" : "hace \(Int(vistoHace.rounded())) segundos"
+            let donde = direccion.map { " " + $0.hablada } ?? ""
+            let cuanto = distancia.map { ", a " + Formatos.distanciaHablada($0) } ?? ""
+            partes.append("No veo \(nombre) ahora. Lo vi \(cuando)\(donde)\(cuanto). Gira el móvil hacia allí despacio.")
+            return partes.joined(separator: " ")
+        }
         switch estado {
         case .encontrado:
             partes.append("¿Tienes \(nombre)? Toca dos veces y responde: sí, todavía no, o no es esto.")

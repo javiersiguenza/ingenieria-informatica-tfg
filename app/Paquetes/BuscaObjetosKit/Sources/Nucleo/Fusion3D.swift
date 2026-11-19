@@ -133,6 +133,11 @@ public struct PistaDeObjeto: Sendable {
         /// Tiempo máximo sin verlo con el punto dentro de la imagen: si debería verse y no se ve, el
         /// objeto ya no está ahí o nunca estuvo (s).
         public var caducidadEnEncuadre: TimeInterval = 4
+        /// Memoria según la confianza (2026-11-19): con menos de `observacionesFiables` medidas el
+        /// objeto solo se vio un instante y su punto se olvida a los `caducidadDestello` s, dentro o
+        /// fuera de la imagen. Un destello (o un falso positivo) no se recuerda 15 s.
+        public var observacionesFiables = 10
+        public var caducidadDestello: TimeInterval = 3
 
         public init() {}
     }
@@ -202,7 +207,11 @@ public struct PistaDeObjeto: Sendable {
         let dt = min(0.5, max(0, ahora - (ultimoPaso ?? ahora)))
         ultimoPaso = ahora
         if enEncuadre { sinVerEnEncuadre += dt } else { sinVerFuera += dt }
-        if sinVerEnEncuadre > ajustes.caducidadEnEncuadre || sinVerFuera > ajustes.caducidadFueraDeEncuadre {
+        let destello = observaciones < ajustes.observacionesFiables
+        let limiteEn = destello ? min(ajustes.caducidadEnEncuadre, ajustes.caducidadDestello) : ajustes.caducidadEnEncuadre
+        let limiteFuera = destello ? min(ajustes.caducidadFueraDeEncuadre, ajustes.caducidadDestello)
+                                   : ajustes.caducidadFueraDeEncuadre
+        if sinVerEnEncuadre > limiteEn || sinVerFuera > limiteFuera {
             reiniciar()
             return false
         }

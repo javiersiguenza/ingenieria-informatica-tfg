@@ -286,6 +286,17 @@ struct CajaDeteccion: View {
                             .background(Color.green).foregroundStyle(.black).offset(y: -24)
                     }
                     .position(x: (esquina.x + opuesta.x) / 2, y: (esquina.y + opuesta.y) / 2)
+                // La cámara capta ~19 % más por cada lado de lo que enseña la pantalla (relleno de
+                // aspecto): si la detección cae ahí, se marca en el borde para no creer que «no está».
+                let centroX = (esquina.x + opuesta.x) / 2
+                if centroX < 0 || centroX > geometria.size.width {
+                    let izquierda = centroX < 0
+                    Text(izquierda ? "◀ \(etiqueta)\nfuera de pantalla" : "\(etiqueta) ▶\nfuera de pantalla")
+                        .font(.caption.bold()).multilineTextAlignment(izquierda ? .leading : .trailing)
+                        .padding(6).background(Color.green).foregroundStyle(.black)
+                        .position(x: izquierda ? 70 : geometria.size.width - 70,
+                                  y: min(max((esquina.y + opuesta.y) / 2, 120), geometria.size.height - 120))
+                }
             }
             // Ancla 3D proyectada (D08): debe quedarse sobre el objeto al mover el móvil.
             if let p = coordinador.ancla?.proyeccion {

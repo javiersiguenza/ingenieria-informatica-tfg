@@ -154,5 +154,14 @@ struct InteraccionSinVistaTests {
         #expect(FinDeBusqueda.fraseRechazo(nombre: "ratón", primero: false, conAtributos: false) == "Vale, ese no era. Sigo buscando ratón.")
         #expect(FinDeBusqueda.fraseRechazo(nombre: "ratón negro", primero: true, conAtributos: true) == "Vale, ese no era. Sigo buscando ratón negro.")
     }
+
+    @Test func fraseDeEstadoConLoQueSeRecuerda() {
+        let f = InteraccionSinVista.fraseDeEstado(estado: .fueraDeEncuadre, nombre: "ratón", distancia: 0.4,
+                                                  direccion: .derecha, obstaculo: EstadoObstaculo(), vistoHace: 4.2)
+        #expect(f == "No veo ratón ahora. Lo vi hace 4 segundos a tu derecha, a 40 centímetros. Gira el móvil hacia allí despacio.")
+        let reciente = InteraccionSinVista.fraseDeEstado(estado: .guiando, nombre: "ratón", distancia: nil,
+                                                         direccion: .izquierda, obstaculo: EstadoObstaculo(), vistoHace: 1.2)
+        #expect(reciente.contains("hace un momento a tu izquierda"))
+    }
 }
 

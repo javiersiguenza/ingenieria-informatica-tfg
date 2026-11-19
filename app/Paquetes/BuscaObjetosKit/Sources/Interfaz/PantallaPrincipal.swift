@@ -201,6 +201,11 @@ struct EstadoVisible: View {
         case .encontrado: return "¿Tienes \(nombre)?"
         case .verificando: return "Comprobando…"
         case .guiando, .inspeccion, .fueraDeEncuadre:
+            // Lo que se recuerda no se presenta como lo que se ve (2026-11-19).
+            if let hace = coordinador.vistoHace, let ancla = coordinador.ancla {
+                return "No lo veo · lo vi hace \(max(1, Int(hace.rounded()))) s\n\(ancla.direccion.hablada) · "
+                    + Formatos.distanciaHablada(ancla.distancia)
+            }
             let d = coordinador.deteccion?.distancia ?? coordinador.ancla?.distancia
             return nombre + (d.map { " · " + Formatos.distanciaHablada($0) } ?? "")
         default: return "Buscando \(nombre)"
@@ -212,7 +217,9 @@ struct EstadoVisible: View {
         if coordinador.obstaculo.nivel == .peligro { return Color(red: 0.70, green: 0.0, blue: 0.0) }
         switch coordinador.estado {
         case .encontrado: return Color(red: 0.62, green: 0.28, blue: 0.0)
-        case .guiando, .inspeccion, .fueraDeEncuadre: return Color(red: 0.0, green: 0.42, blue: 0.16)
+        case .guiando, .inspeccion, .fueraDeEncuadre:
+            // Verde solo cuando se ve; gris oscuro cuando se guía con lo que se recuerda.
+            return coordinador.vistoHace == nil ? Color(red: 0.0, green: 0.42, blue: 0.16) : Color(white: 0.25)
         case .reposo: return .black
         default: return Color(red: 0.0, green: 0.25, blue: 0.62)
         }

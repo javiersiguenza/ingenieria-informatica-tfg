@@ -91,6 +91,20 @@ como «ratón»). La verificación natural de una persona ciega es el tacto, y l
   retoma con ese sitio descartado («Vale, ese no era. Retomo la búsqueda de…»).
 - El modelo de visión («¿Es esto?») sigue siendo orientativo y nunca descarta por su cuenta (D14).
 
+## 2d. «Lo veo» frente a «lo recuerdo» (2026-11-19)
+
+La app guía también con el punto 3D donde vio el objeto (D08), pero nunca lo presenta como si lo
+estuviera viendo:
+
+- **Viéndolo:** «Ratón, a tu derecha, a 40 centímetros»; en pantalla, fondo verde con nombre y distancia.
+- **Recordándolo** (más de 1 s sin verlo; un parpadeo del detector no cuenta): «No lo veo ahora. Lo vi a
+  tu derecha, a 40 centímetros»; en pantalla, fondo gris: «No lo veo · lo vi hace N s». Un toque dice
+  desde cuándo. Si el recuerdo lo sitúa al alcance: «Debería estar delante», no «Lo tienes delante».
+- **La memoria depende de la confianza:** si solo lo vio un instante (menos de 10 medidas) se olvida a
+  los 3 s; si lo vio de forma sostenida, hasta 15 s fuera de la imagen (RF-03) o 4 s si debería verse.
+- **Modo de pruebas:** la cámara capta ~19 % más por cada lado de lo que enseña la pantalla; si la
+  detección cae ahí se marca en el borde («fuera de pantalla»).
+
 ## 3. Ajustes
 
 Formulario estándar de iOS (lo recorre VoiceOver de arriba abajo; se cierra con «Listo» o el gesto

@@ -172,7 +172,7 @@ struct PistaDeObjetoTests {
     /// Criterio de aceptación de RF-03: el ancla se conserva al menos 10 s fuera del encuadre.
     @Test func aguantaMasDeDiezSegundosFueraDeEncuadreYLuegoCaduca() {
         var pista = PistaDeObjeto()
-        pista.observar(p, distanciaCamara: 1.5, ahora: 0)
+        Self.verSostenido(&pista, p)
         var t = 0.0
         while t < 14.9 {
             t += 1.0 / 30
@@ -185,7 +185,7 @@ struct PistaDeObjetoTests {
 
     @Test func siDeberiaVerseYNoSeVeCaducaAntes() {
         var pista = PistaDeObjeto()
-        pista.observar(p, distanciaCamara: 1.5, ahora: 0)
+        Self.verSostenido(&pista, p)
         var t = 0.0
         while t < 3.9 { t += 1.0 / 30; do { let vivo = pista.avanzarSinVer(enEncuadre: true, ahora: t); #expect(vivo) } }
         while t < 4.2 { t += 1.0 / 30; pista.avanzarSinVer(enEncuadre: true, ahora: t) }
@@ -194,7 +194,7 @@ struct PistaDeObjetoTests {
 
     @Test func alVolverAEncuadreTrasUnGiroLargoNoCaducaDeGolpe() {
         var pista = PistaDeObjeto()
-        pista.observar(p, distanciaCamara: 1.5, ahora: 0)
+        Self.verSostenido(&pista, p)
         var t = 0.0
         while t < 9 { t += 1.0 / 30; pista.avanzarSinVer(enEncuadre: false, ahora: t) }
         // Entra en la imagen: tiene 4 s para que el detector lo confirme, no 0.
@@ -226,4 +226,22 @@ struct PistaDeObjetoTests {
         #expect(pista.posicion == nil && pista.observaciones == 0)
         do { let vivo = pista.avanzarSinVer(enEncuadre: false, ahora: 1); #expect(!vivo) }
     }
+
+    /// Objeto visto de forma sostenida: 12 medidas en 0,4 s, la última en t = 0.
+    static func verSostenido(_ pista: inout PistaDeObjeto, _ p: SIMD3<Float>) {
+        for i in 0..<12 { pista.observar(p, distanciaCamara: 1.5, ahora: Double(i - 11) / 30) }
+    }
+
+    /// Memoria según la confianza (2026-11-19): un destello se olvida a los 3 s, dentro o fuera de la imagen.
+    @Test func unDestelloSeOlvidaATresSegundos() {
+        for enEncuadre in [false, true] {
+            var pista = PistaDeObjeto()
+            pista.observar(p, distanciaCamara: 1.5, ahora: 0)
+            var t = 0.0
+            while t < 2.9 { t += 1.0 / 30; do { let vivo = pista.avanzarSinVer(enEncuadre: enEncuadre, ahora: t); #expect(vivo) } }
+            while t < 3.2 { t += 1.0 / 30; pista.avanzarSinVer(enEncuadre: enEncuadre, ahora: t) }
+            #expect(pista.posicion == nil)
+        }
+    }
 }
+

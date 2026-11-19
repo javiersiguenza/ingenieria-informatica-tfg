@@ -356,12 +356,21 @@ public struct ArbitroDeSalida: Sendable {
 
         // Verlo por primera vez, o volver a verlo tras guiar con el ancla, es una novedad.
         let recienVisto = visto != nil && (!guiando || guiandoPorAncla)
+        // Dejar de verlo y pasar a guiar con lo que se recuerda también: se dice enseguida que ya no
+        // se ve (2026-11-19: «lo veo» y «lo recuerdo» no pueden sonar igual).
+        if visto != nil {
+            momentoUltimaVista = ahora
+            recuerdoAnunciado = false
+        }
+        // Un parpadeo del detector no es «dejar de verlo»: solo tras `margenRecuerdo` s sin verlo.
+        let recordado = visto == nil && ahora.timeIntervalSince(momentoUltimaVista) > Self.margenRecuerdo
+        let recienRecordado = recordado && !recuerdoAnunciado
         guiando = true
         guiandoPorAncla = visto == nil
         perdidoPendiente = false
         ultimaDeteccion = objetivo
         momentoUltimaDeteccion = ahora
-        if recienVisto { localizacionPendiente = true }
+        if recienVisto || recienRecordado { localizacionPendiente = true }
         if let d = objetivo.distancia {
             if d < distanciaInspeccion { inspeccionando = true }
             else if d > distanciaSalidaInspeccion { inspeccionando = false }
@@ -390,22 +399,37 @@ public struct ArbitroDeSalida: Sendable {
         guard vozActiva, transcurrido >= separacionMinimaVoz else { return decision }
         let nombreInicial = "\(nombre.prefix(1).uppercased())\(nombre.dropFirst())"
         let distanciaHablada = objetivo.distancia.map { ", a \(Formatos.distanciaHablada($0))" } ?? ""
-        let fraseCompleta = "\(nombreInicial), \(objetivo.direccion.hablada)\(distanciaHablada)"
+        let fraseCompleta = recordado
+            ? Self.fraseRecordado(direccion: objetivo.direccion, distancia: objetivo.distancia)
+            : "\(nombreInicial), \(objetivo.direccion.hablada)\(distanciaHablada)"
         let cambioDeDireccion = ultimaDireccionDicha != nil && objetivo.direccion != ultimaDireccionDicha
         if encontrado, !encontradoAnunciado {
             encontradoAnunciado = true
-            decision.voz = MensajeHablado("Lo tienes delante\(distanciaHablada). Extiende la mano.", prioridad: .novedad)
+            decision.voz = MensajeHablado(recordado ? "Debería estar delante\(distanciaHablada). Extiende la mano."
+                                                    : "Lo tienes delante\(distanciaHablada). Extiende la mano.",
+                                          prioridad: .novedad)
         } else if localizacionPendiente || cambioDeDireccion {
             decision.voz = MensajeHablado(fraseCompleta, prioridad: .novedad)
         } else if transcurrido > separacionAvisosObjeto {
-            decision.voz = MensajeHablado(encontrado ? "Delante\(distanciaHablada)" : fraseCompleta)
+            decision.voz = MensajeHablado(encontrado && !recordado ? "Delante\(distanciaHablada)" : fraseCompleta)
         }
         if decision.voz != nil {
+            if recordado { recuerdoAnunciado = true }
             ultimoAvisoObjeto = ahora
             ultimaDireccionDicha = objetivo.direccion
             localizacionPendiente = false
         }
         return decision
+    }
+
+    /// Segundos sin ver el objeto para hablar de él como recordado y no como visto.
+    public static let margenRecuerdo: TimeInterval = 1.0
+    private var momentoUltimaVista = Date.distantPast
+    private var recuerdoAnunciado = false
+
+    /// Guía con lo que se recuerda (ancla 3D sin detección): siempre se dice que ya no se ve.
+    public static func fraseRecordado(direccion: Direccion, distancia: Float?) -> String {
+        "No lo veo ahora. Lo vi \(direccion.hablada)" + (distancia.map { ", a \(Formatos.distanciaHablada($0))" } ?? "")
     }
 
     /// Ni detección ni ancla: tras un parpadeo breve se da el objeto por perdido.
@@ -443,6 +467,8 @@ public struct ArbitroDeSalida: Sendable {
     /// - Parameter ahora: momento en que se dice «Buscando…»; la primera frase de guiado respeta la
     ///   separación mínima respecto a ella (la vibración y el sonido no esperan).
     public mutating func reiniciarGuiado(ahora: Date? = nil) {
+        momentoUltimaVista = .distantPast
+        recuerdoAnunciado = false
         ultimaDeteccion = nil
         momentoUltimaDeteccion = .distantPast
         guiando = false
