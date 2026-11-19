@@ -19,12 +19,15 @@ public final class AjustesDeLaApp {
         static let voz = "ajustes.vozActiva"
         static let pruebas = "ajustes.modoDePruebas"
         static let bienvenida = "ajustes.bienvenidaCompletada"
+        static let comprobacion = "ajustes.comprobacionAutomatica"
     }
 
     public var velocidadVoz: Double { didSet { guardarYAplicar(sincronizable: true) } }
     public var intensidadHaptica: Double { didSet { guardarYAplicar(sincronizable: true) } }
     public var guiaSonora: Bool { didSet { guardarYAplicar(sincronizable: true) } }
     public var vozActiva: Bool { didSet { guardarYAplicar(sincronizable: false) } }
+    /// Comprobar con el modelo de visión cada sitio donde se localiza el objeto (solo este teléfono).
+    public var comprobacionAutomatica: Bool { didSet { guardarYAplicar(sincronizable: false) } }
     /// Panel de diagnóstico, selector de objetos y caja del detector (para el desarrollador).
     public var modoDePruebas: Bool { didSet { preferencias.set(modoDePruebas, forKey: Clave.pruebas) } }
     /// La bienvenida por pasos ya se completó una vez (después solo vuelve el paso de la cuenta).
@@ -43,6 +46,7 @@ public final class AjustesDeLaApp {
         intensidadHaptica = preferencias.object(forKey: Clave.intensidad) as? Double ?? fabrica.intensidadHaptica
         guiaSonora = preferencias.object(forKey: Clave.sonido) as? Bool ?? fabrica.guiaSonora
         vozActiva = preferencias.object(forKey: Clave.voz) as? Bool ?? true
+        comprobacionAutomatica = preferencias.object(forKey: Clave.comprobacion) as? Bool ?? true
         modoDePruebas = preferencias.bool(forKey: Clave.pruebas)
         bienvenidaCompletada = preferencias.bool(forKey: Clave.bienvenida)
     }
@@ -74,6 +78,7 @@ public final class AjustesDeLaApp {
         preferencias.set(intensidadHaptica, forKey: Clave.intensidad)
         preferencias.set(guiaSonora, forKey: Clave.sonido)
         preferencias.set(vozActiva, forKey: Clave.voz)
+        preferencias.set(comprobacionAutomatica, forKey: Clave.comprobacion)
         aplicar()
         if sincronizable, !aplicandoRemotas { cuenta?.preferenciasCambiadas() }
     }
@@ -84,6 +89,7 @@ public final class AjustesDeLaApp {
         coordinador.intensidadHaptica = intensidadHaptica
         coordinador.sonidoActivo = guiaSonora
         coordinador.vozActiva = vozActiva
+        coordinador.verificacionAutomatica = comprobacionAutomatica
     }
 
     /// Velocidad de la voz en palabras (valor de accesibilidad del deslizador).

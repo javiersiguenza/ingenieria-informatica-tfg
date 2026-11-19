@@ -89,7 +89,14 @@ como «ratón»). La verificación natural de una persona ciega es el tacto, y l
   conservan; una búsqueda nueva empieza sin ninguno.
 - Si la búsqueda acaba de terminar como encontrada (por error), «no es esto» en los 30 s siguientes la
   retoma con ese sitio descartado («Vale, ese no era. Retomo la búsqueda de…»).
-- El modelo de visión («¿Es esto?») sigue siendo orientativo y nunca descarta por su cuenta (D14).
+- **Comprobación automática al localizar** (2026-11-19; Ajustes → Búsqueda → «Comprobar lo que
+  encuentra», activada por defecto): la primera vez que localiza el objeto en un sitio, la app dice
+  «Creo que lo veo. Lo compruebo, un momento» y pregunta al modelo de visión (~1,4 s; la primera vez,
+  5–7 s al preparar el modelo). «Sí» → «Sí, parece ratón, a tu derecha» y guía. «No sé» → guía
+  avisando de que no está seguro. «No» → «He visto algo, pero no parece ratón. Sigo buscando en otro
+  sitio» y aparta ese sitio 20 s; si no encuentra otra cosa, vuelve a él («puede que sí sea ratón») y
+  al llegar avisa de que lo compruebe con la mano. El modelo no descarta en firme porque rechaza el
+  14 % de los objetos reales (evaluación de D14); así un error suyo cuesta segundos, no la búsqueda.
 
 ## 2d. «Lo veo» frente a «lo recuerdo» (2026-11-19)
 

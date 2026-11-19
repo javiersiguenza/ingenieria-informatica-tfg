@@ -14,6 +14,7 @@ import CoreImage
 import Foundation
 import Nucleo
 import Observation
+import simd
 import Verificacion
 
 @MainActor
@@ -53,6 +54,27 @@ public final class ControladorDeRutaLenta {
             self.coordinador.registrarVerificacionVisual(veredicto, conDeteccion: deteccion != nil,
                                                          milisegundos: respuesta.milisegundos)
             self.estado = Self.resumen("«\(consulta.textoIngles)?» → \(respuesta.texto) (\(veredicto.rawValue))", respuesta)
+        }
+    }
+
+    /// Comprobación automática del sitio recién localizado (2026-11-19): la misma pregunta que
+    /// «¿es esto?», sin que el usuario la pida. El veredicto lo trata el coordinador (aparta el sitio
+    /// si es «no»); si el modelo falla, se guía igual.
+    public func comprobarAutomaticamente(punto: SIMD3<Float>) {
+        guard let consulta = coordinador.consulta, let deteccion = coordinador.deteccion, !ocupado else {
+            coordinador.resultadoComprobacion(nil, punto: punto)
+            return
+        }
+        let pregunta = PreguntaVisual.verificacion(objetoIngles: consulta.textoIngles, hayDeteccion: true)
+        preguntar(pregunta, region: { PreguntaVisual.region(para: deteccion, aspecto: $0) },
+                  maxTokens: PreguntaVisual.tokensVerificacion,
+                  aviso: modeloCargado ? nil : "Preparo el modelo; la primera vez tarda unos segundos.",
+                  alFallar: { [weak self] in self?.coordinador.resultadoComprobacion(nil, punto: punto) }) { [weak self] respuesta in
+            guard let self else { return }
+            let veredicto = PreguntaVisual.veredicto(de: respuesta.texto)
+            self.coordinador.registrarVerificacionVisual(veredicto, conDeteccion: true, milisegundos: respuesta.milisegundos)
+            self.coordinador.resultadoComprobacion(veredicto, punto: punto)
+            self.estado = Self.resumen("Automática «\(consulta.textoIngles)?» → \(respuesta.texto) (\(veredicto.rawValue))", respuesta)
         }
     }
 
@@ -132,15 +154,22 @@ public final class ControladorDeRutaLenta {
 
     // MARK: - Interno
 
+    /// - Parameters:
+    ///   - aviso: lo que se dice al empezar; por defecto «Un momento» (nil en la comprobación
+    ///     automática, que ya lo anuncia el coordinador, salvo al cargar el modelo).
+    ///   - alFallar: se llama si no se puede preguntar o el modelo falla.
     private func preguntar(_ pregunta: String, region: (Double) -> RegionNormalizada, maxTokens: Int,
+                           aviso: String? = "", alFallar: (() -> Void)? = nil,
                            responder: @escaping (RespuestaVisual) async -> Void) {
         guard let verificador else {
-            coordinador.decir("La comprobación con el modelo de visión no está instalada en esta versión.")
+            if let alFallar { alFallar() } else {
+                coordinador.decir("La comprobación con el modelo de visión no está instalada en esta versión.")
+            }
             return
         }
-        guard !ocupado else { return }
+        guard !ocupado else { alFallar?(); return }
         guard let frame = coordinador.sesionAR?.currentFrame else {
-            coordinador.decir("La cámara aún no está lista.")
+            if let alFallar { alFallar() } else { coordinador.decir("La cámara aún no está lista.") }
             return
         }
         let vertical = CIImage(cvPixelBuffer: frame.capturedImage).oriented(.right)
@@ -148,13 +177,17 @@ public final class ControladorDeRutaLenta {
         // (ARKit se queda sin búferes si la app guarda fotogramas).
         let recorte = Self.recortar(vertical, region(vertical.extent.width / vertical.extent.height))
         guard let copia = Self.contexto.createCGImage(recorte, from: recorte.extent) else {
-            coordinador.decir("No he podido tomar la imagen.")
+            if let alFallar { alFallar() } else { coordinador.decir("No he podido tomar la imagen.") }
             return
         }
         let imagen = CIImage(cgImage: copia)
         ocupado = true
         coordinador.entrarEnVerificacion()
-        coordinador.decir(modeloCargado ? "Un momento." : "Un momento, preparo el modelo.")
+        if aviso == "" {
+            coordinador.decir(modeloCargado ? "Un momento." : "Un momento, preparo el modelo.")
+        } else if let aviso {
+            coordinador.decir(aviso, encolar: true)
+        }
         estado = "Ruta lenta: preguntando…"
         Task { [weak self] in
             defer {
@@ -167,7 +200,7 @@ public final class ControladorDeRutaLenta {
                 print("[ruta lenta] \(pregunta) → \(respuesta.texto) (\(Int(respuesta.milisegundos)) ms, carga \(Int(respuesta.msCarga)) ms, proceso \(Int(respuesta.mbProceso)) MB, pico MLX \(Int(respuesta.mbPicoMLX)) MB)")
                 await responder(respuesta)
             } catch {
-                self?.coordinador.decir("No he podido comprobarlo.")
+                if let alFallar { alFallar() } else { self?.coordinador.decir("No he podido comprobarlo.") }
                 self?.estado = "Ruta lenta: error (\(error))"
             }
         }

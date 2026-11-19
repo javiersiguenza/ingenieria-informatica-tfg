@@ -47,6 +47,16 @@ struct PantallaAjustes: View {
                     Text("Con VoiceOver activado, la app habla con la voz y la velocidad de VoiceOver.")
                 }
 
+                if rutaLentaDisponible {
+                    Section {
+                        Toggle("Comprobar lo que encuentra", isOn: $ajustes.comprobacionAutomatica)
+                    } header: {
+                        Text("Búsqueda")
+                    } footer: {
+                        Text("Cuando cree haber encontrado el objeto, lo comprueba con el modelo de visión antes de guiarte (un segundo y medio). Si no le parece el objeto, busca en otro sitio y vuelve a él si no encuentra nada mejor.")
+                    }
+                }
+
                 Section("Cuenta") {
                     NavigationLink {
                         PantallaCuenta(cuenta: cuenta)

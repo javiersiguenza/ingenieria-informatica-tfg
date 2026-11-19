@@ -34,6 +34,10 @@ public struct PantallaPrincipal: View {
         let rutaLenta = ControladorDeRutaLenta(coordinador: coordinador,
                                                verificador: CoordinadorDeBusqueda.verificadorDelPaqueteDeLaApp())
         voz.rutaLenta = rutaLenta
+        // Comprobación automática al localizar (2026-11-19): solo si la app lleva el modelo.
+        if rutaLenta.disponible {
+            coordinador.alNecesitarComprobacion = { [weak rutaLenta] punto in rutaLenta?.comprobarAutomaticamente(punto: punto) }
+        }
         _voz = State(initialValue: voz)
         _rutaLenta = State(initialValue: rutaLenta)
         let ajustes = AjustesDeLaApp()

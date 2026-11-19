@@ -86,6 +86,17 @@ public final class CoordinadorDeBusqueda {
 
     /// Sitios que el usuario ha rechazado en esta búsqueda («no es esto», 2026-11-19).
     @ObservationIgnored private var sitiosDescartados = SitiosDescartados()
+    /// Comprobación automática con el modelo de visión al localizar (2026-11-19; se puede desactivar
+    /// en Ajustes para comparar en V05). Sin modelo en la app no hace nada.
+    public var verificacionAutomatica = true
+    /// La pantalla conecta aquí la ruta lenta: se le pide comprobar el sitio recién localizado.
+    @ObservationIgnored public var alNecesitarComprobacion: ((SIMD3<Float>) -> Void)?
+    @ObservationIgnored private var comprobacion = VerificacionAutomatica()
+    /// Sitios dudosos de los que ya se ha avisado al llegar.
+    @ObservationIgnored private var dudososAvisados = SitiosDescartados()
+    /// Comprobaciones automáticas de la búsqueda en curso, por veredicto (diagnóstico).
+    public private(set) var comprobaciones: [String: Int] = [:]
+
     /// Rechazos de la búsqueda en curso (diagnóstico y sugerencia de describir el objeto).
     public private(set) var rechazos = 0
     /// Última búsqueda terminada como encontrada, por si el usuario dice enseguida «no es esto»
@@ -215,11 +226,14 @@ public final class CoordinadorDeBusqueda {
         if estado == .reposo {
             sitiosDescartados.vaciar()
             rechazos = 0
+            comprobacion.reiniciar()
+            dudososAvisados.vaciar()
+            comprobaciones = [:]
         }
         recienTerminada = nil
         self.consulta = consulta
         detector.fijar(consulta)
-        detector.descartar(sitiosDescartados)
+        actualizarExclusiones()
         arbitro.reiniciarGuiado(ahora: Date())
         sonora.salida = nil
         olvidarAncla()
@@ -304,7 +318,7 @@ public final class CoordinadorDeBusqueda {
         }
         guard let consulta else { return }
         if let punto = anclaDeObjeto.posicion { sitiosDescartados.anadir(punto) }
-        detector.descartar(sitiosDescartados)
+        actualizarExclusiones()
         rechazos += 1
         if estado == .encontrado { vigilante.negar(ahora: CACurrentMediaTime()) }
         olvidarAncla()
@@ -330,8 +344,56 @@ public final class CoordinadorDeBusqueda {
         iniciar(r.consulta)
         sitiosDescartados = r.sitios
         rechazos = r.rechazos + 1
-        detector.descartar(sitiosDescartados)
+        actualizarExclusiones()
         locutor.decir(MensajeHablado(FinDeBusqueda.fraseRetomar(nombre: r.consulta.nombre), prioridad: .novedad))
+    }
+
+    /// Sitios rechazados por el usuario más los apartados por la comprobación automática: el detector
+    /// ignora lo que cae en ellos.
+    private func actualizarExclusiones() {
+        var todos = sitiosDescartados
+        for p in comprobacion.apartadosVigentes(ahora: CACurrentMediaTime()) { todos.anadir(p) }
+        detector.descartar(todos)
+    }
+
+    // MARK: - Comprobación automática al localizar
+
+    /// Resultado de la comprobación automática del sitio recién localizado (nil = no se pudo
+    /// comprobar: se guía igual, sin bloquear la búsqueda por un fallo del modelo).
+    func resultadoComprobacion(_ veredicto: VeredictoVisual?, punto: SIMD3<Float>) {
+        comprobaciones[veredicto?.rawValue ?? "error", default: 0] += 1
+        guard let consulta, estado != .reposo else { return }
+        switch veredicto {
+        case .no:
+            comprobacion.apartar(punto, ahora: CACurrentMediaTime())
+            actualizarExclusiones()
+            olvidarAncla()
+            deteccion = nil
+            arbitro.reiniciarGuiado(ahora: Date())
+            haptica.aplicar(arbitro.haptica(Date()))
+            sonora.salida = nil
+            locutor.decir(MensajeHablado(VerificacionAutomatica.fraseApartado(nombre: consulta.nombre), prioridad: .novedad))
+        case .dudoso:
+            comprobacion.aceptar(punto)
+            locutor.decir(MensajeHablado(VerificacionAutomatica.fraseDudoso(nombre: consulta.nombre), prioridad: .novedad))
+        case .si:
+            comprobacion.aceptar(punto)
+            locutor.decir(MensajeHablado(VerificacionAutomatica.fraseConfirmado(nombre: consulta.nombre,
+                                                                                 direccion: ancla?.direccion ?? deteccion?.direccion),
+                                         prioridad: .novedad))
+        case nil:
+            comprobacion.aceptar(punto)
+        }
+    }
+
+    /// Los sitios apartados que vencen vuelven a contar; si no se está guiando a otro, se avisa.
+    private func vencerApartados(ahora: TimeInterval) {
+        let vencidos = comprobacion.vencer(ahora: ahora)
+        guard !vencidos.isEmpty, let consulta else { return }
+        actualizarExclusiones()
+        if !arbitro.guiandoAhora(Date()) {
+            locutor.decir(MensajeHablado(VerificacionAutomatica.fraseVuelta(nombre: consulta.nombre), prioridad: .novedad))
+        }
     }
 
     /// «No» a «¿Lo tienes?» (aún no lo tiene en la mano): se vuelve a guiar sin esperar.
@@ -513,6 +575,7 @@ public final class CoordinadorDeBusqueda {
         // se descarta el fotograma que ya estaba en marcha.
         guard consulta == self.consulta, estado != .reposo, estado != .verificando else { return }
         let ahora = CACurrentMediaTime()
+        vencerApartados(ahora: ahora)
         marcasDetector.append(ahora)
         marcasDetector.removeAll { ahora - $0 > 1 }
         diagnostico = DiagnosticoDetector(msPreparacion: resultado.msPreparacion, msModelo: resultado.msModelo,
@@ -534,8 +597,23 @@ public final class CoordinadorDeBusqueda {
         case .nada: break
         }
         let trasFusion = CACurrentMediaTime()
-        let decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
+        var decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
+        let hitoOriginal = decision.hito
+        var pedirComprobacion: SIMD3<Float>?
+        // Recién localizado en un sitio nuevo: antes de anunciarlo, lo comprueba el modelo de visión.
+        if decision.hito == .localizado, deteccion != nil, let punto = anclaDeObjeto.posicion {
+            if verificacionAutomatica, alNecesitarComprobacion != nil, comprobacion.debeComprobar(punto) {
+                decision.voz = MensajeHablado(VerificacionAutomatica.fraseComprobando(), prioridad: .novedad)
+                decision.hito = nil
+                pedirComprobacion = punto
+            } else if comprobacion.esDudoso(punto), !dudososAvisados.contiene(punto) {
+                dudososAvisados.anadir(punto)
+                decision.voz = MensajeHablado(VerificacionAutomatica.fraseLlegadaADudoso(nombre: consulta.nombre),
+                                              prioridad: .novedad)
+            }
+        }
         aplicar(decision)
+        if let punto = pedirComprobacion { alNecesitarComprobacion?(punto) }
         let trasSenal = CACurrentMediaTime()
         // Del instante de captura a la señal entregada (RNF-03). Un valor absurdo (relojes distintos,
         // app detenida en el depurador) no se registra.
@@ -546,7 +624,7 @@ public final class CoordinadorDeBusqueda {
             msFusion: (trasFusion - ahora) * 1000, msArbitro: (trasSenal - trasFusion) * 1000,
             msTotal: (0...5000).contains(total) ? total : nil,
             confianza: deteccion?.puntuacion, distancia: deteccion?.distancia ?? ancla?.distancia,
-            descartadosPorTamano: resultado.filtro.descartadosPorTamano, hito: decision.hito))
+            descartadosPorTamano: resultado.filtro.descartadosPorTamano, hito: hitoOriginal))
         if estado == .encontrado {
             // Esperando la respuesta a «¿Lo tienes?»: el estado no cambia hasta confirmar o reanudar.
         } else if arbitro.guiandoConAncla(Date()) {
