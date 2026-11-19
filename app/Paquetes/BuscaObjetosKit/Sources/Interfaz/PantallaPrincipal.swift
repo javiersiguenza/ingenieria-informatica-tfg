@@ -198,7 +198,8 @@ struct EstadoVisible: View {
         switch coordinador.estado {
         case .reposo:
             switch coordinador.obstaculo.nivel {
-            case .peligro: return "¡Obstáculo cerca!"
+            case .peligro where coordinador.peligroReal: return "¡Obstáculo cerca!"
+            case .peligro: return "Precaución"
             case .precaucion: return "Precaución"
             default: return "Sin búsqueda"
             }
@@ -218,7 +219,8 @@ struct EstadoVisible: View {
 
     /// Fondos oscuros: el texto blanco mantiene un contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3).
     private var color: Color {
-        if coordinador.obstaculo.nivel == .peligro { return Color(red: 0.70, green: 0.0, blue: 0.0) }
+        // Rojo solo si el árbitro lo trata como peligro (no la mesa donde está apoyado el objeto).
+        if coordinador.peligroReal { return Color(red: 0.70, green: 0.0, blue: 0.0) }
         switch coordinador.estado {
         case .encontrado: return Color(red: 0.62, green: 0.28, blue: 0.0)
         case .guiando, .inspeccion, .fueraDeEncuadre:

@@ -259,6 +259,9 @@ public final class CoordinadorDeBusqueda {
         if encolar { locutor.encolar(texto) } else { locutor.decir(MensajeHablado(texto, prioridad: .novedad)) }
     }
 
+    /// Hay un obstáculo en peligro que no es el apoyo del objeto (lo mismo que decide el árbitro).
+    public private(set) var peligroReal = false
+
     /// Última vez que el detector vio el objeto (con detección confirmada).
     public private(set) var ultimaVezVisto: Date?
 
@@ -543,6 +546,7 @@ public final class CoordinadorDeBusqueda {
         let anterior = obstaculo
         obstaculo = nuevo
         aplicar(arbitro.alCambiarObstaculo(de: anterior, a: nuevo))
+        peligroReal = arbitro.peligroReal(Date())
         // Métricas: solo los avisos que se comunican (en modo inspección la superficie donde se
         // apoya el objeto no se avisa).
         if nuevo.nivel != anterior.nivel, !arbitro.esApoyoDelObjeto(nuevo, ahora: Date()) {
@@ -600,19 +604,23 @@ public final class CoordinadorDeBusqueda {
         var decision = arbitro.alDetectarObjeto(deteccion, ancla: deteccion == nil ? ancla : nil, nombre: consulta.nombre)
         let hitoOriginal = decision.hito
         var pedirComprobacion: SIMD3<Float>?
-        // Recién localizado en un sitio nuevo: antes de anunciarlo, lo comprueba el modelo de visión.
-        if decision.hito == .localizado, deteccion != nil, let punto = anclaDeObjeto.posicion {
+        // Visto en un sitio aún sin comprobar: antes de anunciarlo, lo comprueba el modelo de visión.
+        // No depende de la señal «localizado» del árbitro, que se calla con un obstáculo en peligro
+        // (en la prueba del 2026-11-19 la mesa a 30 cm la tapó y nunca se comprobó nada).
+        if deteccion != nil, let punto = anclaDeObjeto.posicion {
             if verificacionAutomatica, alNecesitarComprobacion != nil, comprobacion.debeComprobar(punto) {
                 decision.voz = MensajeHablado(VerificacionAutomatica.fraseComprobando(), prioridad: .novedad)
                 decision.hito = nil
                 pedirComprobacion = punto
-            } else if comprobacion.esDudoso(punto), !dudososAvisados.contiene(punto) {
+                print("[comprobación] sitio nuevo a \(String(format: "%.2f", deteccion?.distancia ?? -1)) m: se pregunta al modelo")
+            } else if decision.hito == .localizado, comprobacion.esDudoso(punto), !dudososAvisados.contiene(punto) {
                 dudososAvisados.anadir(punto)
                 decision.voz = MensajeHablado(VerificacionAutomatica.fraseLlegadaADudoso(nombre: consulta.nombre),
                                               prioridad: .novedad)
             }
         }
         aplicar(decision)
+        peligroReal = arbitro.peligroReal(Date())
         if let punto = pedirComprobacion { alNecesitarComprobacion?(punto) }
         let trasSenal = CACurrentMediaTime()
         // Del instante de captura a la señal entregada (RNF-03). Un valor absurdo (relojes distintos,

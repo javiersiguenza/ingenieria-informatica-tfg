@@ -222,7 +222,7 @@ public struct ArbitroDeSalida: Sendable {
         return distanciaObjeto > distanciaObstaculo + margenDetrasDelObstaculo
     }
 
-    func peligroReal(_ ahora: Date) -> Bool {
+    public func peligroReal(_ ahora: Date) -> Bool {
         obstaculo.nivel == .peligro && !esApoyoDelObjeto(obstaculo, ahora: ahora)
     }
 
