@@ -92,6 +92,9 @@ public final class CoordinadorDeBusqueda {
     /// La pantalla conecta aquí la ruta lenta: se le pide comprobar el sitio recién localizado.
     @ObservationIgnored public var alNecesitarComprobacion: ((SIMD3<Float>) -> Void)?
     @ObservationIgnored private var comprobacion = VerificacionAutomatica()
+    /// Hay una comprobación pedida y sin respuesta: no se pide otra (un fotograma que ya estaba en
+    /// el detector podía pedirla dos veces).
+    @ObservationIgnored private var comprobacionEnCurso = false
     /// Sitios dudosos de los que ya se ha avisado al llegar.
     @ObservationIgnored private var dudososAvisados = SitiosDescartados()
     /// Comprobaciones automáticas de la búsqueda en curso, por veredicto (diagnóstico).
@@ -227,6 +230,7 @@ public final class CoordinadorDeBusqueda {
             sitiosDescartados.vaciar()
             rechazos = 0
             comprobacion.reiniciar()
+            comprobacionEnCurso = false
             dudososAvisados.vaciar()
             comprobaciones = [:]
         }
@@ -364,6 +368,7 @@ public final class CoordinadorDeBusqueda {
     /// Resultado de la comprobación automática del sitio recién localizado (nil = no se pudo
     /// comprobar: se guía igual, sin bloquear la búsqueda por un fallo del modelo).
     func resultadoComprobacion(_ veredicto: VeredictoVisual?, punto: SIMD3<Float>) {
+        comprobacionEnCurso = false
         comprobaciones[veredicto?.rawValue ?? "error", default: 0] += 1
         guard let consulta, estado != .reposo else { return }
         switch veredicto {
@@ -608,7 +613,8 @@ public final class CoordinadorDeBusqueda {
         // No depende de la señal «localizado» del árbitro, que se calla con un obstáculo en peligro
         // (en la prueba del 2026-11-19 la mesa a 30 cm la tapó y nunca se comprobó nada).
         if deteccion != nil, let punto = anclaDeObjeto.posicion {
-            if verificacionAutomatica, alNecesitarComprobacion != nil, comprobacion.debeComprobar(punto) {
+            if verificacionAutomatica, !comprobacionEnCurso, alNecesitarComprobacion != nil, comprobacion.debeComprobar(punto) {
+                comprobacionEnCurso = true
                 decision.voz = MensajeHablado(VerificacionAutomatica.fraseComprobando(), prioridad: .novedad)
                 decision.hito = nil
                 pedirComprobacion = punto
