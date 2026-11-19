@@ -1,0 +1,15 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Todas las noches a las 03:15 (antes del posible reinicio de las actualizaciones, a las 04:30).
+# Persistent: si la máquina estaba apagada a esa hora, la copia se hace al arrancar.
+[Unit]
+Description=Copia nocturna de la base de datos de la plataforma del TFG
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Copia nocturna de la base de datos (S06). Lo instala instalar_copias.sh con el usuario real.
+[Unit]
+Description=Copia de seguridad de la base de datos de la plataforma del TFG
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=@USUARIO@
+ExecStart=/bin/bash /home/@USUARIO@/plataforma/despliegue/copia_seguridad.sh /home/@USUARIO@/plataforma /var/backups/plataforma

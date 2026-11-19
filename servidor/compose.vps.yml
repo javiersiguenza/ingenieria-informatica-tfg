@@ -1,0 +1,14 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Ajustes de compose.yml que solo se aplican en el VPS (S06). El .env del VPS lo activa con
+# COMPOSE_FILE=compose.yml:compose.vps.yml, así las órdenes son las mismas que en el Mac.
+#
+# IPv6 en la red de Caddy: si la red no tiene IPv6, Docker atiende las conexiones IPv6 del puerto
+# publicado con su proxy de espacio de usuario y Caddy recibe la IP de la pasarela de Docker en
+# vez de la del cliente. Todos los clientes IPv6 compartirían entonces el límite de peticiones por
+# IP (S02) y el registro de accesos no serviría. Con IPv6 en la red, Docker redirige con ip6tables
+# y conserva la IP de origen, como ya hace con IPv4.
+networks:
+  frontal:
+    enable_ipv6: true

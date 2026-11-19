@@ -115,14 +115,12 @@ navegador avisará de que no conoce esa autoridad: es lo esperado en local.
 
 ### En el VPS (S06)
 
-`DOMINIO` con el nombre público, ya apuntando a la máquina, y los puertos 80 y 443 abiertos; sin
-`PUERTO_*` ni `URL_PUBLICA`. Caddy pide el certificado a Let's Encrypt en el primer arranque y lo
-renueva solo (se guarda en el volumen `datos_caddy`).
-
-```bash
-docker compose --env-file .env up -d --build --wait
-python3 comprobar_despliegue.py https://$DOMINIO --limites   # desde otra máquina
-```
+Bastionado, `.env`, despliegue desde el Mac y copias de seguridad: guía paso a paso en
+[`despliegue/README.md`](despliegue/README.md). En el VPS el `.env` activa además
+`compose.vps.yml` (IPv6 en la red de Caddy) con `COMPOSE_FILE`, así que las órdenes son las mismas.
+`DOMINIO` lleva el nombre público, ya apuntando a la máquina, con los puertos 80 y 443 abiertos;
+Caddy pide el certificado a Let's Encrypt en el primer arranque y lo renueva solo (volumen
+`datos_caddy`).
 
 Órdenes de uso:
 
@@ -172,7 +170,7 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
   hay que comprobarlo allí con IPv4 e IPv6 (S06).
 - El inicio de sesión de Grafana queda expuesto a Internet: lo protegen una contraseña aleatoria
   y el bloqueo de intentos del propio Grafana. No hay segundo factor.
-- Sin copias de seguridad ni caducidad de los registros por tiempo: son S06 y S09.
+- Copias de seguridad: ver `despliegue/` (S06). Sin caducidad de los registros por tiempo: S09.
 - Reiniciar la API pone a cero los contadores de los límites (viven en memoria).
 
 ### Usuario de la API en PostgreSQL (S10)
