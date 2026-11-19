@@ -75,6 +75,11 @@ public struct VigilanteDeFin: Sendable {
         public var margenOclusion: Float = 0.05
         /// Desplazamiento respecto a la referencia que cuenta como «movido» (m).
         public var desplazamientoMinimo: Float = 0.10
+        /// Un salto mayor que esto de una medida a la referencia no es una mano que coge el objeto
+        /// (se desplaza poco a poco y se pregunta antes): es que la referencia estaba sobre otra cosa
+        /// (un falso positivo) o se ha visto otro ejemplar. Se rehace la referencia sin preguntar (m).
+        /// Añadido el 2026-11-19 tras la prueba del micrófono confundido con el ratón.
+        public var saltoMaximo: Float = 0.40
         /// Medidas seguidas desplazadas para preguntar (descarta una medida suelta del LiDAR).
         public var medidasDesplazado = 3
         /// Medidas en inspección que se promedian para fijar la referencia.
@@ -154,7 +159,13 @@ public struct VigilanteDeFin: Sendable {
             }
             return nil
         }
-        vecesDesplazado = simd_distance(punto, referencia) > ajustes.desplazamientoMinimo ? vecesDesplazado + 1 : 0
+        let desplazamiento = simd_distance(punto, referencia)
+        if desplazamiento > ajustes.saltoMaximo {
+            olvidarReferencia()
+            medidasParaReferencia = [punto]
+            return nil
+        }
+        vecesDesplazado = desplazamiento > ajustes.desplazamientoMinimo ? vecesDesplazado + 1 : 0
         guard vecesDesplazado >= ajustes.medidasDesplazado else { return nil }
         // Se pregunta una vez por desplazamiento: la nueva posición pasa a ser la referencia.
         self.referencia = punto

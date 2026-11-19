@@ -88,4 +88,52 @@ struct FiltroDeDeteccionesTests {
         #expect(f.filtrar([raton], umbral: 0.3, rangoTamano: nil, medir: medir).deteccion == nil)
         #expect(f.filtrar([raton], umbral: 0.3, rangoTamano: nil, medir: medir).deteccion != nil)
     }
+
+    // Histéresis (2026-11-19): el caso del vídeo de la prueba, con las puntuaciones medidas en el Mac
+    // sobre sus fotogramas: el micrófono negro da 0,128 como «ratón» (umbral calibrado 0,115) y el
+    // ratón real 0,83.
+    let microfono = Candidato(x: 0.4, y: 0.05, ancho: 0.55, alto: 0.1, puntuacion: 0.128)
+    let ratonReal = Candidato(x: 0.3, y: 0.45, ancho: 0.3, alto: 0.2, puntuacion: 0.83)
+    let sinMedida: (Candidato) -> (distancia: Float?, ladoMayor: Float?) = { _ in (nil, nil) }
+
+    @Test func unFalsoPositivoDebilNoLocalizaElObjeto() {
+        var f = FiltroDeDetecciones()
+        for _ in 0..<30 {
+            #expect(f.filtrar([microfono], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion == nil)
+        }
+        #expect(!f.localizado)
+    }
+
+    @Test func localizarExigeCincoDeOchoYDespuesBastaElUmbralCalibrado() {
+        var f = FiltroDeDetecciones()
+        var confirmadas: [Bool] = []
+        for _ in 0..<5 { confirmadas.append(f.filtrar([ratonReal], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion != nil) }
+        #expect(confirmadas == [false, false, false, false, true])
+        #expect(f.localizado)
+        // Ya localizado, una puntuación débil (0,13 > 0,115) sigue valiendo: el objeto se aleja o se gira.
+        let debil = Candidato(x: 0.3, y: 0.45, ancho: 0.3, alto: 0.2, puntuacion: 0.13)
+        #expect(f.filtrar([debil], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion != nil)
+    }
+
+    @Test func unDestelloNoBastaParaLocalizar() {
+        var f = FiltroDeDetecciones()
+        // Tres fotogramas buenos sueltos entre fallos: con 3 de 5 se habría confirmado.
+        let secuencia = [true, true, false, true, false, false, false, false, false, false]
+        for bueno in secuencia {
+            #expect(f.filtrar(bueno ? [ratonReal] : [], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion == nil)
+        }
+    }
+
+    @Test func perdidoDelTodoVuelveAExigirLoDeInicio() {
+        var f = FiltroDeDetecciones()
+        for _ in 0..<5 { _ = f.filtrar([ratonReal], umbral: 0.115, rangoTamano: nil, medir: sinMedida) }
+        #expect(f.localizado)
+        for _ in 0..<5 { _ = f.filtrar([], umbral: 0.115, rangoTamano: nil, medir: sinMedida) }
+        #expect(!f.localizado)
+        // Ahora el micrófono ya no cuela como «seguimiento».
+        for _ in 0..<10 {
+            #expect(f.filtrar([microfono], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion == nil)
+        }
+    }
 }
+

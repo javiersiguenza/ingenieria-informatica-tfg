@@ -40,4 +40,7 @@ public struct ConfirmacionKdeN: Sendable {
     }
 
     public mutating func reiniciar() { historial.removeAll() }
+
+    /// Algún fotograma de la ventana superó el umbral.
+    public var algunAcierto: Bool { historial.contains(true) }
 }

@@ -92,6 +92,19 @@ struct VigilanteDeFinTests {
         #expect(d == [.preguntar(.desplazado)])
     }
 
+    @Test func unSaltoGrandeNoEsUnObjetoMovido() {
+        // Caso del vídeo (2026-11-19): la referencia quedó sobre un falso positivo (micrófono) y
+        // después se ve el ratón real a 50 cm de allí: no se pregunta «¿Lo tienes?».
+        var v = VigilanteDeFin(), t = 0.0
+        let microfono = SIMD3<Float>(0.1, 0.9, -0.4)
+        #expect(durante(&v, visto(0.4, punto: microfono), desde: &t, segundos: 1).isEmpty)
+        let raton = microfono + SIMD3(0.3, -0.25, 0.3)
+        #expect(durante(&v, visto(0.45, punto: raton), desde: &t, segundos: 2).isEmpty)
+        // La nueva posición es la referencia: si después lo levantan 15 cm, sí pregunta.
+        let d = durante(&v, visto(0.4, punto: raton + SIMD3(0, 0.15, 0)), desde: &t, segundos: 1)
+        #expect(d == [.preguntar(.desplazado)])
+    }
+
     @Test func elRuidoDelLidarNoEsUnDesplazamiento() {
         var v = VigilanteDeFin(), t = 0.0
         let sitio = SIMD3<Float>(0, 0.8, -0.4)
