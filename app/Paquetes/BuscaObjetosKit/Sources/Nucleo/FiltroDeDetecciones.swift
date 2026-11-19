@@ -31,11 +31,14 @@ public struct ResultadoFiltro: Equatable, Sendable {
     public var mejorPuntuacion: Float
     /// Candidatos por encima del umbral descartados por tamaño físico imposible.
     public var descartadosPorTamano: Int
+    /// Candidatos por encima del umbral ignorados por caer en un sitio que el usuario rechazó.
+    public var descartadosPorSitio: Int
 
-    public init(deteccion: Deteccion?, mejorPuntuacion: Float, descartadosPorTamano: Int) {
+    public init(deteccion: Deteccion?, mejorPuntuacion: Float, descartadosPorTamano: Int, descartadosPorSitio: Int = 0) {
         self.deteccion = deteccion
         self.mejorPuntuacion = mejorPuntuacion
         self.descartadosPorTamano = descartadosPorTamano
+        self.descartadosPorSitio = descartadosPorSitio
     }
 }
 
@@ -75,17 +78,23 @@ public struct FiltroDeDetecciones: Sendable {
     ///   - candidatos: en cualquier orden.
     ///   - umbral: umbral calibrado del objeto (el de seguimiento).
     ///   - medir: distancia LiDAR al centro (m) y lado mayor real (m) de un candidato; nil si no hay medida.
+    ///   - descartado: el candidato (con su distancia) cae en un sitio que el usuario rechazó.
     public mutating func filtrar(_ candidatos: [Candidato], umbral: Float, rangoTamano: ClosedRange<Float>?,
-                                 medir: (Candidato) -> (distancia: Float?, ladoMayor: Float?)) -> ResultadoFiltro {
+                                 medir: (Candidato) -> (distancia: Float?, ladoMayor: Float?),
+                                 descartado: (Candidato, Float?) -> Bool = { _, _ in false }) -> ResultadoFiltro {
         let ordenados = candidatos.sorted { $0.puntuacion > $1.puntuacion }
         let exigido = localizado ? umbral : umbral * factorInicio
-        var descartados = 0
+        var descartados = 0, porSitio = 0
         var elegido: Deteccion?
         for c in ordenados.prefix(maximoRevisados) where c.puntuacion >= exigido {
             let medida = medir(c)
             // Sin profundidad no se puede descartar por tamaño: se acepta (el umbral ya filtró).
             if let lado = medida.ladoMayor, !TamanoFisico.esPlausible(ladoMayor: lado, rango: rangoTamano) {
                 descartados += 1
+                continue
+            }
+            if descartado(c, medida.distancia) {
+                porSitio += 1
                 continue
             }
             elegido = Deteccion(x: c.x, y: c.y, ancho: c.ancho, alto: c.alto, puntuacion: c.puntuacion,
@@ -110,6 +119,6 @@ public struct FiltroDeDetecciones: Sendable {
         }
         return ResultadoFiltro(deteccion: confirmada ? elegido : nil,
                                mejorPuntuacion: ordenados.first?.puntuacion ?? 0,
-                               descartadosPorTamano: descartados)
+                               descartadosPorTamano: descartados, descartadosPorSitio: porSitio)
     }
 }

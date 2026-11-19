@@ -84,6 +84,11 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private let sonora = GuiaSonora()
     @ObservationIgnored private let locutor = Locutor()
 
+    /// Sitios que el usuario ha rechazado en esta búsqueda («no es esto», 2026-11-19).
+    @ObservationIgnored private var sitiosDescartados = SitiosDescartados()
+    /// Rechazos de la búsqueda en curso (diagnóstico y sugerencia de describir el objeto).
+    public private(set) var rechazos = 0
+
     /// Fin de la búsqueda (D15): cuándo preguntar «¿Lo tienes?» y el tiempo máximo.
     @ObservationIgnored private var vigilante = VigilanteDeFin()
     @ObservationIgnored private var temporizador: Task<Void, Never>?
@@ -196,8 +201,15 @@ public final class CoordinadorDeBusqueda {
     /// - Parameter preparacion: lo que tardaron la traducción y el codificador, para las métricas.
     func iniciar(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double] = [:]) {
         let nombre = consulta.nombre
+        // Si se pide otra vez con la búsqueda en marcha (p. ej. describiendo mejor el objeto tras un
+        // rechazo), los sitios ya descartados se conservan; una búsqueda nueva empieza sin ninguno.
+        if estado == .reposo {
+            sitiosDescartados.vaciar()
+            rechazos = 0
+        }
         self.consulta = consulta
         detector.fijar(consulta)
+        detector.descartar(sitiosDescartados)
         arbitro.reiniciarGuiado(ahora: Date())
         sonora.salida = nil
         olvidarAncla()
@@ -255,7 +267,28 @@ public final class CoordinadorDeBusqueda {
         locutor.decir(MensajeHablado(FinDeBusqueda.fraseConfirmado(nombre: nombre), prioridad: .novedad))
     }
 
-    /// «No» a «¿Lo tienes?»: se vuelve a guiar sin esperar.
+    /// «No es esto»: lo que el usuario tiene delante (lo ha tocado) no es el objeto. Se descarta el
+    /// sitio del ancla 3D, se olvida el ancla y se busca de nuevo, exigiendo otra vez lo de localizar.
+    /// Vale tanto si la app preguntaba «¿Lo tienes?» como en pleno guiado.
+    public func rechazarObjetoActual() {
+        guard estado != .reposo, let consulta else { return }
+        if let punto = anclaDeObjeto.posicion { sitiosDescartados.anadir(punto) }
+        detector.descartar(sitiosDescartados)
+        rechazos += 1
+        if estado == .encontrado { vigilante.negar(ahora: CACurrentMediaTime()) }
+        olvidarAncla()
+        deteccion = nil
+        arbitro.guiadoEnPausa = false
+        arbitro.reiniciarGuiado(ahora: Date())
+        estado = .buscando
+        haptica.aplicar(arbitro.haptica(Date()))
+        sonora.salida = nil
+        locutor.decir(MensajeHablado(FinDeBusqueda.fraseRechazo(nombre: consulta.nombre, primero: rechazos == 1,
+                                                                conAtributos: consulta.conAtributos),
+                                     prioridad: .novedad))
+    }
+
+    /// «No» a «¿Lo tienes?» (aún no lo tiene en la mano): se vuelve a guiar sin esperar.
     public func negarEncontrado() {
         guard estado == .encontrado else { return }
         vigilante.negar(ahora: CACurrentMediaTime())

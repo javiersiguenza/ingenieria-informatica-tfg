@@ -26,12 +26,16 @@ public protocol DetectorDeObjetos: AnyObject {
     func fijar(_ consulta: ConsultaDeObjeto)
     /// Busca el objeto en un fotograma y aplica el filtro de RF-16.
     func detectar(en frame: ARFrame) async -> ResultadoDeteccion
+    /// Sitios que el usuario ha rechazado en esta búsqueda: sus detecciones se ignoran y el objeto
+    /// vuelve a estar «sin localizar» (hay que encontrarlo en otro sitio).
+    func descartar(_ sitios: SitiosDescartados)
 }
 
 /// Sustituto cuando el modelo no está en el paquete de la app: nunca detecta nada.
 public final class DetectorNoDisponible: DetectorDeObjetos {
     public init() {}
     public func fijar(_ consulta: ConsultaDeObjeto) {}
+    public func descartar(_ sitios: SitiosDescartados) {}
     public func detectar(en frame: ARFrame) async -> ResultadoDeteccion {
         ResultadoDeteccion(filtro: ResultadoFiltro(deteccion: nil, mejorPuntuacion: 0, descartadosPorTamano: 0))
     }

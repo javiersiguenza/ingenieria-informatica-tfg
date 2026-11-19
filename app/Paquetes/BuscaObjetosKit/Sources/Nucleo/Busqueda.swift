@@ -28,6 +28,8 @@ public struct ConsultaDeObjeto: Equatable, Sendable {
     public var rangoTamano: ClosedRange<Float>?
     /// Por defecto `codificador`: así un olvido nunca hace que se guarde una descripción libre.
     public var origen: OrigenDeVector
+    /// El usuario describió cómo es (color, tamaño, material…): tras un rechazo no se le sugiere.
+    public var conAtributos = false
 
     public init(nombre: String, textoIngles: String, vector: [Float], umbral: Float,
                 rangoTamano: ClosedRange<Float>? = nil, origen: OrigenDeVector = .codificador) {

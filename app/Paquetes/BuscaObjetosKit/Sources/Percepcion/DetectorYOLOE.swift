@@ -20,6 +20,7 @@ public final class DetectorYOLOE: DetectorDeObjetos {
     private var texto: MLMultiArray?
     private var consulta: ConsultaDeObjeto?
     private var filtro = FiltroDeDetecciones()
+    private var sitios = SitiosDescartados()
     /// Puntuación mínima para considerar un ancla (por debajo es fondo; acelera la decodificación).
     private let puntuacionMinima: Float = 0.01
 
@@ -44,18 +45,29 @@ public final class DetectorYOLOE: DetectorDeObjetos {
         }
     }
 
+    public func descartar(_ sitios: SitiosDescartados) {
+        cola.async { [self] in
+            self.sitios = sitios
+            filtro.reiniciar()
+        }
+    }
+
     public func detectar(en frame: ARFrame) async -> ResultadoDeteccion {
         // Se copia solo lo necesario para no retener el ARFrame entero (bloquearía el pool de ARKit).
-        await detectar(imagen: frame.capturedImage,
-                       profundidad: (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap,
-                       intrinsecos: frame.camera.intrinsics)
+        // La pose solo vale con seguimiento fiable; sin ella no se puede comprobar si un candidato
+        // cae en un sitio descartado.
+        var camara: PoseDeCamara?
+        if case .normal = frame.camera.trackingState { camara = PoseDeCamara(frame) }
+        return await detectar(imagen: frame.capturedImage,
+                              profundidad: (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap,
+                              intrinsecos: frame.camera.intrinsics, camara: camara)
     }
 
     /// Lo mismo sin ARFrame: imagen 420f del sensor (horizontal), mapa de profundidad opcional e
     /// intrínsecos a la resolución de la imagen. Permite las pruebas de integración con fotos (Q01).
     public func detectar(imagen: CVPixelBuffer, profundidad: CVPixelBuffer?,
-                         intrinsecos: simd_float3x3) async -> ResultadoDeteccion {
-        let datos = DatosFotograma(imagen: imagen, profundidad: profundidad, intrinsecos: intrinsecos)
+                         intrinsecos: simd_float3x3, camara: PoseDeCamara? = nil) async -> ResultadoDeteccion {
+        let datos = DatosFotograma(imagen: imagen, profundidad: profundidad, intrinsecos: intrinsecos, camara: camara)
         return await withCheckedContinuation { continuacion in
             cola.async { [self] in continuacion.resume(returning: procesar(datos)) }
         }
@@ -67,6 +79,7 @@ public final class DetectorYOLOE: DetectorDeObjetos {
         let imagen: CVPixelBuffer
         let profundidad: CVPixelBuffer?
         let intrinsecos: simd_float3x3
+        let camara: PoseDeCamara?
     }
 
     private func procesar(_ datos: DatosFotograma) -> ResultadoDeteccion {
@@ -95,6 +108,10 @@ public final class DetectorYOLOE: DetectorDeObjetos {
             let ancho = TamanoFisico.lado(pixeles: Float(c.ancho) * altoSensor, distancia: distancia, focal: fy)
             let alto = TamanoFisico.lado(pixeles: Float(c.alto) * anchoSensor, distancia: distancia, focal: fx)
             return (distancia, max(ancho, alto))
+        } descartado: { [sitios] c, distancia in
+            guard !sitios.vacio, let distancia, let camara = datos.camara else { return false }
+            let punto = Fusion3D.puntoEnMundo(x: c.x + c.ancho / 2, y: c.y + c.alto / 2, profundidad: distancia, camara: camara)
+            return sitios.contiene(punto)
         }
         let t3 = CACurrentMediaTime()
         return ResultadoDeteccion(filtro: resultado, msPreparacion: (t1 - t0) * 1000,

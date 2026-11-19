@@ -88,8 +88,13 @@ struct ExtractorTests {
                       "ya está", "la tengo en la mano, gracias", "ya los he cogido"] {
             #expect(Self.extractor.interpretar(frase) == .confirmar, "«\(frase)»")
         }
-        for frase in ["No", "todavía no", "aún no lo tengo", "sigue buscando", "no es eso"] {
+        for frase in ["No", "todavía no", "aún no lo tengo", "sigue buscando"] {
             #expect(Self.extractor.interpretar(frase) == .negar, "«\(frase)»")
+        }
+        // «No es esto» es otra cosa: lo que tiene delante no es el objeto (se descarta el sitio).
+        for frase in ["No es esto", "no es eso", "eso no es", "ese no es", "esta no es", "no era eso",
+                      "es otra cosa", "no es lo que busco", "oye, esto no es, gracias", "No es"] {
+            #expect(Self.extractor.interpretar(frase) == .rechazar, "«\(frase)»")
         }
         // Siguen siendo peticiones de búsqueda.
         for frase in ["no encuentro mis gafas", "tengo que buscar las llaves", "no sé dónde está el móvil"] {

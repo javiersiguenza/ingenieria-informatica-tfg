@@ -135,5 +135,17 @@ struct FiltroDeDeteccionesTests {
             #expect(f.filtrar([microfono], umbral: 0.115, rangoTamano: nil, medir: sinMedida).deteccion == nil)
         }
     }
+
+    @Test func ignoraLosCandidatosDeUnSitioDescartado() {
+        // La funda de los AirPods (0,72) se rechazó; el ratón real (0,59) está en otro sitio.
+        var f = FiltroDeDetecciones(minimo: 1, ventana: 1)
+        let funda = Candidato(x: 0.7, y: 0.6, ancho: 0.1, alto: 0.1, puntuacion: 0.72)
+        let raton = Candidato(x: 0.2, y: 0.5, ancho: 0.15, alto: 0.1, puntuacion: 0.59)
+        let r = f.filtrar([funda, raton], umbral: 0.115, rangoTamano: nil, medir: { _ in (0.4, nil) },
+                          descartado: { c, _ in c == funda })
+        #expect(r.deteccion?.puntuacion == 0.59)
+        #expect(r.descartadosPorSitio == 1)
+        #expect(r.mejorPuntuacion == 0.72)
+    }
 }
 

@@ -19,6 +19,8 @@ public enum GestoSinVista: String, CaseIterable, Sendable {
     case deslizarArriba, deslizarAbajo, deslizarIzquierda, deslizarDerecha
     /// Doble toque con dos dedos (con VoiceOver es el Magic Tap del sistema).
     case magicTap
+    /// «No es esto»: solo como acción del rotor de VoiceOver (sin VoiceOver se dice por voz).
+    case noEsEsto
 }
 
 /// Lo que necesita saber la interacción del resto de la app.
@@ -48,6 +50,8 @@ public enum AccionDeUsuario: Equatable, Sendable {
     case hablar
     case dejarDeEscuchar
     case confirmar
+    /// Lo que tiene delante no es el objeto: descartar ese sitio.
+    case rechazar
     case cancelar
     case verificar
     case describir
@@ -88,6 +92,8 @@ public enum InteraccionSinVista {
             return c.rutaLentaOcupada ? .explicar(esperaRutaLenta) : .describir
         case .deslizarDerecha:
             return .ayuda
+        case .noEsEsto:
+            return c.hayBusqueda ? .rechazar : .explicar(sinBusqueda)
         }
     }
 
@@ -98,7 +104,7 @@ public enum InteraccionSinVista {
             var partes = [
                 "En la zona de búsqueda, toca dos veces y di qué buscas, por ejemplo: mis gafas. El Magic Tap, doble toque con dos dedos, hace lo mismo desde cualquier sitio.",
                 "Cuando lo tengas en la mano, haz Magic Tap si te pregunto si lo tienes, o elige Lo tengo en el rotor de acciones, deslizando hacia arriba o hacia abajo.",
-                "En el rotor también están Cancelar la búsqueda y Dónde está.",
+                "En el rotor también están No es esto, si lo que tocas no es el objeto, Cancelar la búsqueda y Dónde está.",
             ]
             if rutaLentaDisponible { partes.append("Y Es esto, para comprobar el objeto, y Qué hay delante, para que lo describa.") }
             partes.append("Los ajustes son el siguiente elemento.")
@@ -109,6 +115,7 @@ public enum InteraccionSinVista {
             "Un toque: dónde está el objeto.",
             "Mantén pulsado cuando lo tengas en la mano.",
             "Desliza hacia abajo para cancelar.",
+            "Si lo que tocas no es el objeto, di: no es esto.",
         ]
         if rutaLentaDisponible {
             partes.append("Desliza hacia arriba para comprobar si es lo que buscas, y a la izquierda para que describa lo que hay delante.")

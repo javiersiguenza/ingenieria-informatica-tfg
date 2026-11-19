@@ -292,6 +292,7 @@ struct Bienvenida: View {
         case .deslizarArriba: frase = "Deslizar hacia arriba comprueba si lo que tienes delante es lo que buscas."
         case .deslizarIzquierda: frase = "Deslizar a la izquierda describe lo que hay delante."
         case .deslizarDerecha: frase = "Deslizar a la derecha repite la ayuda."
+        case .noEsEsto: frase = "No es esto descarta lo que tienes delante y sigue buscando en otro sitio."
         }
         coordinador.decir(frase)
     }

@@ -218,8 +218,17 @@ public enum FinDeBusqueda {
         "No he encontrado \(nombre) en \(Int(tiempoMaximo / 60)) minutos. Búsqueda terminada; puedes volver a pedirlo."
     }
 
+    /// Respuesta cuando el usuario dice que lo que tiene delante no es el objeto (sitio descartado).
+    /// Tras el primer rechazo de una búsqueda sin atributos se sugiere describirlo con lo que una
+    /// persona ciega puede saber por el tacto; el color, solo si lo sabe.
+    public static func fraseRechazo(nombre: String, primero: Bool, conAtributos: Bool) -> String {
+        let base = "Vale, ese no era. Sigo buscando \(nombre)."
+        guard primero, !conAtributos else { return base }
+        return base + " Si me dices cómo es, lo distinguiré mejor: su tamaño, su material o su forma, y el color si lo sabes. Por ejemplo: \(nombre) de plástico, el pequeño."
+    }
+
     /// La primera pregunta de cada búsqueda explica cómo responder; las demás son cortas.
     public static func frasePregunta(primera: Bool) -> String {
-        primera ? "¿Lo tienes? Mantén pulsada la pantalla, toca dos veces o di: lo tengo." : "¿Lo tienes?"
+        primera ? "¿Lo tienes? Mantén pulsada la pantalla, toca dos veces o di: lo tengo. Si no es lo que buscas, di: no." : "¿Lo tienes?"
     }
 }

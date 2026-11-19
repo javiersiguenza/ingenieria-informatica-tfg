@@ -147,6 +147,7 @@ public struct PantallaPrincipal: View {
         case .decirEstado: coordinador.decirEstado()
         case .hablar, .dejarDeEscuchar: voz.alternar()
         case .confirmar: coordinador.confirmarEncontrado()
+        case .rechazar: coordinador.rechazarObjetoActual()
         case .cancelar:
             coordinador.cancelar()
             coordinador.decir("Búsqueda cancelada")

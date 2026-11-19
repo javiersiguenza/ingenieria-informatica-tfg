@@ -35,8 +35,10 @@ public enum IntencionDeVoz: Equatable, Sendable {
     case describir
     /// «Ya lo tengo», «sí»: el usuario confirma que tiene el objeto (D15).
     case confirmar
-    /// «No», «todavía no»: respuesta negativa a «¿Lo tienes?» (D15).
+    /// «No», «todavía no»: respuesta negativa a «¿Lo tienes?» (D15): aún no lo tiene, se sigue guiando.
     case negar
+    /// «No es esto», «ese no es»: lo que tiene delante no es el objeto; se descarta ese sitio.
+    case rechazar
     case noEntendida
 }
 
@@ -103,6 +105,7 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
         if Self.esVerificar(plegados) { return .verificar }
         if Self.esDescribir(plegados) { return .describir }
         if Self.esConfirmar(plegados) { return .confirmar }
+        if Self.esRechazar(plegados) { return .rechazar }
         if Self.esNegar(plegados) { return .negar }
 
         if let (inicio, fin, nombre) = coincidencia(en: plegados) {
@@ -331,8 +334,23 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
     static func esNegar(_ p: [String]) -> Bool {
         let frase = nucleo(p.filter { $0 != "gracias" }).joined(separator: " ")
         var frases: Set<String> = ["no", "no no", "todavia no", "aun no", "sigue", "sigue buscando", "continua",
-                                   "continua buscando", "sigue guiando", "no es", "no es eso"]
+                                   "continua buscando", "sigue guiando"]
         for pr in ["lo", "la", "los", "las"] { frases.formUnion(["no \(pr) tengo", "todavia no \(pr) tengo", "aun no \(pr) tengo"]) }
+        return frases.contains(frase)
+    }
+
+    /// «No es esto», «eso no es», «ese no es», «no era eso», «es otra cosa»: lo que tiene delante (lo
+    /// ha tocado) no es el objeto. Distinto de «no» / «todavía no», que solo dice que aún no lo tiene.
+    static func esRechazar(_ p: [String]) -> Bool {
+        let frase = nucleo(p.filter { $0 != "gracias" }).joined(separator: " ")
+        let demostrativos = ["esto", "eso", "este", "ese", "esta", "esa", "aquello", "aquel", "aquella"]
+        var frases: Set<String> = ["no es", "no era", "no no es", "es otra cosa", "otra cosa", "es otro objeto",
+                                   "no es lo que busco", "no es lo que buscaba", "no es el", "no es la", "te equivocas",
+                                   "eso no", "esto no", "no es correcto"]
+        for d in demostrativos {
+            frases.formUnion(["no es \(d)", "\(d) no es", "no era \(d)", "\(d) no era", "no no es \(d)",
+                              "\(d) no es el", "\(d) no es la", "no es \(d) no"])
+        }
         return frases.contains(frase)
     }
 

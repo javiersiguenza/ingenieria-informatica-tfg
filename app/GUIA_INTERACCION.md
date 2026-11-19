@@ -74,6 +74,21 @@ sesión no hay botón de continuar) · 5 consejos para sujetar el móvil y empez
 - Sin VoiceOver no se puede escribir el correo sin ver: el paso lo dice y propone activarlo con Siri. La pantalla no se apaga sola mientras la app está abierta (la cámara y el aviso de
 obstáculos trabajan todo el tiempo); con la cortina de pantalla se ve negra pero sigue funcionando.
 
+## 2c. Cuando la app se equivoca de objeto (2026-11-19)
+
+El detector puede confundir objetos parecidos (una funda blanca de auriculares puntuó hasta 0,72
+como «ratón»). La verificación natural de una persona ciega es el tacto, y la app se apoya en ella:
+
+- **«No» / «todavía no»** a «¿Lo tienes?»: aún no lo tiene en la mano; la app sigue guiando al mismo sitio.
+- **«No es esto» / «ese no es» / «es otra cosa»** (también en el rotor: «No es esto»): lo que toca no es
+  el objeto. La app descarta ese punto 3D (las detecciones a menos de 15 cm se ignoran durante la
+  búsqueda), olvida el ancla y vuelve a buscar exigiendo otra vez lo de localizar.
+- Tras el **primer** rechazo de una búsqueda sin descripción, sugiere una vez: «Si me dices cómo es,
+  lo distinguiré mejor: su tamaño, su material o su forma, y el color si lo sabes». El color nunca se
+  da por sabido. Si el usuario describe el objeto con la búsqueda en marcha, los sitios descartados se
+  conservan; una búsqueda nueva empieza sin ninguno.
+- El modelo de visión («¿Es esto?») sigue siendo orientativo y nunca descarta por su cuenta (D14).
+
 ## 3. Ajustes
 
 Formulario estándar de iOS (lo recorre VoiceOver de arriba abajo; se cierra con «Listo» o el gesto

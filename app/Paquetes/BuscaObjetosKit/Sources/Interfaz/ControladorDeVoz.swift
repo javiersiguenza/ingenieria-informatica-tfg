@@ -106,6 +106,13 @@ public final class ControladorDeVoz {
                 coordinador.confirmarEncontrado()
             }
             estado = "Voz: lo tengo"
+        case .rechazar:
+            if coordinador.estado == .reposo {
+                coordinador.decir("No hay ninguna búsqueda en marcha.")
+            } else {
+                coordinador.rechazarObjetoActual()
+            }
+            estado = "Voz: no es esto"
         case .negar:
             if coordinador.preguntaPendiente {
                 coordinador.negarEncontrado()
@@ -135,6 +142,7 @@ public final class ControladorDeVoz {
                 // Mismo objeto físico: se conservan su tamaño y su umbral (PROVISIONAL hasta D04).
                 consulta.rangoTamano = referencia.rangoTamano
                 consulta.umbral = referencia.umbral
+                consulta.conAtributos = true
                 let msCodificador = (CACurrentMediaTime() - t0) * 1000
                 coordinador.iniciar(consulta, preparacion: [.codificador: msCodificador])
                 estado = String(format: "Voz: «%@» → %@ (codificador, %.0f ms)", dicho, ingles, msCodificador)

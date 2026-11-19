@@ -104,7 +104,8 @@ final class VistaZonaTactil: UIView, UIGestureRecognizerDelegate {
         // frecuencia»: la app ya anuncia los cambios y VoiceOver no debe releer el valor por su cuenta.
         accessibilityTraits = [.button]
         let acciones: [(String, GestoSinVista)] = [
-            ("Hablar", .dobleToque), ("Lo tengo", .mantener), ("Cancelar la búsqueda", .deslizarAbajo),
+            ("Hablar", .dobleToque), ("Lo tengo", .mantener), ("No es esto", .noEsEsto),
+            ("Cancelar la búsqueda", .deslizarAbajo),
             ("¿Es esto?", .deslizarArriba), ("¿Qué hay delante?", .deslizarIzquierda),
             ("¿Dónde está?", .toque), ("Ayuda", .deslizarDerecha),
         ]

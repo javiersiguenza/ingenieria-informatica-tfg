@@ -123,4 +123,31 @@ struct InteraccionSinVistaTests {
         #expect(PatronHaptico.escala(-5) == 0.3)
         #expect(PatronHaptico.escala(7) == 1)
     }
+
+    @Test func noEsEstoSoloConBusqueda() {
+        #expect(InteraccionSinVista.accion(para: .noEsEsto, en: buscando) == .rechazar)
+        #expect(InteraccionSinVista.accion(para: .noEsEsto, en: reposo) == .explicar(InteraccionSinVista.sinBusqueda))
+        #expect(InteraccionSinVista.ayuda(rutaLentaDisponible: true, voiceOver: true).contains("No es esto"))
+        #expect(InteraccionSinVista.ayuda(rutaLentaDisponible: true).contains("no es esto"))
+    }
+
+    @Test func sitiosDescartados() {
+        var s = SitiosDescartados()
+        #expect(!s.contiene(SIMD3(0, 0, 0)))
+        s.anadir(SIMD3(0.2, 0.8, -0.5))
+        #expect(s.contiene(SIMD3(0.25, 0.8, -0.45)))   // a 7 cm
+        #expect(!s.contiene(SIMD3(0.2, 0.8, -0.3)))    // a 20 cm
+        s.vaciar()
+        #expect(s.vacio)
+    }
+
+    @Test func fraseTrasUnRechazo() {
+        let primera = FinDeBusqueda.fraseRechazo(nombre: "ratón", primero: true, conAtributos: false)
+        #expect(primera.hasPrefix("Vale, ese no era. Sigo buscando ratón."))
+        // Pide lo que se sabe por el tacto; el color solo «si lo sabes».
+        for texto in ["tamaño", "material", "forma", "color si lo sabes"] { #expect(primera.contains(texto)) }
+        #expect(FinDeBusqueda.fraseRechazo(nombre: "ratón", primero: false, conAtributos: false) == "Vale, ese no era. Sigo buscando ratón.")
+        #expect(FinDeBusqueda.fraseRechazo(nombre: "ratón negro", primero: true, conAtributos: true) == "Vale, ese no era. Sigo buscando ratón negro.")
+    }
 }
+
