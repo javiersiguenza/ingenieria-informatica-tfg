@@ -70,7 +70,7 @@ struct PantallaAjustes: View {
 
                 Section("Ayuda") {
                     Button("Escuchar la ayuda de los gestos") {
-                        decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLentaDisponible))
+                        decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLentaDisponible, voiceOver: UIAccessibility.isVoiceOverRunning))
                     }
                 }
 

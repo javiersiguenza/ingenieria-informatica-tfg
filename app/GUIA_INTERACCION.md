@@ -9,8 +9,11 @@ se validan en el iPhone, con VoiceOver y con la cortina de pantalla.
 
 1. **Toda la pantalla principal es una única zona táctil.** No hay que encontrar ningún botón: se
    usa con el pulgar de la mano que sujeta el móvil apuntando hacia delante.
-2. **Pocos gestos, siempre los mismos, con y sin VoiceOver.** Con VoiceOver la zona tiene el rasgo
-   *uso directo* (`allowsDirectInteraction`): los toques llegan a la app tal cual.
+2. **Con VoiceOver, los gestos de VoiceOver; sin él, pocos gestos fijos.** Revisión del 2026-11-19:
+   se descartó el *uso directo* porque captura los gestos de VoiceOver y el usuario no puede salir
+   deslizando. Con VoiceOver la zona es un elemento normal: doble toque = hablar, Magic Tap = hablar
+   o confirmar, rotor de acciones = el resto. Los toques que empiezan a menos de 28 pt de los lados
+   se ignoran (son los dedos que sujetan el móvil).
 3. **Ningún gesto se queda en silencio.** Si un gesto no vale en ese momento, la app dice por qué.
 4. **Nada importante ocurre por accidente.** «Lo tengo» exige mantener pulsado (o responder a la
    pregunta «¿Lo tienes?»); cancelar se confirma siempre por voz; borrar la cuenta pide confirmación.
@@ -22,7 +25,18 @@ se validan en el iPhone, con VoiceOver y con la cortina de pantalla.
 
 ## 2. Gestos de la pantalla principal
 
-| Gesto (un dedo, en cualquier punto) | Acción | Si no vale ahora |
+### Con VoiceOver
+
+| Gesto de VoiceOver | Acción |
+|---|---|
+| Doble toque sobre la zona de búsqueda | Hablar (o cortar la escucha) |
+| Magic Tap (doble toque con dos dedos), desde cualquier sitio | Hablar; tras «¿Lo tienes?», confirmar |
+| Rotor de acciones (deslizar arriba o abajo sobre la zona) | «Lo tengo», «Cancelar la búsqueda», «¿Es esto?», «¿Qué hay delante?», «¿Dónde está?», «Ayuda» |
+| Deslizar a derecha o izquierda | Lo normal de VoiceOver: zona de búsqueda ⇄ botón «Ajustes» |
+
+### Sin VoiceOver (pruebas con los ojos vendados o quien no lo use)
+
+| Gesto (un dedo, lejos de los lados) | Acción | Si no vale ahora |
 |---|---|---|
 | Doble toque | Hablar: «¿dónde están mis gafas?», «cancela», «¿es esto?»… Con el micrófono abierto, lo corta | — |
 | Doble toque tras «¿Lo tienes?» | Confirmar que se tiene el objeto | — |
@@ -38,13 +52,26 @@ Mientras el micrófono está abierto, solo un toque, un doble toque o el Magic T
 la escucha); el resto se ignora para no tapar lo que dice el usuario. Cada gesto reconocido da un
 toque háptico ligero antes de que hable la app.
 
-Con VoiceOver la zona se llama «Zona de búsqueda», su valor es el resumen del estado y ofrece las
-mismas órdenes en el rotor de acciones («Hablar», «Lo tengo», «Cancelar la búsqueda», «¿Es esto?»,
-«¿Qué hay delante?», «¿Dónde está?», «Ayuda»). El único otro elemento es el botón «Ajustes»
-(esquina superior derecha, 56 × 56 pt). Al abrir la app, VoiceOver se coloca en la zona.
+Con VoiceOver la zona se llama «Zona de búsqueda» y su valor es el resumen del estado. El único otro
+elemento es el botón «Ajustes» (esquina superior derecha, 56 × 56 pt). Al abrir la app, VoiceOver se
+coloca en la zona. La ayuda se adapta: con VoiceOver explica doble toque, Magic Tap y rotor.
 
-La primera vez que se abre la app dice la ayuda; después, se repite deslizando a la derecha o
-desde Ajustes. La pantalla no se apaga sola mientras la app está abierta (la cámara y el aviso de
+## 2b. Bienvenida y cuenta obligatoria (2026-11-19)
+
+Antes de usar la app hay que completar una bienvenida de cinco pasos y tener la sesión iniciada.
+Pasos: 1 qué hace la app · 2 cómo se usa, con una zona de práctica del
+gesto principal · 3 permisos (cámara, micrófono, reconocimiento de voz), explicados antes del diálogo
+del sistema y con el resultado dicho en voz alta · 4 cuenta (iniciar sesión o crear cuenta; sin
+sesión no hay botón de continuar) · 5 consejos para sujetar el móvil y empezar.
+
+- Un paso por pantalla; «Paso n de 5» y título como encabezado; VoiceOver se coloca en el título al
+  cambiar de paso. Sin VoiceOver la app lee cada paso en voz alta.
+- Botón principal grande, a todo el ancho y siempre abajo; «Atrás» arriba. No se desliza entre pasos.
+- Si se cierra la sesión o se borra la cuenta, la app vuelve directamente al paso de la cuenta.
+- Tras entrar una vez, la app funciona sin conexión: no se bloquea por no poder refrescar la sesión.
+  Solo vuelve a pedir la cuenta si el servidor rechaza la sesión (caducada o revocada).
+- En versiones sin servidor configurado (hasta S06) el paso de la cuenta lo explica y deja continuar.
+- Sin VoiceOver no se puede escribir el correo sin ver: el paso lo dice y propone activarlo con Siri. La pantalla no se apaga sola mientras la app está abierta (la cámara y el aviso de
 obstáculos trabajan todo el tiempo); con la cortina de pantalla se ve negra pero sigue funcionando.
 
 ## 3. Ajustes
@@ -78,8 +105,7 @@ táctil sigue debajo y responde a los gestos fuera de los controles.
 
 ## 6. Limitaciones conocidas (a comprobar en el iPhone y en V05)
 
-- El comportamiento del *uso directo* de VoiceOver (si hay que activarlo desde el rotor o basta con
-  tocar la zona) depende de la versión de iOS: falta comprobarlo en el iPhone.
+- No se ha validado con personas ciegas: el diseño sigue las pautas de VoiceOver y WCAG 2.2.
 - Con VoiceOver, las frases de rutina tienen prioridad baja y VoiceOver puede descartarlas si está
   hablando; el árbitro las repite a los pocos segundos.
 - El toque simple espera un instante (~0,3 s) para descartar que sea doble.

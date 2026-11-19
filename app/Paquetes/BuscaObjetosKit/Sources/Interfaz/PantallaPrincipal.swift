@@ -43,7 +43,21 @@ public struct PantallaPrincipal: View {
         _cuenta = State(initialValue: cuenta)
     }
 
+    /// La app no se usa sin haber pasado la bienvenida y con la sesión iniciada
+    /// (2026-11-19). Sin servidor configurado (hasta S06) basta con la bienvenida.
+    private var necesitaBienvenida: Bool {
+        !ajustes.bienvenidaCompletada || cuenta.estado == .sinCuenta
+    }
+
     public var body: some View {
+        if necesitaBienvenida {
+            Bienvenida(coordinador: coordinador, cuenta: cuenta, ajustes: ajustes, rutaLentaDisponible: rutaLenta.disponible)
+        } else {
+            pantallaDeBusqueda
+        }
+    }
+
+    private var pantallaDeBusqueda: some View {
         ZStack {
             VistaAR(coordinador: coordinador)
                 .ignoresSafeArea()
@@ -85,10 +99,6 @@ public struct PantallaPrincipal: View {
             // La cámara y el aviso de obstáculos trabajan todo el tiempo: la pantalla no se apaga
             // sola (con la cortina de pantalla sigue «encendida» aunque se vea negra).
             UIApplication.shared.isIdleTimerDisabled = true
-            if !ajustes.ayudaEscuchada {
-                ajustes.ayudaEscuchada = true
-                coordinador.decir("Bienvenido. " + InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLenta.disponible))
-            }
         }
         // Al volver a primer plano se envían las métricas pendientes, si el envío está activado (D12).
         .onChange(of: fase) { _, nueva in
@@ -142,7 +152,7 @@ public struct PantallaPrincipal: View {
             coordinador.decir("Búsqueda cancelada")
         case .verificar: rutaLenta.verificar()
         case .describir: rutaLenta.describir()
-        case .ayuda: coordinador.decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLenta.disponible))
+        case .ayuda: coordinador.decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLenta.disponible, voiceOver: UIAccessibility.isVoiceOverRunning))
         case .explicar(let texto): coordinador.decir(texto)
         case .ignorar: break
         }

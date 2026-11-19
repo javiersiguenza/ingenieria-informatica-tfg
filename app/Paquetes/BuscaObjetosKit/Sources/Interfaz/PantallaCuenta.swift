@@ -41,7 +41,7 @@ func anunciar(_ texto: String) {
     UIAccessibility.post(notification: .announcement, argument: texto)
 }
 
-private struct FormularioDeAcceso: View {
+struct FormularioDeAcceso: View {
     enum Modo: String, CaseIterable, Identifiable {
         case entrar = "Iniciar sesión", crear = "Crear cuenta"
         var id: String { rawValue }
@@ -50,6 +50,8 @@ private struct FormularioDeAcceso: View {
     enum Campo { case email, contrasena, error }
 
     let cuenta: GestorDeCuenta
+    /// En la bienvenida la cuenta es obligatoria: cambia el texto del pie.
+    var obligatoria = false
     @State private var modo = Modo.entrar
     @State private var email = ""
     @State private var contrasena = ""
@@ -66,7 +68,9 @@ private struct FormularioDeAcceso: View {
                 .pickerStyle(.segmented)
                 .onChange(of: modo) { error = nil }
             } footer: {
-                Text("La cuenta es opcional. Sirve para guardar tus preferencias de voz, sonido y vibración y recuperarlas en otro iPhone.")
+                Text(obligatoria
+                     ? "Para usar la app necesitas una cuenta. Si ya tienes una, inicia sesión; si no, elige Crear cuenta. Guarda tus preferencias de voz, sonido y vibración."
+                     : "Sirve para guardar tus preferencias de voz, sonido y vibración y recuperarlas en otro iPhone.")
             }
 
             Section {
@@ -155,7 +159,7 @@ private struct CuentaAbierta: View {
                     Text(sincronizacion).font(.footnote)
                 }
             } footer: {
-                Text("Tus preferencias de voz, sonido y vibración se guardan en la cuenta cada vez que las cambias.")
+                Text("Tus preferencias de voz, sonido y vibración se guardan en la cuenta cada vez que las cambias. Si cierras la sesión o borras la cuenta, la app te pedirá entrar de nuevo antes de seguir.")
             }
 
             if let error {

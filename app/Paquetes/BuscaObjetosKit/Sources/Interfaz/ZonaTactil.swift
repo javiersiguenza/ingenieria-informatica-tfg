@@ -5,10 +5,13 @@
 // punto, así que no hay que encontrar ningún botón y se maneja con el pulgar de la mano que sujeta
 // el móvil apuntando hacia delante.
 //
-// Con VoiceOver es un único elemento con el rasgo «uso directo» (allowsDirectInteraction): al
-// tocarla, los gestos llegan a la app tal cual y funcionan igual que sin VoiceOver. Además ofrece
-// las mismas órdenes como acciones del rotor y responde al Magic Tap del sistema. Va en UIKit
-// porque hace falta decidir qué gesto espera a cuál (el toque simple espera a que no sea doble).
+// Con VoiceOver se comporta como cualquier elemento, sin «uso directo» (revisión del 2026-11-19: el
+// uso directo captura los gestos de VoiceOver y deja al usuario sin poder salir deslizando): el
+// doble toque de VoiceOver habla, el Magic Tap habla o confirma y el rotor de acciones (deslizar
+// arriba o abajo) ofrece «Lo tengo», «Cancelar», «¿Es esto?», «¿Qué hay delante?», «¿Dónde está?» y
+// «Ayuda». Sin VoiceOver valen los gestos propios. Va en UIKit porque hace falta decidir qué gesto
+// espera a cuál (el toque simple espera a que no sea doble) y qué toques se ignoran: los que
+// empiezan en los bordes, donde se sujeta el móvil.
 
 import Nucleo
 import SwiftUI
@@ -17,11 +20,16 @@ import UIKit
 struct ZonaTactil: UIViewRepresentable {
     /// Resumen del estado: es el valor que lee VoiceOver al llegar a la zona.
     let valor: String
+    var etiqueta = "Zona de búsqueda"
+    /// VoiceOver se coloca en ella al aparecer (pantalla principal; no en la práctica de la bienvenida).
+    var enfocarAlAparecer = true
     let alGesto: (GestoSinVista) -> Void
 
     func makeUIView(context: Context) -> VistaZonaTactil {
         let vista = VistaZonaTactil()
         vista.alGesto = alGesto
+        vista.accessibilityLabel = etiqueta
+        vista.enfocarAlAparecer = enfocarAlAparecer
         return vista
     }
 
@@ -31,9 +39,11 @@ struct ZonaTactil: UIViewRepresentable {
     }
 }
 
-final class VistaZonaTactil: UIView {
+final class VistaZonaTactil: UIView, UIGestureRecognizerDelegate {
     var alGesto: ((GestoSinVista) -> Void)?
+    var enfocarAlAparecer = true
     private let confirmacion = UIImpactFeedbackGenerator(style: .light)
+    private var observadorVoiceOver: NSObjectProtocol?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -41,6 +51,19 @@ final class VistaZonaTactil: UIView {
         isMultipleTouchEnabled = true
         configurarGestos()
         configurarAccesibilidad()
+        observadorVoiceOver = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.configurarAccesibilidad() }
+        }
+    }
+
+    /// Los toques que empiezan a menos de esta distancia de los lados se ignoran: son los dedos que
+    /// sujetan el móvil (pt).
+    static let margenDeAgarre: CGFloat = 28
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive toque: UITouch) -> Bool {
+        let x = toque.location(in: self).x
+        return x >= Self.margenDeAgarre && x <= bounds.width - Self.margenDeAgarre
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) no se usa") }
@@ -57,7 +80,10 @@ final class VistaZonaTactil: UIView {
         let mantener = UILongPressGestureRecognizer(target: self, action: #selector(mantener(_:)))
         mantener.minimumPressDuration = 0.6
         mantener.allowableMovement = 30
-        for g in [doble, simple, dosDedos, mantener] { addGestureRecognizer(g) }
+        for g in [doble, simple, dosDedos, mantener] {
+            g.delegate = self
+            addGestureRecognizer(g)
+        }
         let direcciones: [(UISwipeGestureRecognizer.Direction, Selector)] = [
             (.up, #selector(deslizarArriba)), (.down, #selector(deslizarAbajo)),
             (.left, #selector(deslizarIzquierda)), (.right, #selector(deslizarDerecha)),
@@ -65,15 +91,18 @@ final class VistaZonaTactil: UIView {
         for (direccion, accion) in direcciones {
             let deslizar = UISwipeGestureRecognizer(target: self, action: accion)
             deslizar.direction = direccion
+            deslizar.delegate = self
             addGestureRecognizer(deslizar)
         }
     }
 
     private func configurarAccesibilidad() {
         isAccessibilityElement = true
-        accessibilityLabel = "Zona de búsqueda"
-        accessibilityHint = "Uso directo. Toca dos veces para decir qué buscas. Desliza a la derecha para la ayuda."
-        accessibilityTraits = [.allowsDirectInteraction, .updatesFrequently]
+        if accessibilityLabel == nil { accessibilityLabel = "Zona de búsqueda" }
+        accessibilityHint = "Toca dos veces para decir qué buscas. Desliza hacia arriba o hacia abajo para más acciones."
+        // Botón normal para VoiceOver: su activación (doble toque) es hablar. Sin «actualiza con
+        // frecuencia»: la app ya anuncia los cambios y VoiceOver no debe releer el valor por su cuenta.
+        accessibilityTraits = [.button]
         let acciones: [(String, GestoSinVista)] = [
             ("Hablar", .dobleToque), ("Lo tengo", .mantener), ("Cancelar la búsqueda", .deslizarAbajo),
             ("¿Es esto?", .deslizarArriba), ("¿Qué hay delante?", .deslizarIzquierda),
@@ -87,6 +116,12 @@ final class VistaZonaTactil: UIView {
         }
     }
 
+    /// Doble toque de VoiceOver sobre la zona.
+    override func accessibilityActivate() -> Bool {
+        emitir(.dobleToque, vibrar: false)
+        return true
+    }
+
     override func accessibilityPerformMagicTap() -> Bool {
         emitir(.magicTap, vibrar: false)
         return true
@@ -95,7 +130,7 @@ final class VistaZonaTactil: UIView {
     /// VoiceOver se coloca en la zona al aparecer la pantalla: es lo único que hay que usar.
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
+        guard window != nil, enfocarAlAparecer else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             UIAccessibility.post(notification: .screenChanged, argument: self)
         }

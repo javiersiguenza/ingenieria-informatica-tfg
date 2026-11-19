@@ -7,7 +7,8 @@
 //
 // Reglas (validadas en el iPhone con VoiceOver y con la cortina de pantalla):
 //  - Toda la pantalla es una única zona táctil: no hay que encontrar ningún botón.
-//  - Pocos gestos y siempre los mismos, con y sin VoiceOver; ninguno empieza en un borde.
+//  - Sin VoiceOver, pocos gestos fijos; ninguno cuenta si empieza en un borde (agarre).
+//  - Con VoiceOver, los gestos de siempre de VoiceOver: doble toque, Magic Tap y rotor de acciones.
 //  - El doble toque y el Magic Tap hacen lo mismo: hablar o, si la app pregunta «¿Lo tienes?», confirmar.
 //  - Ningún gesto termina una búsqueda con éxito por accidente: «Lo tengo» es mantener pulsado (o la
 //    respuesta a la pregunta), y cancelar se anuncia siempre por voz.
@@ -90,8 +91,19 @@ public enum InteraccionSinVista {
         }
     }
 
-    /// Ayuda hablada (deslizar a la derecha y primer arranque). Corta: se escucha entera en ~20 s.
-    public static func ayuda(rutaLentaDisponible: Bool) -> String {
+    /// Ayuda hablada (deslizar a la derecha, ajustes y bienvenida). Corta: se escucha en ~20 s.
+    /// Con VoiceOver describe el esquema nativo (doble toque, Magic Tap y rotor); sin él, los gestos.
+    public static func ayuda(rutaLentaDisponible: Bool, voiceOver: Bool = false) -> String {
+        if voiceOver {
+            var partes = [
+                "En la zona de búsqueda, toca dos veces y di qué buscas, por ejemplo: mis gafas. El Magic Tap, doble toque con dos dedos, hace lo mismo desde cualquier sitio.",
+                "Cuando lo tengas en la mano, haz Magic Tap si te pregunto si lo tienes, o elige Lo tengo en el rotor de acciones, deslizando hacia arriba o hacia abajo.",
+                "En el rotor también están Cancelar la búsqueda y Dónde está.",
+            ]
+            if rutaLentaDisponible { partes.append("Y Es esto, para comprobar el objeto, y Qué hay delante, para que lo describa.") }
+            partes.append("Los ajustes son el siguiente elemento.")
+            return partes.joined(separator: " ")
+        }
         var partes = [
             "Toca dos veces en cualquier punto y di qué buscas, por ejemplo: mis gafas.",
             "Un toque: dónde está el objeto.",

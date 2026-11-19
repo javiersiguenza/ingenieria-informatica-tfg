@@ -79,6 +79,17 @@ struct InteraccionSinVistaTests {
         #expect(!InteraccionSinVista.ayuda(rutaLentaDisponible: false).contains("arriba"))
     }
 
+    @Test func conVoiceOverLaAyudaUsaLosGestosDeVoiceOver() {
+        let ayuda = InteraccionSinVista.ayuda(rutaLentaDisponible: true, voiceOver: true)
+        for texto in ["toca dos veces", "Magic Tap", "rotor", "Lo tengo", "Cancelar", "Es esto", "Qué hay delante", "ajustes"] {
+            #expect(ayuda.contains(texto), "falta «\(texto)»")
+        }
+        // Con VoiceOver no se enseñan gestos que VoiceOver captura.
+        #expect(!ayuda.contains("Desliza a la derecha"))
+        #expect(!ayuda.contains("Mantén pulsado"))
+        #expect(!InteraccionSinVista.ayuda(rutaLentaDisponible: false, voiceOver: true).contains("Es esto"))
+    }
+
     @Test func fraseDeEstadoSegunElMomento() {
         let libre = EstadoObstaculo()
         #expect(InteraccionSinVista.fraseDeEstado(estado: .reposo, nombre: nil, distancia: nil, direccion: nil, obstaculo: libre)

@@ -18,7 +18,7 @@ public final class AjustesDeLaApp {
         static let sonido = "ajustes.guiaSonora"
         static let voz = "ajustes.vozActiva"
         static let pruebas = "ajustes.modoDePruebas"
-        static let ayuda = "ajustes.ayudaEscuchada"
+        static let bienvenida = "ajustes.bienvenidaCompletada"
     }
 
     public var velocidadVoz: Double { didSet { guardarYAplicar(sincronizable: true) } }
@@ -27,8 +27,8 @@ public final class AjustesDeLaApp {
     public var vozActiva: Bool { didSet { guardarYAplicar(sincronizable: false) } }
     /// Panel de diagnóstico, selector de objetos y caja del detector (para el desarrollador).
     public var modoDePruebas: Bool { didSet { preferencias.set(modoDePruebas, forKey: Clave.pruebas) } }
-    /// La ayuda de gestos ya se dijo una vez al arrancar.
-    public var ayudaEscuchada: Bool { didSet { preferencias.set(ayudaEscuchada, forKey: Clave.ayuda) } }
+    /// La bienvenida por pasos ya se completó una vez (después solo vuelve el paso de la cuenta).
+    public var bienvenidaCompletada: Bool { didSet { preferencias.set(bienvenidaCompletada, forKey: Clave.bienvenida) } }
 
     @ObservationIgnored private let preferencias: UserDefaults
     @ObservationIgnored private weak var coordinador: CoordinadorDeBusqueda?
@@ -44,7 +44,7 @@ public final class AjustesDeLaApp {
         guiaSonora = preferencias.object(forKey: Clave.sonido) as? Bool ?? fabrica.guiaSonora
         vozActiva = preferencias.object(forKey: Clave.voz) as? Bool ?? true
         modoDePruebas = preferencias.bool(forKey: Clave.pruebas)
-        ayudaEscuchada = preferencias.bool(forKey: Clave.ayuda)
+        bienvenidaCompletada = preferencias.bool(forKey: Clave.bienvenida)
     }
 
     /// Las tres preferencias que viajan a la cuenta.
