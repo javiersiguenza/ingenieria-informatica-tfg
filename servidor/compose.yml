@@ -31,7 +31,10 @@ x-plataforma: &plataforma
   networks:
     - datos
 
+# Las migraciones se conectan como propietario de la base de datos; la API, con su propio usuario
+# de mínimos privilegios (S10), que crean las migraciones.
 x-bd-url: &bd_url postgresql+psycopg://${POSTGRES_USER:?falta en .env}:${POSTGRES_PASSWORD:?falta en .env}@postgres:5432/${POSTGRES_DB:?falta en .env}
+x-bd-url-api: &bd_url_api postgresql+psycopg://${API_BD_USUARIO:-api}:${API_BD_CLAVE:?falta en .env}@postgres:5432/${POSTGRES_DB}
 
 services:
   caddy:
@@ -59,7 +62,8 @@ services:
     networks:
       - frontal
 
-  # Tarea de un solo uso: crea o actualiza el esquema y el usuario de solo lectura de Grafana.
+  # Tarea de un solo uso: crea o actualiza el esquema, el usuario de la API y el de solo lectura
+  # de Grafana.
   # La API y Grafana no arrancan hasta que termina bien.
   migraciones:
     <<: [*comun, *plataforma]
@@ -71,7 +75,12 @@ services:
       BD_URL: *bd_url
       GRAFANA_BD_USUARIO: ${GRAFANA_BD_USUARIO:-grafana_lector}
       GRAFANA_BD_CLAVE: ${GRAFANA_BD_CLAVE:?falta en .env}
-    command: ["sh", "-c", "alembic upgrade head && python -m plataforma.lector"]
+      API_BD_USUARIO: ${API_BD_USUARIO:-api}
+      API_BD_CLAVE: ${API_BD_CLAVE}
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && python -m plataforma.usuario_api && python -m plataforma.lector
 
   api:
     <<: [*comun, *plataforma]
@@ -79,7 +88,7 @@ services:
       migraciones:
         condition: service_completed_successfully
     environment:
-      BD_URL: *bd_url
+      BD_URL: *bd_url_api
       JWT_SECRETO: ${JWT_SECRETO:?falta en .env}
       API_DOCUMENTACION: "0"
     networks:

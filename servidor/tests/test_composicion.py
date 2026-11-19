@@ -21,6 +21,7 @@ ENTORNO = {
     "POSTGRES_DB": "plataforma",
     "JWT_SECRETO": "secreto-de-pruebas-con-mas-de-32-bytes-0123456789",
     "GRAFANA_BD_CLAVE": "clave-de-grafana-de-prueba",
+    "API_BD_CLAVE": "clave-de-la-api-de-prueba",
     "GRAFANA_ADMIN_USUARIO": "supervisor",
     "GRAFANA_ADMIN_CLAVE": "clave-del-supervisor",
     "DOMINIO": "plataforma.example.org",
@@ -96,13 +97,16 @@ def test_la_api_espera_a_las_migraciones_y_caddy_a_la_api(composicion):
     assert servicios["migraciones"]["restart"] == "no"
     orden = " ".join(servicios["migraciones"]["command"])
     assert orden.index("alembic upgrade head") < orden.index("plataforma.lector")
+    assert orden.index("alembic upgrade head") < orden.index("plataforma.usuario_api")
 
 
 def test_entorno_de_la_api(composicion):
     entorno = composicion["services"]["api"]["environment"]
+    # S10: la API no usa el usuario propietario (superusuario en la imagen de PostgreSQL).
     assert entorno["BD_URL"] == (
-        "postgresql+psycopg://plataforma:clave-de-prueba@postgres:5432/plataforma"
+        "postgresql+psycopg://api:clave-de-la-api-de-prueba@postgres:5432/plataforma"
     )
+    assert "POSTGRES_PASSWORD" not in entorno and "API_BD_CLAVE" not in entorno
     assert entorno["JWT_SECRETO"] == ENTORNO["JWT_SECRETO"]
     assert entorno["API_DOCUMENTACION"] == "0"
     # La API no recibe las credenciales de Grafana ni Caddy ninguna.

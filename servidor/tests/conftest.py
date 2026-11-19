@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+from plataforma import usuario_api
 from plataforma.api import crear_app
 from plataforma.configuracion import Ajustes
 
@@ -69,6 +70,26 @@ def motor(url_temporal):
     motor.dispose()
 
 
+@pytest.fixture(scope="session")
+def motor_api(motor):
+    """Conexión con el usuario de mínimos privilegios de la API (S10), como en la composición.
+
+    Todas las pruebas de la API la usan: si una ruta necesita un permiso que el rol no tiene,
+    falla aquí y no en el VPS. El usuario es global al servidor PostgreSQL: se borra al acabar.
+    """
+    usuario = f"api_prueba_{uuid.uuid4().hex[:10]}"
+    clave = "clave-de-pruebas-de-la-api-0123456789"
+    usuario_api.crear(motor, usuario, clave)
+    como_api = create_engine(motor.url.set(username=usuario, password=clave))
+    try:
+        yield como_api
+    finally:
+        como_api.dispose()
+        with motor.begin() as conexion:
+            conexion.execute(text(f'DROP OWNED BY "{usuario}"'))
+            conexion.execute(text(f'DROP ROLE "{usuario}"'))
+
+
 @pytest.fixture
 def bd(motor):
     """Conexión dentro de una transacción que se deshace al terminar cada prueba."""
@@ -98,8 +119,8 @@ def ajustes(url_temporal):
 
 
 @pytest.fixture
-def api(motor, ajustes):
-    with TestClient(crear_app(ajustes, motor)) as cliente:
+def api(motor, motor_api, ajustes):
+    with TestClient(crear_app(ajustes, motor_api)) as cliente:
         yield cliente
     with motor.begin() as conexion:
         conexion.execute(text("TRUNCATE cuenta, dispositivo, escenario RESTART IDENTITY CASCADE"))

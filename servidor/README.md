@@ -26,6 +26,8 @@ y de métricas (S03), supresión de las métricas de una instalación (S08) y pa
 | `plataforma/errores.py` | Formato único de los errores: `{"codigo", "mensaje"}` |
 | `plataforma/paneles.py` | Definición de los tres paneles de Grafana; genera los JSON de `grafana/paneles/` |
 | `plataforma/lector.py` | Crea el usuario de PostgreSQL de solo lectura con el que se conecta Grafana |
+| `plataforma/usuario_api.py` | Crea el usuario de PostgreSQL de mínimos privilegios con el que se conecta la API (S10) |
+| `plataforma/usuarios_bd.py` | Lo común a los dos: usuario con contraseña que hereda un rol de las migraciones |
 | `plataforma/ejemplo.py` | Carga y borra datos de ejemplo (inventados) para ver los paneles |
 | `grafana/provisioning/` | Fuente de datos y proveedor de paneles que Grafana carga al arrancar |
 | `grafana/paneles/` | Los tres paneles en JSON (generados; no se editan a mano) |
@@ -35,7 +37,8 @@ y de métricas (S03), supresión de las métricas de una instalación (S08) y pa
 | `tests/test_sincronizacion.py` | 35 pruebas de preferencias y vocabulario |
 | `tests/test_metricas.py` | 67 pruebas de dispositivos, lotes de métricas, escenarios y supresión |
 | `tests/test_paneles.py` | 124 pruebas de las vistas, el usuario de solo lectura, el ejemplo y cada consulta de cada panel |
-| `tests/test_composicion.py` | 20 pruebas de la composición completa sin arrancarla (las resuelven Docker y Caddy) |
+| `tests/test_usuario_api.py` | 29 pruebas de lo que el usuario de la API no puede hacer (S10) |
+| `tests/test_composicion.py` | 21 pruebas de la composición completa sin arrancarla (las resuelven Docker y Caddy) |
 | `compose.yml` | **Composición completa**: Caddy (HTTPS), API, migraciones, PostgreSQL y Grafana |
 | `Dockerfile`, `.dockerignore` | Imagen de la API y de las migraciones |
 | `caddy/Caddyfile` | Proxy inverso: HTTPS, rutas, cabeceras de seguridad y tope del cuerpo |
@@ -80,7 +83,7 @@ flowchart LR
     end
     subgraph datos["red datos"]
         M["migraciones (una vez por arranque)"] --> P[("postgres")]
-        A --> P
+        A -->|"api (S10)"| P
         G -->|"grafana_lector"| P
     end
 ```
@@ -88,7 +91,7 @@ flowchart LR
 | Servicio | Imagen | Qué hace |
 |---|---|---|
 | `caddy` | `caddy:2.11.9` (Apache-2.0) | Único con puertos publicados. Certificado automático, redirección de HTTP a HTTPS, cabeceras de seguridad, tope de 2 MB por petición a la API y 404 para todo lo que no sea `/v1/*` o `/paneles/*` |
-| `migraciones` | la del `Dockerfile` | `alembic upgrade head` y `python -m plataforma.lector`; termina. La API y Grafana no arrancan si falla |
+| `migraciones` | la del `Dockerfile` | `alembic upgrade head`, `python -m plataforma.usuario_api` y `python -m plataforma.lector`; termina. La API y Grafana no arrancan si falla |
 | `api` | la del `Dockerfile` (Python 3.13, usuario sin privilegios, sistema de ficheros de solo lectura) | Uvicorn con un único proceso, sin puerto publicado |
 | `postgres` | `postgres:18-alpine` | Sin puerto publicado; datos en el volumen `datos_postgres` |
 | `grafana` | `grafana/grafana:13.2.6` | Paneles en `https://DOMINIO/paneles/`, sin puerto publicado |
@@ -142,6 +145,7 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
 |---|---|
 | Solo Caddy publica puertos; dos redes internas (`frontal` y `datos`) | Caddy no puede llegar a PostgreSQL y nada de dentro es alcanzable desde Internet |
 | Migraciones como servicio de un solo uso del que dependen la API y Grafana | Una máquina limpia queda lista con una orden y la API nunca arranca con un esquema antiguo |
+| La API se conecta con su propio usuario de PostgreSQL (S10), no con el propietario | Ver «Usuario de la API en PostgreSQL» |
 | Un único proceso de Uvicorn | El límite de peticiones vive en memoria (S02); con varios procesos cada uno contaría por su lado |
 | `--proxy-headers` fiándose de cualquier origen de la red interna | Caddy descarta el `X-Forwarded-For` que envía el cliente y pone la IP real; el puerto de la API no se publica |
 | Registro de accesos solo en Caddy (Uvicorn con `--no-access-log`) | Las IP quedan en un único registro, que es el que hay que caducar a los 30 días (S09) |
@@ -158,9 +162,9 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
 
 - **Let's Encrypt no se ha probado todavía**: exige un nombre público y el VPS (S06). En local se
   ha probado todo lo demás con la autoridad propia de Caddy.
-- **La API se conecta a PostgreSQL con el usuario propietario de la base de datos**, que en la
-  imagen oficial es superusuario. Un usuario con solo lectura y escritura sobre sus tablas es la
-  tarea S10.
+- Las migraciones siguen usando el usuario propietario, que en la imagen oficial de PostgreSQL es
+  superusuario. Solo corre al arrancar y no recibe peticiones; separar propietario y superusuario
+  no aporta casi nada con un único servicio que use la base de datos.
 - Un lote de métricas que apure todos los límites a la vez (20 búsquedas con 500 eventos de 16
   claves) puede superar los 2 MB y recibir un 413: la app debe partir los lotes grandes (D12).
 - En el Mac, Docker entrega todas las conexiones con la misma IP de origen, así que el límite por
@@ -170,6 +174,33 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
   y el bloqueo de intentos del propio Grafana. No hay segundo factor.
 - Sin copias de seguridad ni caducidad de los registros por tiempo: son S06 y S09.
 - Reiniciar la API pone a cero los contadores de los límites (viven en memoria).
+
+### Usuario de la API en PostgreSQL (S10)
+
+La API se conecta con el usuario `API_BD_USUARIO` (por defecto `api`), que crean las migraciones
+con `python -m plataforma.usuario_api`. Hereda el rol `api_escritura` de la migración `0003`, que
+concede a cada tabla solo lo que la API hace con ella:
+
+| Tabla | Permisos |
+|---|---|
+| `cuenta` | `SELECT`, `INSERT`, `DELETE` y `UPDATE` solo de `hash_contrasena` (rehash con parámetros nuevos) |
+| `token_refresco`, `objeto_personal` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `preferencias` | `SELECT`, `INSERT`, `UPDATE` |
+| `dispositivo` | `SELECT`, `INSERT`, `DELETE` |
+| `sesion_busqueda` | `SELECT`, `INSERT` |
+| `evento` | `INSERT` |
+| `escenario` | `SELECT` (los crea el supervisor por consola) |
+
+No es propietario de nada ni superusuario: no puede cambiar el esquema, vaciar tablas, crear
+usuarios, leer las vistas de Grafana ni leer o ejecutar nada en el servidor (`COPY … PROGRAM`,
+`pg_read_file`). Sus consultas se cortan a los 30 s, una transacción inactiva se cierra a los
+60 s y admite 20 conexiones. Los borrados en cascada no necesitan `DELETE` en las tablas hijas:
+PostgreSQL ejecuta las acciones de las claves ajenas como propietario.
+
+Todas las pruebas de la API se conectan con un usuario creado así (fixture `motor_api`), de modo que
+un permiso que falte se ve en las pruebas y no en el VPS; `tests/test_usuario_api.py` comprueba lo
+que no puede hacer y que cada tabla tiene sus permisos decididos (una tabla nueva sin entrada en la
+migración rompe esa prueba). En desarrollo (`uv run uvicorn …`) la API sigue usando `BD_URL`.
 
 ## API de autenticación (S02)
 

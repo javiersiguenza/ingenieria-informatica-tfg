@@ -23,12 +23,14 @@ def test_salud(api):
     assert api.get("/v1/salud").json() == {"estado": "ok"}
 
 
-def test_la_documentacion_no_se_publica_salvo_en_desarrollo(api, motor, ajustes):
+def test_la_documentacion_no_se_publica_salvo_en_desarrollo(motor_api, api, motor, ajustes):
     respuesta = api.get("/v1/docs")
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "http_404"  # también los errores genéricos en el formato
     assert api.get("/v1/openapi.json").status_code == 404
-    assert api_con(motor, ajustes, documentacion=True).get("/v1/openapi.json").status_code == 200
+    assert (
+        api_con(motor_api, ajustes, documentacion=True).get("/v1/openapi.json").status_code == 200
+    )
 
 
 # --------------------------------------------------------------------------------- alta
@@ -283,9 +285,9 @@ def test_borrar_la_cuenta_borra_todo_lo_suyo(api, motor):
 # ------------------------------------------------------------------------------- límites
 
 
-def test_limite_de_inicios_de_sesion_por_ip(api, motor, ajustes):
+def test_limite_de_inicios_de_sesion_por_ip(motor_api, api, motor, ajustes):
     alta(api)
-    limitada = api_con(motor, ajustes, intentos_por_minuto=3)
+    limitada = api_con(motor_api, ajustes, intentos_por_minuto=3)
     for _ in range(3):
         assert limitada.post("/v1/sesiones", json=ALTA).status_code == 200
     respuesta = limitada.post("/v1/sesiones", json=ALTA)
@@ -294,10 +296,10 @@ def test_limite_de_inicios_de_sesion_por_ip(api, motor, ajustes):
     assert 1 <= int(respuesta.headers["retry-after"]) <= 60
 
 
-def test_limite_de_fallos_por_email(api, motor, ajustes):
+def test_limite_de_fallos_por_email(motor_api, api, motor, ajustes):
     alta(api)
     alta(api, email="otra@example.com")
-    limitada = api_con(motor, ajustes, fallos_por_email=3)
+    limitada = api_con(motor_api, ajustes, fallos_por_email=3)
     mala = {"email": EMAIL, "contrasena": "no es esta"}
     for _ in range(3):
         assert limitada.post("/v1/sesiones", json=mala).status_code == 401
@@ -309,9 +311,9 @@ def test_limite_de_fallos_por_email(api, motor, ajustes):
     assert limitada.post("/v1/sesiones", json=otra).status_code == 200
 
 
-def test_un_inicio_correcto_pone_a_cero_los_fallos(api, motor, ajustes):
+def test_un_inicio_correcto_pone_a_cero_los_fallos(motor_api, api, motor, ajustes):
     alta(api)
-    limitada = api_con(motor, ajustes, fallos_por_email=3)
+    limitada = api_con(motor_api, ajustes, fallos_por_email=3)
     mala = {"email": EMAIL, "contrasena": "no es esta"}
     for _ in range(2):
         for _ in range(2):
@@ -319,8 +321,8 @@ def test_un_inicio_correcto_pone_a_cero_los_fallos(api, motor, ajustes):
         assert limitada.post("/v1/sesiones", json=ALTA).status_code == 200
 
 
-def test_limite_de_altas_y_de_refrescos_por_ip(api, motor, ajustes):
-    limitada = api_con(motor, ajustes, altas_por_hora=2, intentos_por_minuto=2)
+def test_limite_de_altas_y_de_refrescos_por_ip(motor_api, api, motor, ajustes):
+    limitada = api_con(motor_api, ajustes, altas_por_hora=2, intentos_por_minuto=2)
     tokens = [alta(limitada, email=f"p{i}@example.com") for i in range(2)]
     tercera = limitada.post("/v1/cuentas", json=ALTA)
     assert tercera.status_code == 429

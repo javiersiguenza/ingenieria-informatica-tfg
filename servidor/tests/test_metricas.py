@@ -99,8 +99,8 @@ def test_registro_no_valido(api, motor, cuerpo):
     assert consulta(motor, "SELECT count(*) FROM dispositivo") == [(0,)]
 
 
-def test_limite_de_registros_por_ip(api, motor, ajustes):
-    limitada = api_con(motor, ajustes, dispositivos_por_hora=2)
+def test_limite_de_registros_por_ip(motor_api, api, motor, ajustes):
+    limitada = api_con(motor_api, ajustes, dispositivos_por_hora=2)
     registrar(limitada)
     registrar(limitada)
     tercero = limitada.post("/v1/dispositivos", json=IPHONE)
@@ -316,8 +316,8 @@ def test_una_busqueda_repetida_dentro_del_lote_se_rechaza(api, movil, motor):
     assert consulta(motor, "SELECT count(*) FROM evento") == [(0,)]
 
 
-def test_limite_de_lotes_por_dispositivo(api, motor, ajustes):
-    limitada = api_con(motor, ajustes, lotes_por_minuto=2)
+def test_limite_de_lotes_por_dispositivo(motor_api, api, motor, ajustes):
+    limitada = api_con(motor_api, ajustes, lotes_por_minuto=2)
     insistente, otro = portador(registrar(limitada)), portador(registrar(limitada))
     for _ in range(2):
         assert enviar(limitada, insistente, busqueda()).status_code == 200
