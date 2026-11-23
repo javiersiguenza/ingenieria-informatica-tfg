@@ -61,7 +61,7 @@ class Cliente:
         try:
             try:
                 conexion.request(metodo, ruta, body=cuerpo, headers=cabeceras)
-            except (BrokenPipeError, ConnectionResetError):
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLEOFError):
                 pass  # el servidor cortó un cuerpo demasiado grande: su respuesta ya está enviada
             try:
                 r = conexion.getresponse()
