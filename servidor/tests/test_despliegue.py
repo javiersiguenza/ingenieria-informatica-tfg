@@ -66,8 +66,14 @@ def test_generar_env_no_sobrescribe_ni_acepta_nombres_raros(tmp_path):
     antes = destino.read_text(encoding="utf-8")
     otra, _ = _generar_env(tmp_path)
     assert otra.returncode != 0 and destino.read_text(encoding="utf-8") == antes
-    for malo in ("", "sin-punto", "con espacio.es", "x.es;rm", "-a.es"):
-        assert _generar_env(tmp_path / "otro", malo)[0].returncode != 0
+
+
+@pytest.mark.parametrize("malo", ["", "sin-punto", "con espacio.es", "x.es;rm", "-a.es"])
+def test_generar_env_rechaza_nombres_no_validos(tmp_path, malo):
+    # La carpeta existe: con un nombre válido sí se crearía (lo comprueba la prueba anterior).
+    resultado, destino = _generar_env(tmp_path, malo)
+    assert resultado.returncode != 0
+    assert "Uso:" in resultado.stderr and not destino.exists()
 
 
 def test_el_env_generado_cubre_todo_lo_que_pide_compose(tmp_path):
@@ -95,7 +101,11 @@ def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy():
 
 def test_el_bastionado_cierra_lo_previsto():
     s = (DESPLIEGUE / "preparar_vps.sh").read_text(encoding="utf-8")
-    for regla in ("PasswordAuthentication no", "PermitRootLogin no", "KbdInteractiveAuthentication no"):
+    for regla in (
+        "PasswordAuthentication no",
+        "PermitRootLogin no",
+        "KbdInteractiveAuthentication no",
+    ):
         assert regla in s
     assert "sshd -t" in s.split("systemctl reload ssh")[0]  # se valida antes de recargar
     abiertos = re.findall(r"^ufw (?:allow|limit) (\S+)", s, flags=re.M)
@@ -104,13 +114,38 @@ def test_el_bastionado_cierra_lo_previsto():
     assert "authorized_keys" in s.split("PasswordAuthentication no")[0]  # no deja sin acceso
 
 
-def test_el_despliegue_no_copia_secretos_ni_pruebas():
-    s = (DESPLIEGUE / "desplegar.sh").read_text(encoding="utf-8")
-    orden = s[s.index("rsync -rlt") :].split('"$SERVIDOR/"')[0]
-    for excluido in (".env", ".env.*", "tests/", ".venv/", "raiz.crt"):
-        assert f"--exclude='{excluido}'" in orden
-    assert "--delete-excluded" not in orden  # borraría el .env del VPS
-    assert orden.index("--include='.env.ejemplo'") < orden.index("--exclude='.env.*'")
+def _recibir(tmp_path, *argumentos, orden_ssh=None, entrada=b""):
+    entorno = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    if orden_ssh is not None:
+        entorno["SSH_ORIGINAL_COMMAND"] = orden_ssh
+    return subprocess.run(
+        ["bash", str(DESPLIEGUE / "recibir_despliegue.sh"), *argumentos],
+        input=entrada, capture_output=True, env=entorno, timeout=30,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("orden", ["", "bash", "ls; id", "a" * 39, "a" * 40 + "; id", "$(id)"])
+def test_la_clave_de_despliegue_no_ejecuta_otras_ordenes(tmp_path, orden):
+    resultado = _recibir(tmp_path, orden_ssh=orden)
+    assert resultado.returncode != 0
+    assert "Versión no válida" in resultado.stderr.decode()
+    assert not list(tmp_path.iterdir())  # ni siquiera empieza
+
+
+def test_el_receptor_conserva_el_env_y_copia_antes_de_cambiar():
+    s = (DESPLIEGUE / "recibir_despliegue.sh").read_text(encoding="utf-8")
+    assert "--exclude='/.env'" in s and "--delete-excluded" not in s
+    cambio = s.index('sincronizar "$TRABAJO/nueva"')
+    assert s.index("copia_seguridad.sh") < cambio < s.index('sincronizar "$TRABAJO/anterior"')
+    assert "restart caddy grafana" in s
+
+
+def test_el_flujo_despliega_solo_desde_main_y_tras_las_pruebas():
+    s = (RAIZ.parent / ".github/workflows/servidor.yml").read_text(encoding="utf-8")
+    assert "needs: pruebas" in s and "refs/heads/main" in s and "pull_request" not in s
+    assert "StrictHostKeyChecking=yes" in s
+    for accion in re.findall(r"uses: (\S+)", s):
+        assert re.fullmatch(r"[\w/-]+@[0-9a-f]{40}", accion), accion
 
 
 def test_las_copias_no_acaban_en_icloud_ni_sin_comprobar():

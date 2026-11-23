@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Recibe una versión de servidor/ (tar.gz por la entrada estándar) y la pone en marcha (S06).
+# Instalado en /usr/local/bin del VPS, propiedad de root. Es lo único que puede ejecutar la clave
+# de GitHub Actions (command= y restrict en authorized_keys); la orden que llega por SSH solo
+# se usa como identificador de la versión. A mano se llama con ese identificador como argumento.
+# Copia la base de datos antes y, si la versión nueva no arranca, vuelve a los ficheros de la
+# anterior. Las migraciones no se deshacen solas: para eso está la copia (restaurar_copia.sh).
+set -euo pipefail
+
+VERSION="${1:-${SSH_ORIGINAL_COMMAND:-}}"
+[[ "$VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Versión no válida." >&2; exit 1; }
+PLATAFORMA="$HOME/plataforma"
+MAXIMO=$((20 * 1024 * 1024))
+
+exec 9>"$HOME/.despliegue.lock"
+flock -n 9 || { echo "Ya hay un despliegue en marcha." >&2; exit 1; }
+
+TRABAJO="$(mktemp -d)"
+trap 'rm -rf "$TRABAJO"' EXIT
+mkdir "$TRABAJO/nueva" "$TRABAJO/anterior"
+head -c $((MAXIMO + 1)) >"$TRABAJO/version.tgz"
+[[ $(stat -c %s "$TRABAJO/version.tgz") -le $MAXIMO ]] || { echo "Paquete demasiado grande." >&2; exit 1; }
+tar -xzf "$TRABAJO/version.tgz" -C "$TRABAJO/nueva" --no-same-owner
+[[ -f "$TRABAJO/nueva/compose.yml" ]] || { echo "El paquete no es servidor/." >&2; exit 1; }
+[[ -f "$PLATAFORMA/.env" ]] || { echo "Falta $PLATAFORMA/.env (generar_env.sh)." >&2; exit 1; }
+
+sincronizar() { rsync -rlt --checksum --delete --exclude='/.env' --exclude='/VERSION' "$1/" "$PLATAFORMA/"; }
+compose() { (cd "$PLATAFORMA" && docker compose --env-file .env "$@"); }
+# Caddy y Grafana leen su configuración al arrancar, y un fichero montado sigue apuntando al
+# antiguo aunque se sustituya: hay que reiniciarlos para que lean el nuevo.
+arrancar() {
+	compose up -d --build --wait --wait-timeout 180 --remove-orphans \
+		&& compose restart caddy grafana && compose up -d --wait --wait-timeout 120
+}
+
+if [[ -n "$(compose ps --status running -q postgres 2>/dev/null)" ]]; then
+	bash "$PLATAFORMA/despliegue/copia_seguridad.sh" "$PLATAFORMA" /var/backups/plataforma
+fi
+rsync -rlt --exclude='/.env' --exclude='/VERSION' "$PLATAFORMA/" "$TRABAJO/anterior/"
+sincronizar "$TRABAJO/nueva"
+if ! arrancar; then
+	echo "La versión $VERSION no arranca." >&2
+	if [[ -f "$PLATAFORMA/VERSION" ]]; then
+		echo "Se vuelve a la $(cat "$PLATAFORMA/VERSION")." >&2
+		sincronizar "$TRABAJO/anterior"
+		arrancar || echo "La versión anterior tampoco arranca: revisar a mano." >&2
+	fi
+	exit 1
+fi
+echo "$VERSION" >"$PLATAFORMA/VERSION"
+docker image prune -f >/dev/null
+compose ps --format 'table {{.Service}}\t{{.Status}}'
+echo "Desplegada la versión $VERSION."

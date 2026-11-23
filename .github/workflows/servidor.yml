@@ -1,0 +1,69 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Pruebas del servidor y, si pasan, despliegue en el VPS al subir a main (S06, S07).
+name: Servidor
+on:
+  push:
+    branches: [main]
+    paths: ["servidor/**", ".github/workflows/servidor.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: servidor
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: plataforma
+          POSTGRES_PASSWORD: solo-integracion-continua
+          POSTGRES_DB: plataforma
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U plataforma" --health-interval 5s --health-retries 10
+    env:
+      BD_URL: postgresql+psycopg://plataforma:solo-integracion-continua@127.0.0.1:5432/plataforma
+    steps:
+      # Acciones fijadas por commit: una etiqueta se puede mover.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: scripts/comprobar_cabeceras.sh
+      - run: docker pull -q caddy:2.11.9
+      - run: uv run --frozen pytest -q -rs
+        working-directory: servidor
+
+  despliegue:
+    needs: pruebas
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: produccion
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enviar la versión al VPS
+        env:
+          CLAVE: ${{ secrets.VPS_CLAVE_SSH }}
+          HUELLAS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          DESTINO: ${{ secrets.VPS_DESTINO }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CLAVE" > ~/.ssh/despliegue
+          printf '%s\n' "$HUELLAS" > ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/despliegue' EXIT
+          git archive --format=tar.gz "HEAD:servidor" |
+            ssh -i ~/.ssh/despliegue -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 "$DESTINO" "$GITHUB_SHA"
+      - name: Comprobar desde fuera
+        run: python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}"

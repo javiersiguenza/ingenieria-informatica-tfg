@@ -22,7 +22,7 @@ existe en el VPS (marcado **sin probar** al final).
 Lo que hay que hacer a mano (cuentas, panel de OVH, DNS) va marcado con **(E)**; el resto se ejecuta por SSH.
 
 1. **(E)** Contratar el VPS en OVHcloud (plan VPS-1, centro de datos en la UE, imagen **Debian 13**)
-   y añadir en el pedido la clave pública SSH del Mac (`~/.ssh/id_ed25519.pub`).
+   y añadir en el pedido la clave pública SSH del Mac (`~/.ssh/id_ed25519_mac.pub`).
 2. **(E)** En el DNS del dominio, crear el subdominio con un registro `A` a la IPv4 del VPS y, si
    OVH le asigna IPv6, un `AAAA`. Comprobar: `dig +short A <dominio>`.
 3. **(E)** Añadir el VPS a `~/.ssh/config` del Mac:
@@ -31,7 +31,8 @@ Lo que hay que hacer a mano (cuentas, panel de OVH, DNS) va marcado con **(E)**;
    Host tfg-vps
      HostName <IPv4 del VPS>
      User debian
-     IdentityFile ~/.ssh/id_ed25519
+     IdentityFile ~/.ssh/id_ed25519_mac
+     IdentitiesOnly yes
    ```
 
 4. Bastionado (en una sesión SSH que se deja abierta hasta comprobar que se puede volver a entrar):
