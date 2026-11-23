@@ -14,6 +14,7 @@ import Nucleo
 import Observation
 import Percepcion
 import Seguridad
+import UIKit
 
 @MainActor
 @Observable
@@ -116,6 +117,9 @@ public final class CoordinadorDeBusqueda {
     @ObservationIgnored private var vigilante = VigilanteDeFin()
     @ObservationIgnored private var temporizador: Task<Void, Never>?
     @ObservationIgnored private var numeroDeBusqueda = 0
+    /// Tiempo activo de la búsqueda: en segundo plano no cuenta (2026-11-23).
+    @ObservationIgnored private var cronometro = RelojDeBusqueda(inicio: 0)
+    @ObservationIgnored private var enSegundoPlano = false
     /// Mapa de profundidad del último fotograma (para ver si algo tapa el ancla, D15).
     @ObservationIgnored private var profundidadActual: CVPixelBuffer?
 
@@ -246,9 +250,11 @@ public final class CoordinadorDeBusqueda {
         estado = .buscando
         vigilante.reiniciar()
         preguntasDeFin = [:]
+        cronometro = RelojDeBusqueda(inicio: RegistroDeMetricasLocal.segundosContinuos())
         programarTiempoMaximo()
         // Si había otra búsqueda abierta, el registro la cierra como cancelada.
         metricas.iniciarBusqueda(consulta, preparacion: preparacion)
+        if enSegundoPlano { pausarBusqueda() }  // la voz terminó de preparar la consulta ya fuera
         locutor.decir(MensajeHablado("Buscando \(nombre)", prioridad: .novedad))
     }
 
@@ -412,12 +418,56 @@ public final class CoordinadorDeBusqueda {
         locutor.decir(MensajeHablado("Sigo guiando", prioridad: .novedad))
     }
 
+    // MARK: - Segundo plano
+
+    public func pasarASegundoPlano() {
+        enSegundoPlano = true
+        pausarBusqueda()
+    }
+
+    private func pausarBusqueda() {
+        guard estado != .reposo, !cronometro.enPausa else { return }
+        temporizador?.cancel()
+        cronometro.pausar(RegistroDeMetricasLocal.segundosContinuos())
+        sonora.salida = nil
+        // Tiempo para acabar de guardar antes de que iOS suspenda la app.
+        var tarea = UIBackgroundTaskIdentifier.invalid
+        let terminarTarea = { @MainActor in
+            guard tarea != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(tarea)
+            tarea = .invalid
+        }
+        tarea = UIApplication.shared.beginBackgroundTask { MainActor.assumeIsolated { terminarTarea() } }
+        metricas.pausarBusqueda()
+        let metricas = self.metricas
+        Task { @MainActor in
+            await metricas.esperarGuardado()
+            terminarTarea()
+        }
+    }
+
+    public func volverAPrimerPlano() {
+        enSegundoPlano = false
+        guard estado != .reposo, let nombre = consulta?.nombre,
+              let pausa = cronometro.reanudar(RegistroDeMetricasLocal.segundosContinuos()) else { return }
+        guard pausa <= RelojDeBusqueda.esperaEnSegundoPlano else {
+            ultimoFin = "cancelada (segundo plano)"
+            terminar(.cancelado)
+            locutor.decir(MensajeHablado(RelojDeBusqueda.fraseCancelada(nombre: nombre), prioridad: .novedad))
+            return
+        }
+        metricas.reanudarBusqueda()
+        programarTiempoMaximo()
+        locutor.decir(MensajeHablado(RelojDeBusqueda.fraseReanudada(nombre: nombre), prioridad: .novedad))
+    }
+
     private func programarTiempoMaximo() {
         temporizador?.cancel()
         numeroDeBusqueda += 1
         let numero = numeroDeBusqueda
+        let restante = cronometro.restante(de: FinDeBusqueda.tiempoMaximo, RegistroDeMetricasLocal.segundosContinuos())
         temporizador = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(FinDeBusqueda.tiempoMaximo))
+            try? await Task.sleep(for: .seconds(restante))
             guard !Task.isCancelled else { return }
             self?.agotarTiempo(numero)
         }

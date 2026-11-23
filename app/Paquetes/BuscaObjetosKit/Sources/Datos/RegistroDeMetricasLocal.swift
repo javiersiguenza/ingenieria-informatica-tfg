@@ -70,7 +70,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     @ObservationIgnored private let reloj: () -> TimeInterval
     @ObservationIgnored private let fecha: () -> Date
     @ObservationIgnored private var grabador: GrabadorDeSesion?
-    @ObservationIgnored private var comienzo: TimeInterval = 0
+    @ObservationIgnored private var cronometro = RelojDeBusqueda(inicio: 0)
     /// Última tarea de guardado: las pruebas la esperan; la app no.
     @ObservationIgnored public private(set) var guardado: Task<Void, Never>?
 
@@ -79,7 +79,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     ///   - cola: nil si no hay plataforma configurada.
     ///   - reloj: segundos de un reloj que no retrocede (los tiempos de los eventos).
     public init(almacen: AlmacenDeMetricas?, cola: ColaDeEnvio?, ajustes: AjustesDeMetricas = AjustesDeMetricas(),
-                reloj: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                reloj: @escaping () -> TimeInterval = { RegistroDeMetricasLocal.segundosContinuos() },
                 fecha: @escaping () -> Date = { Date() }) {
         self.almacen = almacen
         self.cola = cola
@@ -88,14 +88,18 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         self.fecha = fecha
         envioDisponible = cola != nil
         envioActivo = ajustes.envioActivo
-        guardado = Task { [weak self] in await self?.actualizarRecuento() }
+        guardado = Task { [weak self, almacen] in
+            // Búsquedas que quedaron abiertas porque iOS cerró la app en segundo plano.
+            try? await almacen?.recuperarAbiertas()
+            await self?.actualizarRecuento()
+        }
     }
 
     // MARK: - RegistroDeMetricas
 
     public func iniciarBusqueda(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double]) {
         finalizarBusqueda(.cancelado)
-        comienzo = reloj()
+        cronometro = RelojDeBusqueda(inicio: reloj())
         var nuevo = GrabadorDeSesion(inicio: fecha(), consulta: consulta, escenarioID: escenarioID)
         for (etapa, ms) in preparacion { nuevo.latencia(etapa, milisegundos: ms) }
         grabador = nuevo
@@ -106,23 +110,45 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     }
 
     public func registrarFotograma(_ medidas: MedidasDeFotograma) {
-        grabador?.fotograma(medidas, t: reloj() - comienzo)
+        grabador?.fotograma(medidas, t: cronometro.activo(reloj()))
     }
 
     public func registrarAviso(_ estado: EstadoObstaculo) {
         grabador?.aviso(nivel: estado.nivel, clase: estado.pegadoACamara ? "pegado" : estado.tipo,
-                        distancia: estado.distancia, t: reloj() - comienzo)
+                        distancia: estado.distancia, t: cronometro.activo(reloj()))
     }
 
     public func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double) {
         grabador?.verificacionVisual(veredicto, conDeteccion: conDeteccion, milisegundos: milisegundos,
-                                     t: reloj() - comienzo)
+                                     t: cronometro.activo(reloj()))
+    }
+
+    public func pausarBusqueda() {
+        guard let grabador, !cronometro.enPausa else { return }
+        cronometro.pausar(reloj())
+        // Copia cerrada como cancelada; el grabador sigue abierto por si la búsqueda continúa.
+        var copia = grabador
+        let sesion = copia.cerrar(resultado: .cancelado, t: cronometro.activo(reloj()))
+        let anterior = guardado
+        guardado = Task { [almacen] in
+            await anterior?.value
+            try? await almacen?.guardarAbierta(sesion)
+        }
+    }
+
+    public func reanudarBusqueda() { cronometro.reanudar(reloj()) }
+
+    public func esperarGuardado() async { await guardado?.value }
+
+    /// Segundos de un reloj que no retrocede y cuenta también con el dispositivo dormido.
+    public nonisolated static func segundosContinuos() -> TimeInterval {
+        Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9
     }
 
     public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {
         guard var abierto = grabador else { return }
         grabador = nil
-        let sesion = abierto.cerrar(resultado: resultado, t: reloj() - comienzo)
+        let sesion = abierto.cerrar(resultado: resultado, t: cronometro.activo(reloj()))
         estado.ultimaBusqueda = Self.resumen(sesion)
         let anterior = guardado
         guardado = Task { [weak self, almacen] in

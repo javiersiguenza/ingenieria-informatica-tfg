@@ -11,6 +11,8 @@ import SwiftData
 
 public enum EstadoDeEnvio: String, Sendable {
     case pendiente, enviada, rechazada
+    /// Búsqueda sin terminar, guardada al pasar a segundo plano: ni se envía ni se cuenta.
+    case abierta
 }
 
 /// Una búsqueda guardada, lista para enviar.
@@ -40,6 +42,10 @@ public struct RecuentoDeMetricas: Equatable, Sendable {
 public protocol AlmacenDeMetricas: Sendable {
     /// Guarda una búsqueda terminada como pendiente de envío. Guardarla dos veces no la duplica.
     func guardar(_ sesion: SesionDeMetricas) async throws
+    /// Guarda (o actualiza) una búsqueda que aún no ha terminado. `guardar` la sustituye al acabar.
+    func guardarAbierta(_ sesion: SesionDeMetricas) async throws
+    /// Las abiertas de una ejecución anterior pasan a pendientes (se guardaron como canceladas).
+    func recuperarAbiertas() async throws
     /// Las pendientes más antiguas, en orden de inicio.
     func pendientes(limite: Int) async throws -> [SesionGuardada]
     func marcar(_ ids: [UUID], como estado: EstadoDeEnvio) async throws
@@ -93,13 +99,33 @@ public actor AlmacenSwiftData: AlmacenDeMetricas {
     }
 
     public func guardar(_ sesion: SesionDeMetricas) throws {
+        try guardar(sesion, estado: .pendiente)
+    }
+
+    public func guardarAbierta(_ sesion: SesionDeMetricas) throws {
+        try guardar(sesion, estado: .abierta)
+    }
+
+    public func recuperarAbiertas() throws {
+        let abierta = EstadoDeEnvio.abierta.rawValue
+        for fila in try modelContext.fetch(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.estado == abierta })) {
+            fila.estado = EstadoDeEnvio.pendiente.rawValue
+        }
+        try modelContext.save()
+    }
+
+    private func guardar(_ sesion: SesionDeMetricas, estado: EstadoDeEnvio) throws {
         let id = sesion.id
-        guard try modelContext.fetchCount(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.id == id })) == 0
-        else { return }
-        modelContext.insert(BusquedaGuardada(id: sesion.id, inicio: sesion.inicio,
-                                             carga: try CodificacionDeMetricas.codificar(sesion),
-                                             estado: EstadoDeEnvio.pendiente.rawValue))
-        try podar()
+        let carga = try CodificacionDeMetricas.codificar(sesion)
+        if let fila = try modelContext.fetch(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.id == id })).first {
+            // Solo se sustituye la que seguía abierta; una terminada no cambia.
+            guard fila.estado == EstadoDeEnvio.abierta.rawValue else { return }
+            fila.carga = carga
+            fila.estado = estado.rawValue
+        } else {
+            modelContext.insert(BusquedaGuardada(id: sesion.id, inicio: sesion.inicio, carga: carga, estado: estado.rawValue))
+            try podar()
+        }
         try modelContext.save()
     }
 
@@ -121,14 +147,17 @@ public actor AlmacenSwiftData: AlmacenDeMetricas {
 
     public func recuento() throws -> RecuentoDeMetricas {
         let pendiente = EstadoDeEnvio.pendiente.rawValue, rechazada = EstadoDeEnvio.rechazada.rawValue
+        let abierta = EstadoDeEnvio.abierta.rawValue
         return RecuentoDeMetricas(
-            total: try modelContext.fetchCount(FetchDescriptor<BusquedaGuardada>()),
+            total: try modelContext.fetchCount(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.estado != abierta })),
             pendientes: try modelContext.fetchCount(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.estado == pendiente })),
             rechazadas: try modelContext.fetchCount(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.estado == rechazada })))
     }
 
     public func todas() throws -> [SesionDeMetricas] {
-        try modelContext.fetch(FetchDescriptor<BusquedaGuardada>(sortBy: [SortDescriptor(\.inicio)]))
+        let abierta = EstadoDeEnvio.abierta.rawValue
+        return try modelContext.fetch(FetchDescriptor<BusquedaGuardada>(predicate: #Predicate { $0.estado != abierta },
+                                                                        sortBy: [SortDescriptor(\.inicio)]))
             .compactMap { try? CodificacionDeMetricas.decodificar($0.carga) }
     }
 

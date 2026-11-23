@@ -23,6 +23,12 @@ public protocol RegistroDeMetricas: AnyObject {
     func registrarAviso(_ estado: EstadoObstaculo)
     /// Respuesta de la ruta lenta a «¿es esto?» (D14): solo el veredicto y el tiempo.
     func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double)
+    /// La app pasa a segundo plano: el reloj se para y se guarda lo registrado hasta ahora, por si
+    /// iOS cierra la app. No se envía mientras siga abierta.
+    func pausarBusqueda()
+    func reanudarBusqueda()
+    /// Espera a que termine lo que se esté guardando.
+    func esperarGuardado() async
     func finalizarBusqueda(_ resultado: ResultadoBusqueda)
 }
 
@@ -34,5 +40,8 @@ public final class RegistroDeMetricasNulo: RegistroDeMetricas {
     public func registrarFotograma(_ medidas: MedidasDeFotograma) {}
     public func registrarAviso(_ estado: EstadoObstaculo) {}
     public func registrarVerificacionVisual(_ veredicto: VeredictoVisual, conDeteccion: Bool, milisegundos: Double) {}
+    public func pausarBusqueda() {}
+    public func reanudarBusqueda() {}
+    public func esperarGuardado() async {}
     public func finalizarBusqueda(_ resultado: ResultadoBusqueda) {}
 }

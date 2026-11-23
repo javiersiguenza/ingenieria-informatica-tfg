@@ -154,3 +154,10 @@ Cada fichero fuente empieza por:
 ```
 
 `scripts/comprobar_cabeceras.sh` lo verifica en todo el repositorio.
+
+## Segundo plano
+
+En segundo plano iOS suspende la app: ese rato no cuenta para el tiempo máximo (3 min activos) ni
+para la duración y los fotogramas por segundo de las métricas (`Nucleo/RelojDeBusqueda`). Al volver
+antes de 60 s la búsqueda sigue; después termina como cancelada y se dice. Al salir se guarda una copia
+abierta, que no se envía; si iOS cierra la app, al abrirla de nuevo queda como cancelada.

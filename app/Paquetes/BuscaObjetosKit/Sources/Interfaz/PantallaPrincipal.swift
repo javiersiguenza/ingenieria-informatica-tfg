@@ -106,6 +106,8 @@ public struct PantallaPrincipal: View {
         }
         // Al volver a primer plano se envían las métricas pendientes, si el envío está activado (D12).
         .onChange(of: fase) { _, nueva in
+            if nueva == .active { coordinador.volverAPrimerPlano() }
+            if nueva == .background { coordinador.pasarASegundoPlano() }
             if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
             // El modelo de la ruta lenta ocupa cientos de MB: fuera de primer plano se suelta (D14).
             if nueva == .background { rutaLenta.liberar() }

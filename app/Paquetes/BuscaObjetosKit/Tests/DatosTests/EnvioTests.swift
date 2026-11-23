@@ -381,6 +381,58 @@ struct RegistroLocalTests {
         #expect(try await almacen.recuento().total == 0)
     }
 
+    @Test func elTiempoEnSegundoPlanoNoCuentaEnLasMetricas() async throws {
+        let almacen = try AlmacenSwiftData.enMemoria()
+        let cronometro = Cronometro()
+        let registro = RegistroDeMetricasLocal(almacen: almacen, cola: nil, ajustes: AjustesDeMetricas(preferencias: Self.preferencias()),
+                                               reloj: { cronometro.t }, fecha: { Ejemplos.inicio })
+        registro.iniciarBusqueda(Ejemplos.gafas, preparacion: [:])
+        cronometro.t += 2
+        registro.registrarFotograma(Ejemplos.visto())
+        registro.pausarBusqueda()
+        await registro.esperarGuardado()
+        // Guardada por si iOS cierra la app, pero ni cuenta ni se puede enviar todavía.
+        #expect(try await almacen.pendientes(limite: 10).isEmpty)
+        #expect(try await almacen.recuento().total == 0)
+        cronometro.t += 700
+        registro.reanudarBusqueda()
+        cronometro.t += 2
+        registro.registrarFotograma(Ejemplos.visto())
+        registro.finalizarBusqueda(.encontrado)
+        await registro.esperarGuardado()
+        let guardadas = try await almacen.todas()
+        #expect(guardadas.map(\.resultado) == [.encontrado])
+        #expect(guardadas.first?.duracionMs == 4000)
+        #expect(guardadas.first?.fpsMedio == 0.5)
+        #expect(try await almacen.pendientes(limite: 10).count == 1)
+    }
+
+    @Test func siIOSCierraLaAppLaBusquedaSeRecuperaAlAbrirla() async throws {
+        let almacen = try AlmacenSwiftData.enMemoria()
+        let cronometro = Cronometro()
+        let ajustes = AjustesDeMetricas(preferencias: Self.preferencias())
+        let antes = RegistroDeMetricasLocal(almacen: almacen, cola: nil, ajustes: ajustes, reloj: { cronometro.t })
+        antes.iniciarBusqueda(Ejemplos.gafas, preparacion: [:])
+        cronometro.t += 26
+        antes.pausarBusqueda()
+        await antes.esperarGuardado()
+        let despues = RegistroDeMetricasLocal(almacen: almacen, cola: nil, ajustes: ajustes)
+        await despues.esperarGuardado()
+        let guardadas = try await almacen.todas()
+        #expect(guardadas.map(\.resultado) == [.cancelado])
+        #expect(guardadas.map(\.duracionMs) == [26000])
+        #expect(despues.estado.recuento.pendientes == 1)
+    }
+
+    @Test func unaBusquedaTerminadaNoVuelveAAbierta() async throws {
+        let almacen = try AlmacenSwiftData.enMemoria()
+        var grabador = GrabadorDeSesion(inicio: Ejemplos.inicio, consulta: Ejemplos.gafas)
+        let sesion = grabador.cerrar(resultado: .encontrado, t: 5)
+        try await almacen.guardar(sesion)
+        try await almacen.guardarAbierta(sesion)
+        #expect(try await almacen.pendientes(limite: 10).count == 1)
+    }
+
     @Test func soloSeEnviaSiElUsuarioLoActiva() async throws {
         let almacen = try AlmacenSwiftData.enMemoria()
         let servidor = ServidorSimulado()
