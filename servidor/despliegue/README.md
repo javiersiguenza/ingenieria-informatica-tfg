@@ -16,6 +16,7 @@ Actions pasa las pruebas y, si salen bien, despliega (`.github/workflows/servido
 | `plataforma-copia.service`, `.timer`, `instalar_copias.sh` | VPS, una vez | Temporizador de systemd de la copia (03:15) |
 | `restaurar_copia.sh` | VPS, si hace falta | Restaura una copia (pide confirmación) |
 | `traer_copias.sh` | Mac, cuando se quiera | Segunda copia en el Mac, fuera de iCloud y del repositorio |
+| `solo_cloudflare.sh`, `solo-cloudflare.service` | VPS (`/usr/local/sbin`, systemd) | 80 y 443 solo desde las redes de Cloudflare; `abrir` lo deshace. Si cambian las redes: aquí y en el `Caddyfile`, y reinstalarlo a mano |
 | `../compose.vps.yml` | VPS | IPv6 en la red de Caddy, para que vea la IP real de los clientes IPv6 |
 
 ## Pasos
@@ -107,7 +108,7 @@ ssh tfg-vps 'cd plataforma && docker compose --env-file .env run --rm migracione
   certificado detrás del proxy y el reinicio automático por actualizaciones.
 - Cloudflare descifra el tráfico: ve contraseñas, emails, tokens e IP. Es un encargado del
   tratamiento y hay que declararlo (apartado 4.1.5 y texto informativo, D16).
-- El origen sigue respondiendo a quien conozca su IP, sin pasar por Cloudflare.
+- Si Cloudflare añade redes, las peticiones que lleguen por ellas se rechazarían hasta actualizarlas.
 - Docker abre los puertos que publica por delante de ufw. Solo Caddy publica (80 y 443) y
   `comprobar_despliegue.py` verifica desde fuera que 5432, 3000 y 8000 están cerrados.
 - Pertenecer al grupo `docker` equivale a ser root; solo lo tiene el único usuario que entra.

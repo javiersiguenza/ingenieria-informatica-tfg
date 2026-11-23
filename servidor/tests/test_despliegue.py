@@ -154,3 +154,12 @@ def test_las_copias_no_acaban_en_icloud_ni_sin_comprobar():
     copia = (DESPLIEGUE / "copia_seguridad.sh").read_text(encoding="utf-8")
     assert copia.index("pg_restore --list") < copia.index("-delete")  # no borra si la nueva falla
     assert "umask 077" in copia
+
+
+def test_el_cortafuegos_y_caddy_conocen_las_mismas_redes_de_cloudflare():
+    caddy = (RAIZ / "caddy/Caddyfile").read_text(encoding="utf-8")
+    s = (DESPLIEGUE / "solo_cloudflare.sh").read_text(encoding="utf-8")
+    redes = re.search(r"trusted_proxies static (.*)", caddy).group(1).split()
+    cortafuegos = " ".join(re.findall(r'^REDES[46]="(.*)"', s, flags=re.M)).split()
+    assert sorted(redes) == sorted(cortafuegos) and len(redes) == 22
+    assert "-j DROP" in s and "22/tcp" not in s  # no toca el SSH

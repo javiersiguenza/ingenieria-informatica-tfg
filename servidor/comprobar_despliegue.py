@@ -80,7 +80,12 @@ def codigo(cuerpo: bytes) -> str | None:
 
 
 def comprobar(
-    c: Cliente, puerto_http: int, limites: bool, puertos: bool = True, cloudflare: bool = False
+    c: Cliente,
+    puerto_http: int,
+    limites: bool,
+    puertos: bool = True,
+    cloudflare: bool = False,
+    origen: str | None = None,
 ) -> list[tuple[bool, str]]:
     hechas: list[tuple[bool, str]] = []
 
@@ -154,9 +159,12 @@ def comprobar(
         estado, _, _ = c.pedir("GET", ruta)
         anotar(estado == 404, f"GET {ruta} no se publica (404)", estado)
 
-    for puerto, servicio in PUERTOS_INTERNOS.items() if puertos else ():
+    destino, cerrados = c.ip, PUERTOS_INTERNOS if puertos else {}
+    if origen:  # con el proxy, el servidor no debe responder a quien entra sin pasar por él
+        destino, cerrados = origen, {80: "HTTP directo", 443: "HTTPS directo"} | PUERTOS_INTERNOS
+    for puerto, servicio in cerrados.items():
         try:
-            socket.create_connection((c.ip, puerto), timeout=3).close()
+            socket.create_connection((destino, puerto), timeout=3).close()
             abierto = True
         except OSError:
             abierto = False
@@ -203,10 +211,11 @@ def main() -> int:
         help="el nombre pasa por el proxy de Cloudflare (usar con --sin-puertos: los puertos "
         "internos se miran contra el origen, con --ip)",
     )
+    p.add_argument("--origen", help="IP del servidor: comprobar que no admite acceso directo")
     a = p.parse_args()
     cliente = Cliente(a.base, a.ip, a.ca, a.sin_verificar)
     try:
-        hechas = comprobar(cliente, a.http, a.limites, not a.sin_puertos, a.cloudflare)
+        hechas = comprobar(cliente, a.http, a.limites, not a.sin_puertos, a.cloudflare, a.origen)
     except (OSError, ssl.SSLError) as error:
         print(f"✘ No se pudo conectar: {error}")
         return 1

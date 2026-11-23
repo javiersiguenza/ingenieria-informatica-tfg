@@ -69,7 +69,8 @@ jobs:
         env:
           DESTINO: ${{ secrets.VPS_DESTINO }}
         run: |
-          python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --ip "${DESTINO#*@}"
           if [ "${{ vars.CLOUDFLARE }}" = 1 ]; then
-            python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --cloudflare --sin-puertos
+            python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --cloudflare --origen "${DESTINO#*@}"
+          else
+            python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --ip "${DESTINO#*@}"
           fi

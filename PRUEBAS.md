@@ -46,7 +46,7 @@ comprobar la corrección, no la latencia (eso se mide en el iPhone, V01).
 
 - Swift: **199 pruebas superadas**, 0 fallidas, 1 omitida (la de extremo a extremo, que necesita la API en marcha). Incluye las 3 de integración con 7 casos, las de D07, D08 y D09 y las 58 de métricas (D12).
 - Python: 24 pruebas (13 de métricas de detección, 11 del diccionario).
-- Servidor: 387 pruebas: 21 de la composición completa (S05; se omiten sin Docker), 27 del despliegue (S06), 31 de esquema (S01), 48 de autenticación (S02; 19 sin base de datos), 102 de sincronización, métricas y supresión (S03, S08), 124 de los paneles de Grafana (S04) 5 del contrato con la app (D12) y 29 del usuario de la API (S10). Las demás necesitan el PostgreSQL de desarrollo en marcha.
+- Servidor: 389 pruebas: 21 de la composición completa (S05; se omiten sin Docker), 29 del despliegue (S06), 31 de esquema (S01), 48 de autenticación (S02; 19 sin base de datos), 102 de sincronización, métricas y supresión (S03, S08), 124 de los paneles de Grafana (S04) 5 del contrato con la app (D12) y 29 del usuario de la API (S10). Las demás necesitan el PostgreSQL de desarrollo en marcha.
 - Cobertura de líneas del paquete Swift: **75 %**. La lógica pura, el detector y las métricas (grabador,
   almacén, cola y cliente) están por encima del 92 %; quedan al 0 % los adaptadores de hardware
   (`GuiaHaptica`, `GuiaSonora`, `Locutor`, `SesionAR`, `AnclaDeObjeto`, `ReconocedorDeVozSpeech`, el
