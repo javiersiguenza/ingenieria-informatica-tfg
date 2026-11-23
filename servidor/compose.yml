@@ -15,7 +15,8 @@ x-comun: &comun
   restart: unless-stopped
   security_opt:
     - no-new-privileges:true
-  # Los registros de Docker no crecen sin límite. La caducidad por tiempo es la tarea S09.
+  # Los registros de Docker no crecen sin límite. En el VPS van a journald, que además
+  # los borra antes de 30 días (compose.vps.yml, S09).
   logging:
     driver: json-file
     options:
@@ -91,6 +92,7 @@ services:
       BD_URL: *bd_url_api
       JWT_SECRETO: ${JWT_SECRETO:?falta en .env}
       API_DOCUMENTACION: "0"
+      METRICAS_CERRADAS: ${METRICAS_CERRADAS:-0}  # 1 al cerrar la evaluación (S09)
     networks:
       - frontal
       - datos
@@ -140,6 +142,8 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_CLAVE:?falta en .env}
       GF_SECURITY_COOKIE_SECURE: "true"
       GF_SECURITY_COOKIE_SAMESITE: strict
+      # Grafana guarda la IP de cada sesión hasta que caduca (S09).
+      GF_AUTH_LOGIN_MAXIMUM_LIFETIME_DURATION: 14d
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_DEFAULT_LANGUAGE: es-ES

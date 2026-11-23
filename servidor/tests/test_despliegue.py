@@ -4,7 +4,8 @@
 
 El bastionado real (cortafuegos, SSH, actualizaciones) solo se comprueba en la máquina; aquí se
 mira que los scripts son válidos, que el .env que genera generar_env.sh basta para levantar la
-composición con los ajustes del VPS y que estos solo añaden IPv6 a la red de Caddy.
+composición con los ajustes del VPS, que estos solo añaden IPv6 a la red de Caddy y registros en
+journald, y los plazos y la purga de S09.
 """
 
 import json
@@ -93,10 +94,87 @@ def test_el_env_generado_cubre_todo_lo_que_pide_compose(tmp_path):
     assert puertos == {"80", "443"}
 
 
-def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy():
-    texto = (RAIZ / "compose.vps.yml").read_text(encoding="utf-8")
-    contenido = [linea for linea in texto.splitlines() if linea and not linea.startswith("#")]
-    assert contenido == ["networks:", "  frontal:", "    enable_ipv6: true"]
+def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_y_los_registros(tmp_path):
+    if shutil.which("docker") is None or _docker("compose", "version").returncode != 0:
+        pytest.skip("Sin Docker Compose")
+    _, destino = _generar_env(tmp_path)
+
+    def resolver(ficheros):
+        r = _docker("compose", "--env-file", str(destino), "config", "--format", "json",
+                    entorno={"COMPOSE_FILE": ficheros})  # fmt: skip
+        assert r.returncode == 0, r.stderr
+        return json.loads(r.stdout)
+
+    base, vps = resolver("compose.yml"), resolver("compose.yml:compose.vps.yml")
+    assert vps["services"].keys() == base["services"].keys()
+    for nombre, servicio in vps["services"].items():
+        # Todos en journald y sin las opciones de json-file, que Docker rechazaría (S09).
+        esperado = {"driver": "journald", "options": {"tag": "{{.Name}}"}}
+        assert servicio["logging"] == esperado, nombre
+        base["services"][nombre].pop("logging")
+        servicio.pop("logging")
+    assert vps["networks"]["frontal"].pop("enable_ipv6") is True
+    for config in (base, vps):
+        config.pop("x-registro", None)
+    assert vps == base
+
+
+def test_los_registros_con_ip_no_llegan_a_30_dias():
+    journald = (DESPLIEGUE / "journald-conservacion.conf").read_text(encoding="utf-8")
+    s = (DESPLIEGUE / "conservacion.sh").read_text(encoding="utf-8")
+    dias = int(re.search(r"^DIAS=(\d+)$", s, flags=re.M).group(1))
+    assert f"MaxRetentionSec={dias}day" in journald and "MaxFileSec=1day" in journald
+    # Se borra por la fecha de la primera línea del fichero, una vez al día: un día de margen.
+    assert dias + 1 < 30 and "MAXIMO=30" in s
+    assert s.index("journalctl --rotate") < s.index("--vacuum-time")  # el activo no se borra
+    timer = (DESPLIEGUE / "plataforma-conservacion.timer").read_text(encoding="utf-8")
+    assert "OnCalendar=*-*-* " in timer and "Persistent=true" in timer
+
+
+def _purgar(tmp_path, respuesta, falla_copia=False):
+    """Ejecuta purgar_metricas.sh con un docker falso que apunta lo que se le pide."""
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "copias").mkdir()
+    (tmp_path / "copias/plataforma-20200101-000000.dump").write_text("con métricas")
+    docker = tmp_path / "bin/docker"
+    docker.write_text(
+        '#!/bin/sh\necho "$*" >>"$REGISTRO"\n'
+        + ('case "$*" in *pg_dump*) exit 1;; esac\n' if falla_copia else "")
+        + 'case "$*" in *pg_dump*) echo volcado;; *"purga agregar"*) echo medida;; esac\n'
+    )
+    docker.chmod(0o755)
+    (tmp_path / ".env").write_text("DOMINIO=x.example\nMETRICAS_CERRADAS=0\nULTIMA=1")
+    (tmp_path / "compose.yml").write_text("")
+    (tmp_path / "despliegue").symlink_to(DESPLIEGUE)
+    resultado = subprocess.run(
+        ["bash", "despliegue/purgar_metricas.sh"], cwd=tmp_path, input=respuesta + "\n",
+        capture_output=True, text=True, timeout=30,
+        env={"HOME": str(tmp_path), "PATH": f"{tmp_path}/bin:/usr/bin:/bin",
+             "COPIAS": str(tmp_path / "copias"), "REGISTRO": str(tmp_path / "ordenes")},
+    )  # fmt: skip
+    return resultado, (tmp_path / "ordenes").read_text(), list((tmp_path / "copias").iterdir())
+
+
+def test_la_purga_sin_confirmar_no_cambia_nada(tmp_path):
+    resultado, ordenes, copias = _purgar(tmp_path, "sí")
+    assert resultado.returncode != 0 and "purga purgar" not in ordenes and len(copias) == 1
+    assert "METRICAS_CERRADAS=0" in (tmp_path / ".env").read_text()
+
+
+def test_la_purga_cierra_agrega_borra_y_sustituye_las_copias(tmp_path):
+    resultado, ordenes, copias = _purgar(tmp_path, "purgar")
+    assert resultado.returncode == 0, resultado.stderr
+    pasos = ["purga contar", "up -d --wait", "purga agregar", "purga purgar --confirmar", "pg_dump"]
+    assert [ordenes.index(p) for p in pasos] == sorted(ordenes.index(p) for p in pasos)
+    env = (tmp_path / ".env").read_text().splitlines()
+    assert env == ["DOMINIO=x.example", "ULTIMA=1", "METRICAS_CERRADAS=1"]
+    assert len(copias) == 1 and copias[0].name != "plataforma-20200101-000000.dump"
+    assert len(list(tmp_path.glob("resultados_agregados-*.csv"))) == 1
+
+
+def test_si_la_copia_nueva_falla_no_se_borran_las_anteriores(tmp_path):
+    resultado, _, copias = _purgar(tmp_path, "purgar", falla_copia=True)
+    assert resultado.returncode != 0 and len(copias) == 1
 
 
 def test_el_bastionado_cierra_lo_previsto():

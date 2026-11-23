@@ -1,0 +1,14 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Todos los días a las 03:45 (después de la copia nocturna). Persistent: si la máquina estaba
+# apagada a esa hora, se ejecuta al arrancar.
+[Unit]
+Description=Caducidad diaria de los registros de la plataforma del TFG
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

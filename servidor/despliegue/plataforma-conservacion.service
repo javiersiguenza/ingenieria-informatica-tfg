@@ -1,0 +1,12 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Borrado diario de los registros caducados (S09). Lo instala instalar_conservacion.sh.
+[Unit]
+Description=Caducidad de los registros con IP de la plataforma del TFG
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/conservacion.sh

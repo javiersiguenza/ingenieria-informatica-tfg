@@ -82,6 +82,6 @@
 	}
 
 	# Registro de accesos en JSON por la salida estándar (Caddy oculta Authorization y las
-	# cookies). Lleva la IP del cliente: su conservación a 30 días es la tarea S09.
+	# cookies). Lleva la IP del cliente: en el VPS caduca antes de 30 días (S09).
 	log
 }

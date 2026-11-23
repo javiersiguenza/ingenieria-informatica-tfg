@@ -31,6 +31,8 @@ class Ajustes:
     # Métricas: registros de instalaciones por hora e IP, y lotes por minuto e instalación.
     dispositivos_por_hora: int = 10
     lotes_por_minuto: int = 30
+    # Fin de la evaluación (S09): no se registran instalaciones ni se aceptan métricas.
+    metricas_cerradas: bool = False
     # /v1/docs y /v1/openapi.json: solo en desarrollo.
     documentacion: bool = False
 
@@ -45,5 +47,6 @@ class Ajustes:
         return cls(
             bd_url=url_bd(),
             jwt_secreto=os.environ.get("JWT_SECRETO", ""),
+            metricas_cerradas=os.environ.get("METRICAS_CERRADAS", "0") == "1",
             documentacion=os.environ.get("API_DOCUMENTACION", "0") == "1",
         )

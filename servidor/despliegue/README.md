@@ -17,7 +17,9 @@ Actions pasa las pruebas y, si salen bien, despliega (`.github/workflows/servido
 | `restaurar_copia.sh` | VPS, si hace falta | Restaura una copia (pide confirmación) |
 | `traer_copias.sh` | Mac, cuando se quiera | Segunda copia en el Mac, fuera de iCloud y del repositorio |
 | `solo_cloudflare.sh`, `solo-cloudflare.service` | VPS (`/usr/local/sbin`, systemd) | 80 y 443 solo desde las redes de Cloudflare; `abrir` lo deshace. Si cambian las redes: aquí y en el `Caddyfile`, y reinstalarlo a mano |
-| `../compose.vps.yml` | VPS | IPv6 en la red de Caddy, para que vea la IP real de los clientes IPv6 |
+| `conservacion.sh`, `plataforma-conservacion.service`, `.timer`, `journald-conservacion.conf`, `instalar_conservacion.sh` | VPS (`/usr/local/sbin`, systemd), cada día a las 03:45 | Borra los registros con IP antes de 30 días y comprueba los plazos (S09). Si cambian, hay que reinstalarlos a mano |
+| `purgar_metricas.sh` | VPS, una vez, al cerrar la evaluación | Cierra la recepción, guarda los agregados, borra las métricas y sustituye las copias (S09; pide confirmación) |
+| `../compose.vps.yml` | VPS | IPv6 en la red de Caddy, para que vea la IP real de los clientes IPv6, y registros en journald |
 
 ## Pasos
 
@@ -72,7 +74,13 @@ Lo que hay que hacer a mano (cuentas, panel de OVH, DNS) va marcado con **(E)**;
    ssh -t tfg-vps 'cd plataforma && sudo bash despliegue/instalar_copias.sh'
    ```
 
-8. App: poner `https://<dominio>` en `PLATAFORMA_URL` de `app/project.yml`, instalar en el iPhone,
+8. Caducidad de los registros:
+
+   ```bash
+   ssh -t tfg-vps 'cd plataforma && sudo bash despliegue/instalar_conservacion.sh'
+   ```
+
+9. App: poner `https://<dominio>` en `PLATAFORMA_URL` de `app/project.yml`, instalar en el iPhone,
    crear la cuenta en la bienvenida, activar el envío de métricas y hacer una búsqueda; **(E)**
    abrir `https://<dominio>/paneles/` y comprobar que aparece.
 
@@ -81,6 +89,13 @@ aplican solas). Crear un escenario de evaluación:
 
 ```bash
 ssh tfg-vps 'cd plataforma && docker compose --env-file .env run --rm migraciones python -m plataforma.escenarios crear "gafas sobre la mesa"'
+```
+
+Cierre de la evaluación (no se puede deshacer; antes, analizar los resultados):
+
+```bash
+ssh -t tfg-vps 'cd plataforma && bash despliegue/purgar_metricas.sh'
+bash servidor/despliegue/traer_copias.sh tfg-vps
 ```
 
 ## Decisiones
@@ -96,6 +111,7 @@ ssh tfg-vps 'cd plataforma && docker compose --env-file .env run --rm migracione
 | Solo las redes de Cloudflare pueden decir la IP del cliente (`CF-Connecting-IP`) | Con el proxy, sin esto todos compartirían el límite por IP; y fuera de esas redes la cabecera se ignora |
 | Secretos generados en el VPS, `.env` con permisos 600 que no sale de él | Ninguna clave pasa por el Mac, por el chat ni por git |
 | Copia lógica con `pg_dump` cada noche, comprobada antes de borrar las viejas, 14 días | Restaurable en cualquier PostgreSQL ≥ 18; una copia rota no sustituye a las buenas. Las copias tienen emails: plazo corto (apartado 4.1.5) |
+| Registros en journald en vez de la rotación propia de Caddy | Un solo plazo para Caddy, Grafana, SSH y cortafuegos; `json-file` solo limita el tamaño |
 | Segunda copia en el Mac, a mano, fuera de iCloud | Coste 0; la copia diaria que OVHcloud incluye en el plan la complementa |
 | IPv6 en la red `frontal` (`compose.vps.yml`, activado desde el `.env` con `COMPOSE_FILE`) | Sin ella, Docker entrega las conexiones IPv6 con la IP de su pasarela y todos esos clientes compartirían el límite por IP |
 
@@ -115,4 +131,7 @@ ssh tfg-vps 'cd plataforma && docker compose --env-file .env run --rm migracione
 - Las copias en el VPS están en el mismo disco que los datos: si se pierde la máquina, solo queda
   la última copia traída al Mac.
 - El inicio de sesión de Grafana está expuesto a Internet sin segundo factor (ver S05).
-- Los registros de acceso con IP aún no caducan a los 30 días: tarea S09.
+- Si alguien inunda los registros, journald descarta líneas o borra antes las antiguas (tope de 1 GB);
+  nunca las conserva más.
+- `conservacion.sh` deja la unidad en error si algo está fuera de plazo, pero no avisa por correo:
+  mirarlo con `systemctl --failed`.

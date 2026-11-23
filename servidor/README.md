@@ -146,7 +146,7 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
 | La API se conecta con su propio usuario de PostgreSQL (S10), no con el propietario | Ver «Usuario de la API en PostgreSQL» |
 | Un único proceso de Uvicorn | El límite de peticiones vive en memoria (S02); con varios procesos cada uno contaría por su lado |
 | `--proxy-headers` fiándose de cualquier origen de la red interna | Caddy descarta el `X-Forwarded-For` que envía el cliente y pone la IP real; el puerto de la API no se publica |
-| Registro de accesos solo en Caddy (Uvicorn con `--no-access-log`) | Las IP quedan en un único registro, que es el que hay que caducar a los 30 días (S09) |
+| Registro de accesos solo en Caddy (Uvicorn con `--no-access-log`) | La API no duplica las IP: solo las registran Caddy y Grafana, y caducan antes de 30 días (S09) |
 | Tope de 2 MB por petición en Caddy | Un lote normal ocupa unos 100 kB; corta los cuerpos enormes antes de que lleguen a la API |
 | Errores de Caddy (404, 413, 502) con el formato `{"codigo", "mensaje"}` | La app trata igual todos los errores |
 | Sin HTTP/3 y sin interfaz de administración de Caddy | Un puerto menos que abrir (443/udp) y nada que configurar en caliente |
@@ -154,7 +154,7 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
 | `/paneles/api/health` y `/paneles/metrics` no se publican | Revelan la versión y datos internos de Grafana sin iniciar sesión |
 | Versiones fijas de todas las imágenes y dependencias de `uv.lock` | Reproducible; actualizar es un cambio revisado en el repositorio |
 | Contenedores sin capacidades de más, `no-new-privileges`, API con usuario propio y solo lectura | Limita lo que puede hacer quien explote un fallo de la API |
-| Registros de Docker con tope de 50 MB por servicio | El disco del VPS (40 GB) no se llena con registros |
+| Registros de Docker con tope de 50 MB por servicio en local; en el VPS van a journald (S09) | El disco del VPS (40 GB) no se llena con registros |
 
 ### Limitaciones conocidas de la composición
 
@@ -170,7 +170,7 @@ que falsear `X-Forwarded-For` no esquiva el límite por IP.
   hay que comprobarlo allí con IPv4 e IPv6 (S06).
 - El inicio de sesión de Grafana queda expuesto a Internet: lo protegen una contraseña aleatoria
   y el bloqueo de intentos del propio Grafana. No hay segundo factor.
-- Copias de seguridad: ver `despliegue/` (S06). Sin caducidad de los registros por tiempo: S09.
+- Copias de seguridad: ver `despliegue/` (S06). Los registros caducan por tiempo en el VPS (S09).
 - Reiniciar la API pone a cero los contadores de los límites (viven en memoria).
 
 ### Usuario de la API en PostgreSQL (S10)
@@ -367,6 +367,27 @@ línea en esos registros.
   evaluación (S09).
 - Si la supresión coincide en el mismo instante con un lote en curso de la misma instalación, el
   lote puede responder 500 en vez de 401; en ningún caso queda nada guardado.
+
+## Conservación de los datos (S09)
+
+| Datos | Plazo | Cómo se cumple |
+|---|---|---|
+| Registros con la IP (Caddy, Grafana, SSH, cortafuegos) | Menos de 30 días | journald: un fichero por día y borrado diario de los que empiezan hace más de 28 (`despliegue/conservacion.sh`) |
+| Sesiones de los paneles (IP del supervisor) | 14 días | `GF_AUTH_LOGIN_MAXIMUM_LIFETIME_DURATION` |
+| Copias de seguridad | 14 días | `copia_seguridad.sh`; `conservacion.sh` avisa si queda alguna más antigua |
+| Métricas | Hasta el cierre de la evaluación | `despliegue/purgar_metricas.sh` |
+| Cuenta y lo que cuelga de ella | Hasta que se borra la cuenta | `DELETE /v1/cuentas/yo` (S02) |
+
+Al cerrar la evaluación, `purgar_metricas.sh` pone `METRICAS_CERRADAS=1` (el registro de
+instalaciones y los lotes responden 503 y la app deja lo pendiente en el teléfono; la supresión de
+S08 sigue funcionando), guarda los resultados agregados por escenario, vacía las tablas con
+`TRUNCATE` y sustituye las copias de seguridad por una sin métricas. Cubre también las
+instalaciones que perdieron el token.
+
+Limitaciones: los agregados de un solo participante no son anónimos en sentido estricto; las copias
+automáticas de OVHcloud y las del Mac caducan o se borran aparte; el registro de PostgreSQL (WAL)
+puede guardar restos hasta que se recicla; Cloudflare conserva sus propios registros; y los
+inicios de sesión SSH de `wtmp` y `lastlog` (solo del administrador) no se caducan.
 
 ## Paneles de Grafana (S04)
 

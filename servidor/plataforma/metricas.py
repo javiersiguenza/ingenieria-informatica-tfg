@@ -156,6 +156,14 @@ class EscenarioDisponible(BaseModel):
 # -------------------------------------------------------------------------------- rutas
 
 
+def _exigir_recepcion_abierta(ajustes: Config) -> None:
+    """Al cerrar la evaluación (S09) se deja de recibir: si no, la app volvería a registrarse tras
+    la purga y enviaría más. 503 y no 403: la app deja lo pendiente en el teléfono y no lo da por
+    rechazado. La supresión de una instalación sigue disponible."""
+    if ajustes.metricas_cerradas:
+        raise ErrorAPI(503, "metricas_cerradas", "La recepción de métricas está cerrada")
+
+
 @rutas.post("/dispositivos", status_code=201, response_model=DispositivoRegistrado)
 def registrar_dispositivo(
     datos: AltaDispositivo,
@@ -166,6 +174,7 @@ def registrar_dispositivo(
     limitador: Limite,
 ) -> DispositivoRegistrado:
     """Registro anónimo de una instalación. El token no caduca y solo se entrega aquí."""
+    _exigir_recepcion_abierta(ajustes)
     limitar_por_ip(request, limitador, "dispositivo", ajustes.dispositivos_por_hora, 3600)
     token = secrets.token_urlsafe(32)  # 256 bits: no hay nada que adivinar
     dispositivo = Dispositivo(
@@ -201,6 +210,7 @@ def recibir_lote(
     lote: Lote, dispositivo_id: DispositivoActual, bd: BD, ajustes: Config, limitador: Limite
 ) -> LoteRecibido:
     """Guarda las búsquedas del lote que aún no estuvieran guardadas, con sus eventos."""
+    _exigir_recepcion_abierta(ajustes)
     exigir_hueco(limitador.consumir(f"lote:{dispositivo_id}", ajustes.lotes_por_minuto, 60))
 
     pedidos = {s.escenario_id for s in lote.sesiones if s.escenario_id is not None}

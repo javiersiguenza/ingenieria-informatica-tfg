@@ -9,6 +9,23 @@
 # vez de la del cliente. Todos los clientes IPv6 compartirían entonces el límite de peticiones por
 # IP (S02) y el registro de accesos no serviría. Con IPv6 en la red, Docker redirige con ip6tables
 # y conserva la IP de origen, como ya hace con IPv4.
+#
+# Registros en journald (S09): los de Caddy y Grafana llevan la IP del cliente y el driver json-file
+# solo limita el tamaño. journald los reparte en ficheros de un día y conservacion.sh borra los que
+# van a cumplir 30 días. «docker compose logs» sigue funcionando igual.
+x-registro: &registro
+  logging: !override
+    driver: journald
+    options:
+      tag: "{{.Name}}"
+
+services:
+  caddy: *registro
+  migraciones: *registro
+  api: *registro
+  postgres: *registro
+  grafana: *registro
+
 networks:
   frontal:
     enable_ipv6: true
