@@ -66,4 +66,10 @@ jobs:
             ssh -i ~/.ssh/despliegue -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -o ServerAliveInterval=30 "$DESTINO" "$GITHUB_SHA"
       - name: Comprobar desde fuera
-        run: python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}"
+        env:
+          DESTINO: ${{ secrets.VPS_DESTINO }}
+        run: |
+          python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --ip "${DESTINO#*@}"
+          if [ "${{ vars.CLOUDFLARE }}" = 1 ]; then
+            python3 servidor/comprobar_despliegue.py "https://${{ vars.DOMINIO }}" --cloudflare --sin-puertos
+          fi

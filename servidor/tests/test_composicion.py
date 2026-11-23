@@ -201,7 +201,12 @@ def test_caddy_acepta_su_configuracion(docker):
     assert config["admin"] == {"disabled": True}
     servidor = config["apps"]["http"]["servers"]["srv0"]
     assert servidor["listen"] == [":443"] and servidor["protocols"] == ["h1", "h2"]
+    # Cloudflare (S06): solo sus redes pueden decir cuál es la IP del cliente.
+    assert servidor["client_ip_headers"] == ["CF-Connecting-IP"]
+    redes = servidor["trusted_proxies"]["ranges"]
+    assert len(redes) == 22 and not {"0.0.0.0/0", "::/0"} & set(redes)
     texto = json.dumps(servidor)
+    assert texto.count("http.vars.client_ip") == 2  # X-Forwarded-For hacia la API y Grafana
     assert '"max_size": 2000000' in texto  # tope del cuerpo de las peticiones a la API
     assert '"dial": "api:8000"' in texto and '"dial": "grafana:3000"' in texto
     assert "postgres" not in texto

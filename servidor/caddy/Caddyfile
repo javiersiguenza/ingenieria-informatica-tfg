@@ -10,6 +10,12 @@
 	# Sin HTTP/3: así no hay que abrir el puerto 443/udp en el cortafuegos.
 	servers {
 		protocols h1 h2
+		# Proxy de Cloudflare delante (S06): si la conexión viene de sus redes, la IP del cliente es
+		# la de CF-Connecting-IP; si viene de cualquier otra, esa cabecera se ignora y no se puede
+		# falsear. Redes de https://www.cloudflare.com/ips/ a 2026-11-23: si cambian, las peticiones
+		# de las redes nuevas compartirían el límite por IP, pero no se abre ningún hueco.
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
 	}
 }
 
@@ -37,7 +43,11 @@
 			Cache-Control no-store
 			defer
 		}
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			# Solo la IP ya comprobada. Con un proxy de confianza Caddy conservaría lo que
+			# mandó el cliente en X-Forwarded-For, y la API toma el primer valor.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Paneles del supervisor. Grafana sirve desde /paneles/ (GF_SERVER_SERVE_FROM_SUB_PATH).
@@ -49,7 +59,9 @@
 	}
 	handle /paneles/* {
 		encode zstd gzip
-		reverse_proxy grafana:3000
+		reverse_proxy grafana:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Nada más: ni la raíz ni rutas de otras versiones.

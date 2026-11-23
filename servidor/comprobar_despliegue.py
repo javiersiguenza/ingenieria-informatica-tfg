@@ -80,7 +80,7 @@ def codigo(cuerpo: bytes) -> str | None:
 
 
 def comprobar(
-    c: Cliente, puerto_http: int, limites: bool, puertos: bool = True
+    c: Cliente, puerto_http: int, limites: bool, puertos: bool = True, cloudflare: bool = False
 ) -> list[tuple[bool, str]]:
     hechas: list[tuple[bool, str]] = []
 
@@ -96,7 +96,13 @@ def comprobar(
     for nombre, valor in CABECERAS.items():
         anotar(cab.get(nombre) == valor, f"Cabecera {nombre}", cab.get(nombre))
     anotar("no-store" in cab.get("cache-control", ""), "La API no se guarda en cachés", cab)
-    anotar("server" not in cab and "via" not in cab, "No se anuncia el software del servidor", cab)
+    if cloudflare:
+        anotar(cab.get("server") == "cloudflare" and "cf-ray" in cab, "Pasa por Cloudflare", cab)
+        anotar(cab.get("cf-cache-status", "DYNAMIC") in ("DYNAMIC", "BYPASS"), "Sin caché", cab)
+    else:
+        anotar(
+            "server" not in cab and "via" not in cab, "No se anuncia el software del servidor", cab
+        )
 
     estado, cab, _ = c.pedir("GET", "/v1/salud", puerto_http=puerto_http)
     anotar(
@@ -165,12 +171,14 @@ def comprobar(
                 "POST",
                 "/v1/sesiones",
                 {"email": f"nadie{i}@example.com", "contrasena": "no es esta 123"},
-                {"X-Forwarded-For": f"203.0.113.{i + 1}"},
+                {"X-Forwarded-For": f"203.0.113.{i + 1}"}
+                # Cloudflare rechaza que el cliente mande la suya; al origen directo sí se intenta.
+                | ({} if cloudflare else {"CF-Connecting-IP": f"203.0.113.{i + 1}"}),
             )
             estados.append(estado)
         anotar(
             estados[0] == 401 and estados[-1] == 429 and "retry-after" in cab,
-            "El límite por IP no se esquiva con X-Forwarded-For (429 al superarlo)",
+            "El límite por IP no se esquiva falseando cabeceras (429 al superarlo)",
             estados,
         )
     return hechas
@@ -189,10 +197,16 @@ def main() -> int:
         action="store_true",
         help="no mirar los puertos internos (en el Mac puede usarlos otro programa)",
     )
+    p.add_argument(
+        "--cloudflare",
+        action="store_true",
+        help="el nombre pasa por el proxy de Cloudflare (usar con --sin-puertos: los puertos "
+        "internos se miran contra el origen, con --ip)",
+    )
     a = p.parse_args()
     cliente = Cliente(a.base, a.ip, a.ca, a.sin_verificar)
     try:
-        hechas = comprobar(cliente, a.http, a.limites, not a.sin_puertos)
+        hechas = comprobar(cliente, a.http, a.limites, not a.sin_puertos, a.cloudflare)
     except (OSError, ssl.SSLError) as error:
         print(f"✘ No se pudo conectar: {error}")
         return 1
