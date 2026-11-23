@@ -17,6 +17,8 @@ CARPETA="${2:-$HOME/CopiasPlataformaTFG}"
 case "$CARPETA" in
 	*"Mobile Documents"*|*iCloud*) echo "No guardar las copias en iCloud." >&2; exit 1 ;;
 esac
+umask 077
 mkdir -p "$CARPETA" && chmod 700 "$CARPETA"
-rsync -rt --delete --chmod=F600 "$DESTINO:/var/backups/plataforma/" "$CARPETA/"
+# Sin --chmod (el rsync de macOS no admite F600): los permisos los pone umask.
+rsync -rt --delete "$DESTINO:/var/backups/plataforma/" "$CARPETA/"
 ls -lh "$CARPETA" | tail -n +2

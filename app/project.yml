@@ -50,7 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.javiersiguenza.tfg.buscaobjetos
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
-        PLATAFORMA_URL: ""
+        PLATAFORMA_URL: "https://tfg.javiersiguenza.com"
 schemes:
   BuscaObjetos:
     build:
