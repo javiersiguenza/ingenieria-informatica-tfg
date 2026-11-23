@@ -32,14 +32,19 @@ public final class ControladorDeVoz {
     @ObservationIgnored private let traductor: Traductor = TraductorApple()
     /// Objeto que esperaba la descarga del idioma: se busca en cuanto termina.
     @ObservationIgnored private var pendienteDeTraducir: String?
+    /// Vocabulario personal (D13); lo fija la pantalla.
+    @ObservationIgnored weak var vocabulario: GestorDeVocabulario?
+    /// Nombres del diccionario que favorece el reconocedor; se les añaden los alias personales.
+    @ObservationIgnored private let nombresDelDiccionario: [String]
     @ObservationIgnored private let reconocedor: ReconocedorDeVoz
-    @ObservationIgnored private let extractor: ExtractorDeObjeto?
+    @ObservationIgnored private let extractor: ExtractorDeObjetoES?
 
     public init(coordinador: CoordinadorDeBusqueda, reconocedor: ReconocedorDeVoz? = nil) {
         self.coordinador = coordinador
         let diccionario = coordinador.diccionarioCargado
         extractor = diccionario.map { ExtractorDeObjetoES(diccionario: $0) }
-        self.reconocedor = reconocedor ?? ReconocedorDeVozSpeech(contexto: diccionario?.entradas.compactMap(\.es.first) ?? [])
+        nombresDelDiccionario = diccionario?.entradas.compactMap(\.es.first) ?? []
+        self.reconocedor = reconocedor ?? ReconocedorDeVozSpeech(contexto: nombresDelDiccionario)
     }
 
     /// Empieza a escuchar o, si ya escucha, lo deja.
@@ -49,10 +54,12 @@ public final class ControladorDeVoz {
     }
 
     private func escucharYBuscar() async {
-        guard let extractor else {
+        guard var extractor else {
             coordinador.decir("No puedo buscar: falta el diccionario de objetos.")
             return
         }
+        extractor.personales = vocabulario?.objetos ?? []
+        (reconocedor as? ReconocedorDeVozSpeech)?.contexto = extractor.personales.map(\.alias) + nombresDelDiccionario
         escuchando = true
         transcripcion = nil
         coordinador.pausarVoz(true)
@@ -125,6 +132,23 @@ public final class ControladorDeVoz {
             consulta.nombre = dicho
             coordinador.iniciar(consulta)
             estado = "Voz: «\(dicho)» → \(consulta.textoIngles) (diccionario)"
+        case .buscarPersonal(let objeto):
+            let codificador = coordinador.codificadorActual
+            do {
+                let t0 = CACurrentMediaTime()
+                let consulta = try await Task.detached(priority: .userInitiated) {
+                    try await PreparadorDeObjetoPersonal.consulta(para: objeto, codificador: codificador)
+                }.value
+                let ms = (CACurrentMediaTime() - t0) * 1000
+                coordinador.iniciar(consulta, preparacion: [.codificador: ms])
+                estado = "Voz: «\(objeto.alias)» → \(objeto.descripcionEn) (objeto personal)"
+            } catch {
+                coordinador.decir("No he podido preparar la búsqueda de \(objeto.alias).")
+                estado = "Voz: objeto personal sin calcular (\(error))"
+            }
+        case .guardarComo(let alias):
+            guardar(como: alias)
+            estado = "Voz: guardar como «\(alias)»"
         case .traducirYBuscar(let frase):
             await traducirYBuscar(frase)
         case .buscarConAtributos(let ingles, let base, let dicho):
@@ -149,6 +173,21 @@ public final class ControladorDeVoz {
             }
         }
         if let aclaracion { coordinador.decir(aclaracion, encolar: true) }
+    }
+
+    /// «Guárdalo como…»: guarda lo que se busca (o lo recién encontrado) en el vocabulario personal.
+    private func guardar(como alias: String) {
+        guard let vocabulario, let extractor else { return }
+        guard let consulta = coordinador.consultaParaGuardar else {
+            coordinador.decir("Primero busca el objeto y, mientras lo busco, di: guárdalo como, y el nombre.")
+            return
+        }
+        if let error = extractor.errorDeAlias(alias)
+            ?? vocabulario.guardar(ObjetoPersonal(alias: alias, descripcionEn: consulta.textoIngles)) {
+            coordinador.decir(error)
+            return
+        }
+        coordinador.decir("Guardado. La próxima vez di: busca \(alias).")
     }
 
     /// Objeto fuera del diccionario: traducción en el dispositivo (D06) + codificador de respaldo (D05).

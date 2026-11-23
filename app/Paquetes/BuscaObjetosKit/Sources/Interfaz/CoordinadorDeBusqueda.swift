@@ -113,6 +113,9 @@ public final class CoordinadorDeBusqueda {
         return Date().timeIntervalSince(r.fin) < FinDeBusqueda.plazoParaRetomar
     }
 
+    /// Lo que se guardaría con «guárdalo como…» (D13): lo que se busca o lo que se acaba de encontrar.
+    var consultaParaGuardar: ConsultaDeObjeto? { consulta ?? (puedeRetomar ? recienTerminada?.consulta : nil) }
+
     /// Fin de la búsqueda (D15): cuándo preguntar «¿Lo tienes?» y el tiempo máximo.
     @ObservationIgnored private var vigilante = VigilanteDeFin()
     @ObservationIgnored private var temporizador: Task<Void, Never>?

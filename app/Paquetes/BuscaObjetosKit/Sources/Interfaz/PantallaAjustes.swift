@@ -13,6 +13,7 @@ import SwiftUI
 struct PantallaAjustes: View {
     @Bindable var ajustes: AjustesDeLaApp
     let cuenta: GestorDeCuenta
+    let vocabulario: GestorDeVocabulario
     let coordinador: CoordinadorDeBusqueda
     let rutaLentaDisponible: Bool
     let decir: (String) -> Void
@@ -54,6 +55,18 @@ struct PantallaAjustes: View {
                         Text("Búsqueda")
                     } footer: {
                         Text("Cuando cree haber encontrado el objeto, lo comprueba con el modelo de visión antes de guiarte (un segundo y medio). Si no le parece el objeto, busca en otro sitio y vuelve a él si no encuentra nada mejor.")
+                    }
+                }
+
+                if let diccionario = coordinador.diccionarioCargado {
+                    Section {
+                        NavigationLink {
+                            PantallaMisObjetos(vocabulario: vocabulario, diccionario: diccionario)
+                        } label: {
+                            LabeledContent("Mis objetos", value: "\(vocabulario.objetos.count)")
+                        }
+                    } footer: {
+                        Text("Tus cosas con el nombre que tú les das. Se buscan por voz, como cualquier otro objeto.")
                     }
                 }
 

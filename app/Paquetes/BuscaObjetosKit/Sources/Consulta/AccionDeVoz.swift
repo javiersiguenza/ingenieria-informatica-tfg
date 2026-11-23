@@ -4,6 +4,8 @@
 // Qué hacer con lo que ha dicho el usuario y qué responderle (D07). Lógica pura, separada del
 // coordinador para probarla sin micrófono.
 
+import Nucleo
+
 /// Acción que resulta de una frase.
 public enum AccionDeVoz: Equatable, Sendable {
     case cancelar
@@ -20,6 +22,10 @@ public enum AccionDeVoz: Equatable, Sendable {
     /// Objeto del diccionario con atributos ("red mug"): vector con el codificador de respaldo,
     /// conservando el rango de tamaño del objeto base.
     case buscarConAtributos(textoIngles: String, nombreBase: String, dicho: String)
+    /// Objeto del vocabulario personal (D13).
+    case buscarPersonal(ObjetoPersonal)
+    /// Guardar lo que se busca en el vocabulario personal con ese nombre (D13).
+    case guardarComo(String)
     /// Objeto fuera del diccionario: traducir al inglés (D06) y calcular el vector con el codificador.
     case traducirYBuscar(frase: String)
     /// No se entiende la frase o no se puede buscar todavía: solo se responde.
@@ -51,6 +57,14 @@ public enum PlanificadorDeVoz {
             return (.rechazar, nil)
         case .noEntendida:
             return (.responder("No te he entendido. Di, por ejemplo: dónde están mis gafas."), nil)
+        case .guardarComo(let alias):
+            return (.guardarComo(alias), nil)
+        case .buscarPersonal(let objeto, let sinUsar):
+            guard codificadorListo else {
+                return (.responder("Aún estoy cargando el modelo para tus objetos. Inténtalo en unos segundos."), nil)
+            }
+            let aviso = sinUsar.isEmpty ? nil : "Busco \(objeto.alias) como lo guardaste, sin tener en cuenta: \(sinUsar.joined(separator: " "))."
+            return (.buscarPersonal(objeto), aviso)
         case .buscar(let p):
             guard let base = p.nombreDiccionario else {
                 // Fuera del diccionario hace falta el codificador de respaldo (D05) tras traducir (D06).

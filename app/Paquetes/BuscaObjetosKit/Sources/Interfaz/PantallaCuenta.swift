@@ -69,8 +69,8 @@ struct FormularioDeAcceso: View {
                 .onChange(of: modo) { error = nil }
             } footer: {
                 Text(obligatoria
-                     ? "Para usar la app necesitas una cuenta. Si ya tienes una, inicia sesión; si no, elige Crear cuenta. Guarda tus preferencias de voz, sonido y vibración."
-                     : "Sirve para guardar tus preferencias de voz, sonido y vibración y recuperarlas en otro iPhone.")
+                     ? "Para usar la app necesitas una cuenta. Si ya tienes una, inicia sesión; si no, elige Crear cuenta. Guarda tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre."
+                     : "Sirve para guardar tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre, y recuperarlos en otro iPhone.")
             }
 
             Section {
@@ -116,7 +116,7 @@ struct FormularioDeAcceso: View {
             } footer: {
                 if modo == .crear {
                     // Texto provisional: el informativo completo del art. 13 del RGPD llega con D16.
-                    Text("Se guardan tu correo, la contraseña cifrada con Argon2id y tus preferencias, en un servidor en la Unión Europea, hasta que borres la cuenta. No se guardan imágenes, voz ni lo que buscas.")
+                    Text("Se guardan tu correo, un resumen de la contraseña calculado con Argon2id, tus preferencias y el nombre y la descripción de los objetos que guardes en Mis objetos, en un servidor en la Unión Europea, hasta que borres la cuenta. No se guardan en la cuenta imágenes, voz ni tus búsquedas.")
                 }
             }
         }
@@ -159,7 +159,7 @@ private struct CuentaAbierta: View {
                     Text(sincronizacion).font(.footnote)
                 }
             } footer: {
-                Text("Tus preferencias de voz, sonido y vibración se guardan en la cuenta cada vez que las cambias. Si cierras la sesión o borras la cuenta, la app te pedirá entrar de nuevo antes de seguir.")
+                Text("Tus preferencias de voz, sonido y vibración y tus objetos se guardan en la cuenta cada vez que los cambias. Al cerrar la sesión tus objetos se borran de este teléfono, salvo los cambios que aún no se hayan podido subir. Si cierras la sesión o borras la cuenta, la app te pedirá entrar de nuevo antes de seguir.")
             }
 
             if let error {
@@ -185,14 +185,14 @@ private struct CuentaAbierta: View {
                 Button("Borrar la cuenta", role: .destructive) { confirmandoBorrado = true }
                     .disabled(cuenta.ocupado)
             } footer: {
-                Text("Borra del servidor tu correo, tu contraseña y tus preferencias. No se puede deshacer. Las métricas anónimas no están ligadas a la cuenta y se borran aparte.")
+                Text("Borra del servidor tu correo, tu contraseña, tus preferencias y tus objetos. No se puede deshacer. Las métricas anónimas no están ligadas a la cuenta y se borran aparte.")
             }
         }
         .alert("¿Borrar la cuenta?", isPresented: $confirmandoBorrado) {
             Button("Borrar para siempre", role: .destructive) { borrar() }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("Se borrarán \(email) y tus preferencias del servidor. No se puede deshacer.")
+            Text("Se borrarán \(email), tus preferencias y tus objetos del servidor, y tus objetos de este teléfono. No se puede deshacer.")
         }
     }
 

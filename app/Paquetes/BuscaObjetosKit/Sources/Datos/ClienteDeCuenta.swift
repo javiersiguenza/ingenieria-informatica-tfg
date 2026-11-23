@@ -2,10 +2,11 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Rutas de la cuenta opcional (RF-14, RF-19; S02 y S03, servidor/README.md): alta, inicio y cierre
-// de sesión, refresco, borrado y preferencias. Solo usan el token de acceso; nunca el de dispositivo
+// de sesión, refresco, borrado, preferencias y vocabulario personal. Solo usan el token de acceso; nunca el de dispositivo
 // de las métricas (AD-16), así que ninguna petición relaciona la cuenta con las métricas.
 
 import Foundation
+import Nucleo
 
 /// Tokens que devuelven el alta, el inicio de sesión y el refresco.
 public struct TokensDeCuenta: Codable, Equatable, Sendable {
@@ -68,6 +69,11 @@ public protocol ServicioDeCuenta: Sendable {
     func borrarCuenta(acceso: String) async throws
     func leerPreferencias(acceso: String) async throws -> PreferenciasRemotas
     func guardarPreferencias(_ preferencias: PreferenciasDeUsuario, acceso: String) async throws
+    func leerVocabulario(acceso: String) async throws -> [ObjetoPersonal]
+    /// Crea o sustituye el objeto con ese identificador.
+    func guardarObjeto(_ objeto: ObjetoPersonal, acceso: String) async throws
+    /// Idempotente: no falla si el objeto ya no existía.
+    func borrarObjeto(_ id: UUID, acceso: String) async throws
 }
 
 extension ClientePlataforma: ServicioDeCuenta {
@@ -109,6 +115,24 @@ extension ClientePlataforma: ServicioDeCuenta {
 
     public func guardarPreferencias(_ preferencias: PreferenciasDeUsuario, acceso: String) async throws {
         _ = try await pedir("PUT", "v1/cuentas/yo/preferencias", cuerpo: JSONEncoder().encode(preferencias), token: acceso)
+    }
+
+    public func leerVocabulario(acceso: String) async throws -> [ObjetoPersonal] {
+        struct Objeto: Decodable { let id: UUID; let alias: String; let descripcion_en: String }
+        let datos = try await pedir("GET", "v1/cuentas/yo/vocabulario", cuerpo: nil, token: acceso)
+        // Una respuesta ilegible no puede confundirse con un vocabulario vacío (borraría el del teléfono).
+        guard let lista = try? JSONDecoder().decode([Objeto].self, from: datos) else { throw ErrorDePlataforma.red }
+        return lista.map { ObjetoPersonal(id: $0.id, alias: $0.alias, descripcionEn: $0.descripcion_en) }
+    }
+
+    public func guardarObjeto(_ objeto: ObjetoPersonal, acceso: String) async throws {
+        struct Cuerpo: Encodable { let alias: String; let descripcion_en: String }
+        let cuerpo = try JSONEncoder().encode(Cuerpo(alias: objeto.alias, descripcion_en: objeto.descripcionEn))
+        _ = try await pedir("PUT", "v1/cuentas/yo/vocabulario/\(objeto.id.uuidString.lowercased())", cuerpo: cuerpo, token: acceso)
+    }
+
+    public func borrarObjeto(_ id: UUID, acceso: String) async throws {
+        _ = try await pedir("DELETE", "v1/cuentas/yo/vocabulario/\(id.uuidString.lowercased())", cuerpo: nil, token: acceso)
     }
 
     private func tokens(_ metodo: String, _ ruta: String, cuerpo: Data) async throws -> TokensDeCuenta {

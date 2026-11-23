@@ -42,7 +42,8 @@ public final class ReconocedorDeVozSpeech: ReconocedorDeVoz {
     public var duracionMaxima: TimeInterval = 10
 
     private let reconocedor: SFSpeechRecognizer?
-    private let contexto: [String]
+    /// Se puede cambiar entre escuchas (los alias del vocabulario personal se añaden aquí, D13).
+    public var contexto: [String]
     private let motor = AVAudioEngine()
     private var peticion: SFSpeechAudioBufferRecognitionRequest?
     private var tarea: SFSpeechRecognitionTask?

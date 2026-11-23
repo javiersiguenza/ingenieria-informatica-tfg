@@ -13,6 +13,7 @@
 // los determinantes y se devuelve el resto para la traducción de D06.
 
 import Foundation
+import Nucleo
 
 /// Nombre en español, id e inglés de un objeto: lo único del diccionario que necesita el extractor.
 public struct EntradaVocabulario: Codable, Equatable, Sendable {
@@ -28,6 +29,10 @@ public struct EntradaVocabulario: Codable, Equatable, Sendable {
 /// Lo que se ha entendido de una frase.
 public enum IntencionDeVoz: Equatable, Sendable {
     case buscar(PeticionDeObjeto)
+    /// Objeto del vocabulario personal (D13). `sinUsar`: detalles dichos tras el alias, que se ignoran.
+    case buscarPersonal(ObjetoPersonal, sinUsar: [String])
+    /// «Guárdalo como mis gafas de leer»: guardar lo que se busca en el vocabulario personal (D13).
+    case guardarComo(String)
     case cancelar
     /// «¿Es esto?»: comprobar con la ruta lenta si lo detectado (o lo que hay delante) es lo buscado.
     case verificar
@@ -74,6 +79,8 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
     /// Nombres del diccionario ya normalizados y sin determinante inicial, en tokens.
     private let nombres: [(tokens: [String], entrada: EntradaVocabulario, nombre: String)]
     private let longitudMaxima: Int
+    /// Vocabulario personal del usuario (D13); lo actualiza quien escucha antes de cada frase.
+    public var personales: [ObjetoPersonal] = []
 
     public init(vocabulario: [EntradaVocabulario]) {
         var nombres: [(tokens: [String], entrada: EntradaVocabulario, nombre: String)] = []
@@ -101,6 +108,7 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
     public func interpretar(_ frase: String) -> IntencionDeVoz {
         let tokens = Self.tokens(frase)
         let plegados = tokens.map(\.plegado)
+        if let alias = Self.aliasParaGuardar(tokens) { return .guardarComo(alias) }
         if Self.esCancelar(plegados) { return .cancelar }
         if Self.esVerificar(plegados) { return .verificar }
         if Self.esDescribir(plegados) { return .describir }
@@ -108,7 +116,11 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
         if Self.esRechazar(plegados) { return .rechazar }
         if Self.esNegar(plegados) { return .negar }
 
-        if let (inicio, fin, nombre) = coincidencia(en: plegados) {
+        let delDiccionario = coincidencia(en: plegados)
+        if let personal = coincidenciaPersonal(en: plegados, original: tokens, diccionario: delDiccionario.map { ($0.0, $0.1) }) {
+            return personal
+        }
+        if let (inicio, fin, nombre) = delDiccionario {
             let (atributos, sinTraducir, finAtributos) = Self.atributos(plegados, desde: fin, original: tokens)
             // Atributo delante del objeto («mi pequeña mochila»): poco frecuente, pero barato de cubrir.
             var previos: [Atributo] = []
@@ -147,6 +159,50 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
             if let (n, nombre) = mejor { return (inicio, inicio + n, nombre) }
         }
         return nil
+    }
+
+    /// El alias personal gana al diccionario si empieza antes o, en el mismo sitio, si no es más corto:
+    /// con un alias «gafas», «gafas de sol» sigue siendo el objeto del diccionario. Si son iguales pero
+    /// se añaden atributos («gafas rojas»), el usuario describe otro objeto y se usa el diccionario.
+    private func coincidenciaPersonal(en plegados: [String], original: [Token], diccionario: (inicio: Int, fin: Int)?) -> IntencionDeVoz? {
+        var mejor: (inicio: Int, n: Int, objeto: ObjetoPersonal)?
+        for objeto in personales {
+            let palabras = ObjetoPersonal.palabras(objeto.alias)
+            guard !palabras.isEmpty, palabras.count <= plegados.count else { continue }
+            for inicio in 0...(plegados.count - palabras.count)
+            where Array(plegados[inicio..<inicio + palabras.count]) == palabras {
+                if let m = mejor, (m.inicio, -m.n) <= (inicio, -palabras.count) { break }
+                mejor = (inicio, palabras.count, objeto)
+                break
+            }
+        }
+        guard let mejor else { return nil }
+        let fin = mejor.inicio + mejor.n
+        let (atributos, sinTraducir, finAtributos) = Self.atributos(plegados, desde: fin, original: original)
+        if let d = diccionario {
+            if d.inicio < mejor.inicio || (d.inicio == mejor.inicio && d.fin > fin) { return nil }
+            if d.inicio == mejor.inicio, d.fin == fin, !atributos.isEmpty { return nil }
+        }
+        let sinUsar = atributos.isEmpty ? sinTraducir
+            : [original[fin..<finAtributos].map(\.original).joined(separator: " ")]
+        return .buscarPersonal(mejor.objeto, sinUsar: sinUsar)
+    }
+
+    /// Motivo por el que un texto no sirve como nombre de un objeto personal, o nil si sirve.
+    public func errorDeAlias(_ alias: String) -> String? {
+        let limpio = ObjetoPersonal.limpiar(alias)
+        if limpio.isEmpty { return "Escribe cómo llamas al objeto." }
+        if limpio.unicodeScalars.count > ObjetoPersonal.longitudAlias { return "El nombre es demasiado largo." }
+        // Tiene que poder decirse sin confundirse con una orden («sí», «para», «no es esto»…).
+        guard case .buscar = ExtractorDeObjetoES(nombres: nombres, longitudMaxima: longitudMaxima).interpretar(limpio) else {
+            return "No puedo usar ese nombre porque lo confundiría con una orden. Elige otro."
+        }
+        return nil
+    }
+
+    private init(nombres: [(tokens: [String], entrada: EntradaVocabulario, nombre: String)], longitudMaxima: Int) {
+        self.nombres = nombres
+        self.longitudMaxima = longitudMaxima
     }
 
     // MARK: - Atributos
@@ -244,6 +300,11 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
     static let formas: [String: String] = Dictionary(uniqueKeysWithValues:
         generos("redond", "round") + generos("cuadrad", "square"))
 
+    /// Palabras inglesas de los atributos de las tablas («light blue» son dos).
+    static let palabrasDeAtributo: Set<String> = Set(
+        [colores, tonos, tamanos, edades, formas, materiales].flatMap { Array($0.values) }
+            .flatMap { (ingles: String) -> [String] in ingles.components(separatedBy: " ") })
+
     /// Tras «de»: «la cartera de cuero» → "leather wallet".
     static let materiales: [String: String] = [
         "cuero": "leather", "piel": "leather", "metal": "metal", "madera": "wooden", "plastico": "plastic",
@@ -269,6 +330,24 @@ public struct ExtractorDeObjetoES: ExtractorDeObjeto, Sendable {
         "perdido", "perdida", "perdidos", "perdidas", "visto", "sabes", "dime", "hay", "que", "mira",
         "tengo", "dejo", "quedado", "olvidado", "sido", "con", "y", "en",
     ]
+
+    /// «Guárdalo como…», «guarda esto como…», «llámalo…»: devuelve el alias tal como se dijo.
+    static func aliasParaGuardar(_ tokens: [Token]) -> String? {
+        var t = tokens[...]
+        while let w = t.first, ["oye", "vale", "bueno", "por", "favor", "porfa", "y"].contains(w.plegado) { t = t.dropFirst() }
+        guard let verbo = t.first?.plegado else { return nil }
+        t = t.dropFirst()
+        if ["guarda", "guardar", "guardalo", "guardala", "guardalos", "guardalas", "guardame", "guardamelo"].contains(verbo) {
+            while let w = t.first, ["esto", "eso", "este", "esta", "el", "objeto"].contains(w.plegado) { t = t.dropFirst() }
+            guard t.first?.plegado == "como" else { return nil }
+            t = t.dropFirst()
+        } else if !["llamalo", "llamala", "llamalos", "llamalas"].contains(verbo) {
+            return nil
+        }
+        var resto = Array(t)
+        while let w = resto.last, cortesia.contains(w.plegado) || ["por", "favor"].contains(w.plegado) { resto.removeLast() }
+        return resto.isEmpty ? nil : resto.map(\.original).joined(separator: " ")
+    }
 
     static func esCancelar(_ p: [String]) -> Bool {
         let resto = p.filter { !["por", "favor", "porfa", "ya", "vale", "oye"].contains($0) }

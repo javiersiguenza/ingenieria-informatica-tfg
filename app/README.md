@@ -68,7 +68,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | TraductorApple | Consulta | Hecho: framework Translation en el dispositivo (sesión directa, iOS 26+); descarga única del par es→en con `translationTask` la primera vez; el objeto fuera del diccionario se traduce y su vector lo calcula el codificador de respaldo (umbral provisional, sin filtro de tamaño). Falta medir la calidad de la traducción (V02/V05) | D06 |
 | GrabadorDeSesion, ResumenDeLatencias, SesionDeMetricas | Datos | Hecho, con pruebas (lógica pura): cada búsqueda se resume en el JSON que admite la plataforma: latencia por etapa (n, media, p50, p95, máximo; `total` = de la captura del fotograma a la señal), hitos (localizado, perdido, recuperado, alcance), avisos de obstáculos y rachas del filtro de tamaño. Nunca imágenes, audio ni lo dicho por el usuario; el nombre del objeto solo si es del diccionario | D12 |
 | AlmacenSwiftData, ColaDeEnvio, ClientePlataforma, Llavero, RegistroDeMetricasLocal | Datos | Hecho, con pruebas (salvo el llavero, que solo existe en el dispositivo): las búsquedas se guardan en el teléfono sin red ni cuenta (SwiftData, fuera de la copia de iCloud); el envío es opcional y está desactivado por defecto; lotes de ≤ 20 búsquedas y < 1,5 MB, reintentos con espera creciente, token de dispositivo en el llavero. Sin `PLATAFORMA_URL` en `project.yml` (hasta S06) solo se guarda. Falta el envío real desde el iPhone (S06), el texto informativo y el borrado (D16) | D12 |
-| ClienteAPI, cuenta | Datos / Interfaz | Pendiente | D13 |
+| ClienteDeCuenta, GestorDeCuenta, GestorDeVocabulario, PreparadorDeObjetoPersonal, PantallaCuenta, PantallaMisObjetos | Datos / Consulta / Interfaz | Hecho (D13), con pruebas: cuenta, preferencias y vocabulario personal sincronizados |
 | CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12) + fin de la búsqueda (D15): termina con «encontrado» solo si el usuario lo confirma, «tiempo» a los 3 min y «cancelado» en los demás casos | D07–D10, D12, D15 |
 | VigilanteDeFin, FinDeBusqueda | Nucleo | Hecho (D15), con pruebas: pregunta «¿Lo tienes?» y pausa el guiado si algo tapa el objeto al alcance (LiDAR más cerca que su ancla) o si el objeto se mueve > 10 cm en modo inspección; sin respuesta, reanuda al volver a verlo tras 5 s o a los 15 s; no vuelve a preguntar en 10 s. Nunca termina la búsqueda por su cuenta | D15 |
 | VerificadorVisual + VerificadorMLX (Verificacion), PreguntaVisual (Nucleo), ControladorDeRutaLenta (Interfaz) | Verificacion / Nucleo / Interfaz | Hecho (Should): ruta lenta bajo demanda con FastVLM-0.5B a 8 bits en MLX Swift. «¿Es esto?» recorta la caja del detector (+50 % por lado) o el centro de la imagen y pregunta sí o no; «¿Qué hay?» describe el fotograma y Translation lo pasa al español. Botones y voz («¿es esto?», «¿qué hay delante?»); el detector y el guiado se pausan mientras responde, los obstáculos no. El modelo se carga al primer uso y se libera con aviso de memoria o en segundo plano. Pregunta, recorte y respuesta con pruebas; el modelo solo se prueba en el iPhone (`-MedirRutaLenta`). Exactitud en COCO/LVIS 68 % (no llega al 80 % provisional de RF-07): ver `modelos/vlm/README.md` | D14 |
@@ -143,6 +143,24 @@ token de acceso solo en memoria. Sin `PLATAFORMA_URL` la pantalla indica que no 
 compilaciones de desarrollo se puede probar en el simulador contra la API local lanzando la app con
 `-PlataformaURL http://127.0.0.1:8000`; las pruebas de extremo a extremo de la cuenta están en
 `DatosTests/CuentaExtremoAExtremoTests` (`TEST_RUNNER_PLATAFORMA_URL=http://127.0.0.1:8000`).
+
+### Vocabulario personal (D13; RF-15, RF-19)
+
+Ajustes → Mis objetos, o «guárdalo como mis gafas de leer» durante una búsqueda (o hasta 30 s después
+de encontrarlo). Cada objeto es un nombre y una descripción en inglés, sin fotos ni vectores.
+
+- **Al buscar:** el alias gana al diccionario si empieza antes o no es más corto («gafas de sol» no se
+  confunde con un alias «gafas»; «gafas rojas» tampoco). Si la descripción es «atributos + objeto del
+  diccionario» conserva su umbral y su tamaño; si no, umbral por defecto. En las métricas el origen es
+  `personal` y nunca se guarda el texto (RNF-12).
+- **Sincronización:** primero el teléfono (SwiftData), después la cuenta: borrados, subidas y bajada de
+  la lista. Se lanza al abrir la app, al volver a primer plano, al entrar y tras cada cambio. Gana la
+  última escritura; si dos teléfonos usan el mismo nombre, el segundo pasa a «… 2».
+- **Privacidad:** el vocabulario es de una cuenta. Al cerrar la sesión se borra del teléfono salvo que
+  quede algo sin subir; si entra otra cuenta, se borra siempre. Borrar la cuenta borra ambos.
+- **Limitaciones:** el servidor no guarda la descripción en español, así que se muestra la inglesa; un
+  objeto cambiado sin conexión y borrado en otro teléfono reaparece; el nombre solo se compara con
+  las mismas palabras («gafa» no encuentra «gafas»); los cambios sin subir se pierden si entra otra cuenta.
 
 ## Cabeceras
 

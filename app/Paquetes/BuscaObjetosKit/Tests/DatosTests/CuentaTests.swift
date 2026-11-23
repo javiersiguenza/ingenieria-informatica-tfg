@@ -5,6 +5,7 @@
 // (respuestas simuladas) y gestor de la sesión (tokens, refresco, borrado y preferencias).
 
 import Foundation
+import Nucleo
 import Testing
 @testable import Datos
 
@@ -67,6 +68,46 @@ actor CuentasSimuladas: ServicioDeCuenta {
         try comprobar(acceso)
         preferencias = p
         subidas.append(p)
+    }
+
+    // Vocabulario con las reglas del servidor: alias único y errores programables.
+    private(set) var vocabulario: [UUID: ObjetoPersonal] = [:]
+    var errorAlGuardar: ErrorDePlataforma?
+    private var alGuardar: (@Sendable () async -> Void)?
+    private var alLeer: (@Sendable () async -> Void)?
+    private(set) var guardados = 0
+
+    func poner(_ o: ObjetoPersonal) { vocabulario[o.id] = o }
+    func quitar(_ id: UUID) { vocabulario[id] = nil }
+    func fallarAlGuardar(_ e: ErrorDePlataforma?) { errorAlGuardar = e }
+    func fallarRed(_ si: Bool) { errorDeRed = si }
+    func enMedioDeGuardar(_ accion: (@Sendable () async -> Void)?) { alGuardar = accion }
+    func enMedioDeLeer(_ accion: (@Sendable () async -> Void)?) { alLeer = accion }
+
+    func leerVocabulario(acceso: String) async throws -> [ObjetoPersonal] {
+        if errorDeRed { throw ErrorDePlataforma.red }
+        try comprobar(acceso)
+        let lista = Array(vocabulario.values)
+        if let accion = alLeer { alLeer = nil; await accion() }
+        return lista
+    }
+
+    func guardarObjeto(_ o: ObjetoPersonal, acceso: String) async throws {
+        if errorDeRed { throw ErrorDePlataforma.red }
+        try comprobar(acceso)
+        if let e = errorAlGuardar { errorAlGuardar = nil; throw e }
+        if vocabulario.values.contains(where: { $0.id != o.id && $0.alias.lowercased() == o.alias.lowercased() }) {
+            throw ErrorDePlataforma.conflicto(codigo: "alias_en_uso")
+        }
+        vocabulario[o.id] = o
+        guardados += 1
+        if let accion = alGuardar { alGuardar = nil; await accion() }
+    }
+
+    func borrarObjeto(_ id: UUID, acceso: String) async throws {
+        if errorDeRed { throw ErrorDePlataforma.red }
+        try comprobar(acceso)
+        vocabulario[id] = nil
     }
 }
 

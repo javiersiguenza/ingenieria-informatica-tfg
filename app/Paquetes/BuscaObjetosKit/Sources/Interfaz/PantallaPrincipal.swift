@@ -24,6 +24,7 @@ public struct PantallaPrincipal: View {
     @State private var rutaLenta: ControladorDeRutaLenta
     @State private var ajustes: AjustesDeLaApp
     @State private var cuenta: GestorDeCuenta
+    @State private var vocabulario: GestorDeVocabulario
     @State private var mostrandoAjustes = false
     @Environment(\.scenePhase) private var fase
 
@@ -45,6 +46,9 @@ public struct PantallaPrincipal: View {
         ajustes.conectar(coordinador: coordinador, cuenta: cuenta)
         _ajustes = State(initialValue: ajustes)
         _cuenta = State(initialValue: cuenta)
+        let vocabulario = GestorDeVocabulario.deLaApp(cuenta: cuenta)
+        voz.vocabulario = vocabulario
+        _vocabulario = State(initialValue: vocabulario)
     }
 
     /// La app no se usa sin haber pasado la bienvenida y con la sesión iniciada
@@ -94,7 +98,7 @@ public struct PantallaPrincipal: View {
             }
         }
         .sheet(isPresented: $mostrandoAjustes) {
-            PantallaAjustes(ajustes: ajustes, cuenta: cuenta, coordinador: coordinador,
+            PantallaAjustes(ajustes: ajustes, cuenta: cuenta, vocabulario: vocabulario, coordinador: coordinador,
                             rutaLentaDisponible: rutaLenta.disponible) { coordinador.decir($0) }
         }
         // Con VoiceOver fuera de la zona de uso directo, el Magic Tap del sistema hace lo mismo.
@@ -108,11 +112,14 @@ public struct PantallaPrincipal: View {
         .onChange(of: fase) { _, nueva in
             if nueva == .active { coordinador.volverAPrimerPlano() }
             if nueva == .background { coordinador.pasarASegundoPlano() }
+            // Baja lo guardado en otro teléfono y sube lo que quedó pendiente sin conexión (RF-19).
+            if nueva == .active { Task { await vocabulario.sincronizar() } }
             if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
             // El modelo de la ruta lenta ocupa cientos de MB: fuera de primer plano se suelta (D14).
             if nueva == .background { rutaLenta.liberar() }
         }
         // Medición de la ruta lenta en el iPhone sin intervención (D14): -MedirRutaLenta 10
+        .task { await vocabulario.sincronizar() }
         .task {
             let argumentos = ProcessInfo.processInfo.arguments
             if let i = argumentos.firstIndex(of: "-MedirRutaLenta") {

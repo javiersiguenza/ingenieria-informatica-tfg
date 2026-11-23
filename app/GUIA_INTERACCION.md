@@ -112,6 +112,15 @@ estuviera viendo:
 - **Modo de pruebas:** la cámara capta ~19 % más por cada lado de lo que enseña la pantalla; si la
   detección cae ahí se marca en el borde («fuera de pantalla»).
 
+## 2e. Objetos con nombre propio (D13, 2026-11-23)
+
+- **Guardar sin escribir:** con una búsqueda en marcha (o recién encontrada), «guárdalo como mis gafas
+  de leer» → «Guardado. La próxima vez di: busca mis gafas de leer». Sin búsqueda, explica cómo.
+- **Buscar:** «¿dónde están mis gafas de leer?», como cualquier otro objeto.
+- **Ajustes → Mis objetos:** lista, añadir, cambiar y borrar (con confirmación). Los campos no usan
+  autocorrección (cambiaba las palabras sin que se notase al dictar o escribir sin ver).
+- No se admiten nombres que se confundan con una orden («sí», «cancela», «no es esto»).
+
 ## 3. Ajustes
 
 Formulario estándar de iOS (lo recorre VoiceOver de arriba abajo; se cierra con «Listo» o el gesto

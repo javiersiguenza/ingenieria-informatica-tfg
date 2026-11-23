@@ -9,8 +9,7 @@
 //    reutilizado) la sesión se cierra en el teléfono y se pide volver a entrar.
 //  - Preferencias: al entrar, si la cuenta ya tenía preferencias guardadas se aplican en el teléfono;
 //    si no, se suben las del teléfono. Después, cada cambio se sube (gana la última escritura, S03).
-//  - El vocabulario personal (RF-15/RF-19) no se sincroniza todavía: la app aún no tiene objetos
-//    personales que guardar.
+//  - El vocabulario personal (RF-15/RF-19) lo lleva GestorDeVocabulario, que usa esta sesión.
 
 import Foundation
 import Observation
@@ -41,7 +40,12 @@ public final class GestorDeCuenta {
     /// Preferencias actuales del teléfono, para subirlas.
     @ObservationIgnored public var preferenciasLocales: () -> PreferenciasDeUsuario = { .deFabrica }
 
-    @ObservationIgnored private let servicio: ServicioDeCuenta?
+    /// Vocabulario personal (D13): se avisa al entrar, antes de cerrar la sesión y tras borrar la cuenta.
+    @ObservationIgnored var alEntrar: (() async -> Void)?
+    @ObservationIgnored var antesDeCerrarSesion: (() async -> Void)?
+    @ObservationIgnored var alBorrarCuenta: (() -> Void)?
+
+    @ObservationIgnored let servicio: ServicioDeCuenta?
     @ObservationIgnored private let secretos: AlmacenDeSecretos
     @ObservationIgnored private let reloj: () -> Date
     @ObservationIgnored private var acceso: (token: String, caduca: Date)?
@@ -67,6 +71,9 @@ public final class GestorDeCuenta {
         let servicio = AjustesDeMetricas.urlDeLaPlataforma().flatMap { ClientePlataforma(base: $0) }
         return GestorDeCuenta(servicio: servicio, secretos: Llavero())
     }
+
+    /// Correo de la cuenta abierta; nil si no hay sesión.
+    var emailActual: String? { if case .conectada(let email) = estado { email } else { nil } }
 
     public var conectada: Bool { if case .conectada = estado { true } else { false } }
 
@@ -101,6 +108,7 @@ public final class GestorDeCuenta {
         } catch {
             return ValidacionDeCuenta.mensaje(error, alCrear: alCrear)
         }
+        await alEntrar?()  // primero: descarta el vocabulario de otra cuenta
         await sincronizarAlEntrar()
         return nil
     }
@@ -110,7 +118,8 @@ public final class GestorDeCuenta {
         guard conectada else { return }
         ocupado = true
         defer { ocupado = false }
-        if let servicio, let token = try? await tokenDeAcceso() {
+        await antesDeCerrarSesion?()
+        if conectada, let servicio, let token = try? await tokenDeAcceso() {
             try? await servicio.cerrarSesion(acceso: token)
         }
         olvidarSesion()
@@ -125,6 +134,7 @@ public final class GestorDeCuenta {
         defer { ocupado = false }
         do {
             try await conAcceso { try await servicio.borrarCuenta(acceso: $0) }
+            alBorrarCuenta?()
             olvidarSesion()
             return nil
         } catch {
