@@ -33,7 +33,23 @@ CONSULTAS = [
     for fichero, tablero in TABLEROS.items()
     for variable in tablero["templating"]["list"]
 ]
-VISTAS = {"busquedas", "latencias", "detecciones", "avisos", "verificaciones"}
+VISTAS = {
+    "busquedas",
+    "latencias",
+    "detecciones",
+    "avisos",
+    "verificaciones",
+    # migración 0004: panel de administración
+    "cuentas",
+    "sesiones_de_cuenta",
+    "instalaciones",
+    "recepciones",
+    "escenarios",
+    "almacenamiento",
+}
+# Las consultas de las métricas (no las de administración, que también leen cuentas y se prueban
+# con datos en test_administracion.py).
+CONSULTAS_METRICAS = [c for c in CONSULTAS if not c.id.startswith("administracion.json:")]
 
 
 def sql_de_grafana(sql: str, busqueda: str = "", **variables: str) -> str:
@@ -50,21 +66,6 @@ def sql_de_grafana(sql: str, busqueda: str = "", **variables: str) -> str:
     sql = sql.replace("$busqueda", busqueda)
     assert "$" not in sql, f"queda una macro o variable sin sustituir: {sql}"
     return sql
-
-
-@pytest.fixture(scope="module")
-def motor_lector(motor):
-    """Conexión a la base de datos temporal con un usuario creado por plataforma.lector. Los
-    roles son globales al servidor PostgreSQL: se le da un nombre único y se borra al acabar."""
-    usuario, clave = f"lector_prueba_{uuid.uuid4().hex[:10]}", "clave-de-pruebas-0123456789"
-    lector.crear(motor, usuario, clave)
-    como_lector = create_engine(motor.url.set(username=usuario, password=clave))
-    try:
-        yield como_lector
-    finally:
-        como_lector.dispose()
-        with motor.begin() as conexion:
-            conexion.execute(text(f'DROP ROLE "{usuario}"'))
 
 
 @pytest.fixture
@@ -326,11 +327,13 @@ def test_estructura_de_los_paneles():
     assert "allowUiUpdates: false" in proveedor and "disableDeletion: true" in proveedor
 
     uids = [t["uid"] for t in TABLEROS.values()]
-    assert len(set(uids)) == len(uids) == 3
+    assert len(set(uids)) == len(uids) == 4
     for tablero in TABLEROS.values():
         assert tablero["editable"] is False and tablero["title"]
         ids = [p["id"] for p in tablero["panels"]]
         assert len(set(ids)) == len(ids)
+        titulos = [p["title"] for p in tablero["panels"]]
+        assert len(set(titulos)) == len(titulos), "dos paneles con el mismo título"
         ocupadas = set()
         for panel in tablero["panels"]:
             assert panel["title"] and panel["datasource"] == paneles.FUENTE
@@ -348,8 +351,9 @@ def test_estructura_de_los_paneles():
             if variable["multi"]:
                 assert variable["includeAll"] and variable["allValue"] == paneles.TODOS
     # El enlace de «Últimas búsquedas» apunta al panel de detalle y a su variable.
-    enlaces = json.dumps(TABLEROS["resultados.json"])
-    assert f"/d/{TABLEROS['busqueda.json']['uid']}/?var-busqueda=" in enlaces
+    for origen in ("resultados.json", "administracion.json"):
+        enlaces = json.dumps(TABLEROS[origen])
+        assert f"/d/{TABLEROS['busqueda.json']['uid']}/?var-busqueda=" in enlaces
 
 
 @pytest.mark.parametrize("sql", CONSULTAS)
@@ -366,7 +370,7 @@ def test_cada_consulta_funciona_con_la_base_de_datos_vacia(motor_lector, sql):
         conexion.execute(text(sql_de_grafana(sql))).all()
 
 
-@pytest.mark.parametrize("sql", CONSULTAS)
+@pytest.mark.parametrize("sql", CONSULTAS_METRICAS)
 def test_cada_consulta_devuelve_datos_con_el_ejemplo(motor, motor_lector, con_ejemplo, sql):
     una = str(consulta(motor, "SELECT id FROM panel.busquedas WHERE avisos > 0 LIMIT 1")[0][0])
     filtros = [

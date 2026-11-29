@@ -7,13 +7,16 @@ servidor/grafana/paneles/, que Grafana carga al arrancar (aprovisionamiento por 
 prueba comprueba que los JSON versionados son los que genera este módulo, y otra ejecuta cada
 consulta con el usuario de solo lectura.
 
-Tres paneles:
-- resultados:  tasa de éxito y tiempos por escenario, objeto y origen de la consulta; avisos.
-- rendimiento: latencia por etapa frente al límite de 200 ms (RNF-03) y fotogramas por segundo.
-- busqueda:    ficha y línea de tiempo de una búsqueda concreta.
+Cuatro paneles:
+- resultados:     tasa de éxito y tiempos por escenario, objeto y origen de la consulta; avisos.
+- rendimiento:    latencia por etapa frente al límite de 200 ms (RNF-03) y fotogramas por segundo.
+- busqueda:       ficha y línea de tiempo de una búsqueda concreta.
+- administracion: estado de la plataforma: cuentas y sesiones abiertas, instalaciones, llegada
+                  de los lotes, progreso de la evaluación (V05) y espacio en disco.
 
-Todas las consultas leen las vistas del esquema «panel» (migración 0002) y filtran por el
-intervalo de tiempo del panel y por las variables Escenario, Modelo y Versión.
+Todas las consultas leen las vistas del esquema «panel» (migraciones 0002 y 0004). Las de los tres
+primeros filtran por el intervalo de tiempo del panel y por las variables Escenario, Modelo y
+Versión; las de administración no tienen variables (es el estado actual de la plataforma).
 """
 
 import json
@@ -24,6 +27,8 @@ DESTINO = Path(__file__).resolve().parent.parent / "grafana" / "paneles"
 # Debe coincidir con grafana/provisioning/datasources/metricas.yml.
 FUENTE = {"type": "grafana-postgresql-datasource", "uid": "tfg-metricas"}
 LIMITE_MS = 200  # RNF-03: del fotograma a la señal, percentil 95
+OBJETIVO_V05 = 60  # OE9: búsquedas con los ojos vendados en los escenarios de la evaluación
+MINUTOS_ACCESO = 15  # vida del token de acceso (S02): refresco más reciente = sesión en uso
 ETAPA_TOTAL = "total"
 # Valor de «Todos» en las variables: así una variable sin opciones (base de datos vacía) no deja
 # un «IN ()» que rompa la consulta.
@@ -617,9 +622,294 @@ ORDER BY p95_ms DESC NULLS LAST""",
     )
 
 
+# ---------------------------------------------------------------------- administración
+
+
+def _momento(funcion: str, columna: str, vista: str) -> str:
+    """Momento más reciente (max) o más antiguo (min) de una columna, en milisegundos desde 1970,
+    que es lo que espera la unidad «dateTimeFromNow» («hace 3 horas»)."""
+    return f"SELECT 1000 * date_part('epoch', {funcion}({columna})) FROM panel.{vista}"
+
+
+def _si_no(*columnas: str) -> list[dict]:
+    """Muestra «sí» y «no» en vez de true y false."""
+    textos = {"true": {"text": "sí", "index": 0}, "false": {"text": "no", "index": 1}}
+    return [
+        {
+            "matcher": {"id": "byName", "options": columna},
+            "properties": [{"id": "mappings", "value": [{"type": "value", "options": textos}]}],
+        }
+        for columna in columnas
+    ]
+
+
+def _medidor(titulo: str, sql: str, pos, *, objetivo: int, ayuda: str = "") -> dict:
+    """Medidor de 0 al objetivo: naranja hasta alcanzarlo y verde a partir de ahí."""
+    panel = _panel(
+        "gauge",
+        titulo,
+        sql,
+        pos,
+        ayuda=ayuda,
+        opciones={
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+            "showThresholdMarkers": True,
+            "showThresholdLabels": False,
+        },
+    )
+    panel["fieldConfig"]["defaults"] |= {
+        "min": 0,
+        "max": objetivo,
+        "color": {"mode": "thresholds"},
+        "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "orange", "value": None}, {"color": "green", "value": objetivo}],
+        },
+    }
+    return panel
+
+
+def administracion() -> dict:
+    en_uso = f"ultima_actividad > now() - interval '{MINUTOS_ACCESO} minutes'"
+    paneles = [
+        # --- cuentas
+        _cifra("Cuentas", "SELECT count(*) FROM panel.cuentas", (0, 0, 4, 4)),
+        _cifra(
+            "Sesiones abiertas",
+            "SELECT count(*) FROM panel.sesiones_de_cuenta WHERE estado = 'abierta'",
+            (4, 0, 4, 4),
+            ayuda="Inicios de sesión con un token de refresco válido (ni cerrados ni caducados). "
+            "Un mismo usuario puede tener una por teléfono.",
+        ),
+        _cifra(
+            "En uso ahora",
+            f"SELECT count(*) FROM panel.sesiones_de_cuenta WHERE estado = 'abierta' AND {en_uso}",
+            (8, 0, 4, 4),
+            ayuda=f"Sesiones que han refrescado el acceso en los últimos {MINUTOS_ACCESO} minutos: "
+            "la app lo pide al usarla, así que están activas ahora o lo estuvieron hace muy poco.",
+        ),
+        _cifra(
+            "Altas en 7 días",
+            "SELECT count(*) FROM panel.cuentas WHERE creada > now() - interval '7 days'",
+            (12, 0, 4, 4),
+        ),
+        _cifra(
+            "Instalaciones",
+            "SELECT count(*) FROM panel.instalaciones",
+            (16, 0, 4, 4),
+            ayuda="Instalaciones de la app con el envío de métricas activado alguna vez. No se "
+            "pueden relacionar con las cuentas (AD-16).",
+        ),
+        _cifra(
+            "Instalaciones activas en 7 días",
+            "SELECT count(*) FROM panel.instalaciones "
+            "WHERE ultima_recepcion > now() - interval '7 days'",
+            (20, 0, 4, 4),
+            ayuda="Instalaciones que han enviado alguna búsqueda en los últimos 7 días.",
+        ),
+        # --- métricas y evaluación
+        _cifra("Búsquedas recibidas", "SELECT count(*) FROM panel.recepciones", (0, 4, 4, 4)),
+        _cifra(
+            "Eventos recibidos",
+            "SELECT coalesce(sum(eventos), 0) FROM panel.recepciones",
+            (4, 4, 4, 4),
+        ),
+        _cifra(
+            "Último lote recibido",
+            _momento("max", "recibida", "recepciones"),
+            (8, 4, 4, 4),
+            unidad="dateTimeFromNow",
+            ayuda="Cuándo llegó la última búsqueda al servidor.",
+        ),
+        _medidor(
+            f"Búsquedas de la evaluación (objetivo {OBJETIVO_V05})",
+            "SELECT coalesce(sum(busquedas), 0) FROM panel.escenarios",
+            (12, 4, 4, 4),
+            objetivo=OBJETIVO_V05,
+            ayuda=f"Búsquedas etiquetadas con un escenario. OE9 pide al menos {OBJETIVO_V05}.",
+        ),
+        _cifra(
+            "Búsqueda más antigua guardada",
+            _momento("min", "inicio", "recepciones"),
+            (16, 4, 4, 4),
+            unidad="dateTimeFromNow",
+            ayuda="Las métricas se conservan hasta cerrar la evaluación y entonces se purgan "
+            "(S09, purgar_metricas.sh).",
+        ),
+        _cifra(
+            "Base de datos",
+            "SELECT bytes FROM panel.almacenamiento WHERE tabla = '(base de datos completa)'",
+            (20, 4, 4, 4),
+            unidad="bytes",
+            decimales=1,
+            ayuda="Tamaño en disco de la base de datos completa (el VPS tiene 40 GB).",
+        ),
+        # --- evolución
+        _serie(
+            "Altas por día",
+            """
+SELECT $__timeGroup(creada, '1d') AS time, count(*) AS "Cuentas"
+FROM panel.cuentas WHERE $__timeFilter(creada)
+GROUP BY 1 ORDER BY 1""",
+            (0, 8, 8, 8),
+        ),
+        _serie(
+            "Inicios de sesión por día",
+            """
+SELECT $__timeGroup(inicio, '1d') AS time, count(*) AS "Inicios de sesión"
+FROM panel.sesiones_de_cuenta WHERE $__timeFilter(inicio)
+GROUP BY 1 ORDER BY 1""",
+            (8, 8, 8, 8),
+            ayuda="Cada inicio de sesión (o alta) en un teléfono abre una sesión nueva.",
+        ),
+        _serie(
+            "Búsquedas recibidas por día",
+            """
+SELECT $__timeGroup(recibida, '1d') AS time, count(*) AS "Búsquedas",
+       count(*) FILTER (WHERE escenario <> '(sin escenario)') AS "Con escenario"
+FROM panel.recepciones WHERE $__timeFilter(recibida)
+GROUP BY 1 ORDER BY 1""",
+            (16, 8, 8, 8),
+        ),
+        # --- detalle
+        _tabla(
+            "Sesiones de cuenta",
+            f"""
+SELECT sesion AS "Sesión", cuenta AS "Cuenta", estado AS "Estado",
+       (estado = 'abierta' AND {en_uso}) AS "En uso ahora",
+       inicio AS "Inicio", ultima_actividad AS "Última actividad", caduca AS "Caduca",
+       refrescos AS "Refrescos"
+FROM panel.sesiones_de_cuenta
+ORDER BY (estado = 'abierta') DESC, ultima_actividad DESC LIMIT 200""",
+            (0, 16, 14, 9),
+            sobrescrituras=[
+                *_si_no("En uso ahora"),
+                {
+                    "matcher": {"id": "byName", "options": "Estado"},
+                    "properties": [
+                        {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                        {
+                            "id": "mappings",
+                            "value": [
+                                {
+                                    "type": "value",
+                                    "options": {
+                                        "abierta": {"color": "green", "index": 0},
+                                        "cerrada": {"color": "text", "index": 1},
+                                        "caducada": {"color": "orange", "index": 2},
+                                    },
+                                }
+                            ],
+                        },
+                    ],
+                },
+            ],
+            ayuda="Una fila por inicio de sesión en un teléfono. «Cerrada» = el usuario salió o "
+            "se revocó por reutilizar un token de refresco; «caducada» = 30 días sin usarla. "
+            "Los tokens caducados se borran en el siguiente refresco de esa cuenta.",
+        ),
+        _tabla(
+            "Detalle de las cuentas",
+            """
+SELECT cuenta AS "Cuenta", creada AS "Alta", sesiones_abiertas AS "Sesiones abiertas",
+       ultima_actividad AS "Última actividad", con_preferencias AS "Preferencias",
+       objetos_personales AS "Objetos personales"
+FROM panel.cuentas
+ORDER BY ultima_actividad DESC NULLS LAST, creada DESC LIMIT 200""",
+            (14, 16, 10, 9),
+            sobrescrituras=_si_no("Preferencias"),
+            ayuda="Sin emails ni contenido: la cuenta se identifica con el principio de su id. "
+            "Para localizar una cuenta concreta hay que consultar la base de datos en el VPS.",
+        ),
+        _tabla(
+            "Detalle de las instalaciones",
+            """
+SELECT instalacion AS "Instalación", modelo AS "Modelo", version_app AS "Versión",
+       registrado AS "Registrada", busquedas AS "Búsquedas",
+       busquedas_con_escenario AS "Con escenario", eventos AS "Eventos",
+       ultima_busqueda AS "Última búsqueda", ultima_recepcion AS "Último envío"
+FROM panel.instalaciones
+ORDER BY ultima_recepcion DESC NULLS LAST, registrado DESC LIMIT 200""",
+            (0, 25, 24, 7),
+            ayuda="Una fila por instalación que ha activado el envío de métricas. Si alguien "
+            "borra sus métricas desde la app, su instalación desaparece de aquí.",
+        ),
+        _tabla(
+            "Escenarios de la evaluación",
+            """
+SELECT id AS "Id", nombre AS "Escenario", busquedas AS "Búsquedas",
+       encontradas AS "Encontradas", primera AS "Primera", ultima AS "Última"
+FROM panel.escenarios ORDER BY id""",
+            (0, 32, 12, 7),
+            ancha="Escenario",
+            ayuda="El id es el que elige la app en Ajustes → Evaluación. Se crean con "
+            "«python -m plataforma.escenarios crear».",
+        ),
+        _tabla(
+            "Almacenamiento",
+            """
+SELECT tabla AS "Tabla", filas AS "Filas (aprox.)", bytes AS "Tamaño"
+FROM panel.almacenamiento ORDER BY bytes DESC""",
+            (12, 32, 12, 7),
+            sobrescrituras=[
+                {
+                    "matcher": {"id": "byName", "options": "Tamaño"},
+                    "properties": [{"id": "unit", "value": "bytes"}],
+                }
+            ],
+            ayuda="Filas según las estadísticas de PostgreSQL (con unos segundos de retraso) y "
+            "tamaño con índices.",
+        ),
+        _tabla(
+            "Últimos lotes recibidos",
+            """
+SELECT recibida AS "Recibida", id::text AS "Búsqueda", instalacion AS "Instalación",
+       escenario AS "Escenario", resultado AS "Resultado", eventos AS "Eventos",
+       retraso_s AS "Retraso", modelo AS "Modelo", version_app AS "Versión"
+FROM panel.recepciones
+ORDER BY recibida DESC LIMIT 100""",
+            (0, 39, 24, 9),
+            ancha="Escenario",
+            unidades={"Retraso": "s"},  # aquí sí conviene que Grafana pase a horas o días
+            sobrescrituras=[
+                {
+                    "matcher": {"id": "byName", "options": "Búsqueda"},
+                    "properties": [
+                        {
+                            "id": "links",
+                            "value": [
+                                {
+                                    "title": "Ver el detalle de esta búsqueda",
+                                    "url": "/d/tfg-busqueda/?var-busqueda=${__value.raw}"
+                                    "&${__url_time_range}",
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+            ayuda="Retraso = desde que terminó la búsqueda hasta que llegó al servidor (la app "
+            "guarda las búsquedas y las envía cuando hay red).",
+        ),
+    ]
+    return _tablero(
+        "tfg-administracion",
+        "Administración de la plataforma",
+        "Cuentas y sesiones abiertas, instalaciones, llegada de las métricas, progreso de la "
+        "evaluación y espacio en disco. Sin emails ni contenido de los usuarios.",
+        paneles,
+        variables=[],
+    )
+
+
 # ---------------------------------------------------------------------------- salida
 
-TABLEROS = {"resultados": resultados, "rendimiento": rendimiento, "busqueda": busqueda}
+TABLEROS = {
+    "resultados": resultados,
+    "rendimiento": rendimiento,
+    "busqueda": busqueda,
+    "administracion": administracion,
+}
 
 
 def generar() -> dict[str, str]:

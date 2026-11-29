@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
-from plataforma import usuario_api
+from plataforma import lector, usuario_api
 from plataforma.api import crear_app
 from plataforma.configuracion import Ajustes
 
@@ -87,6 +87,21 @@ def motor_api(motor):
         como_api.dispose()
         with motor.begin() as conexion:
             conexion.execute(text(f'DROP OWNED BY "{usuario}"'))
+            conexion.execute(text(f'DROP ROLE "{usuario}"'))
+
+
+@pytest.fixture(scope="session")
+def motor_lector(motor):
+    """Conexión a la base de datos temporal con un usuario creado por plataforma.lector. Los
+    roles son globales al servidor PostgreSQL: se le da un nombre único y se borra al acabar."""
+    usuario, clave = f"lector_prueba_{uuid.uuid4().hex[:10]}", "clave-de-pruebas-0123456789"
+    lector.crear(motor, usuario, clave)
+    como_lector = create_engine(motor.url.set(username=usuario, password=clave))
+    try:
+        yield como_lector
+    finally:
+        como_lector.dispose()
+        with motor.begin() as conexion:
             conexion.execute(text(f'DROP ROLE "{usuario}"'))
 
 

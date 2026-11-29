@@ -411,9 +411,10 @@ iniciada no se ve nada: no hay acceso anónimo ni registro). La página de inici
 | **Resultados de las búsquedas** | Tasa de éxito, tiempo hasta encontrar el objeto (mediana y percentil 90) y hasta localizarlo, por escenario, por objeto y por origen de la consulta; resultado por escenario; búsquedas por día; avisos de obstáculos por nivel y clase; verificaciones; últimas 200 búsquedas |
 | **Rendimiento en el dispositivo** | Latencia del fotograma a la señal frente al límite de 200 ms de RNF-03 (peor percentil 95, mediana de los percentiles 95, búsquedas que lo superan), latencia por etapa, fotogramas por segundo y comparación por modelo y versión de la app |
 | **Detalle de una búsqueda** | Ficha, línea de tiempo (detecciones, avisos, verificaciones) y latencias de una búsqueda; se llega pulsando su identificador en «Últimas búsquedas» |
+| **Administración de la plataforma** | Estado de la plataforma: cuentas, sesiones abiertas y en uso, altas e inicios de sesión por día, instalaciones, llegada de los lotes y su retraso, progreso de la evaluación frente a las 60 búsquedas de OE9, escenarios con su id y espacio en disco por tabla |
 
-Los tres se filtran por intervalo de tiempo (por defecto, 90 días), **Escenario**, **Modelo** y
-**Versión**. Para la evaluación se elige el modelo del iPhone propio, lo que deja fuera los datos de
+Los tres primeros se filtran por intervalo de tiempo (por defecto, 90 días), **Escenario**,
+**Modelo** y **Versión**. Para la evaluación se elige el modelo del iPhone propio, lo que deja fuera los datos de
 ejemplo (modelo `simulado`) y cualquier envío ajeno.
 
 ### Datos de cada tipo de evento
@@ -460,6 +461,40 @@ Las vistas `panel.sesiones` y `panel.eventos` de S01 se conservan.
 | Sin estadísticas de uso ni comprobación de versiones hacia Grafana Labs | El servidor no hace llamadas a terceros |
 | Datos de ejemplo validados con los mismos esquemas que la API | Tienen la forma exacta de lo que enviará la app; se borran con una orden |
 
+### Panel de administración (migración 0004)
+
+Responde a «¿qué está pasando en la plataforma?» sin entrar por SSH. Lee seis vistas nuevas del
+esquema `panel`, con el mismo usuario de solo lectura que los demás paneles:
+
+| Vista | Una fila por | Qué da |
+|---|---|---|
+| `panel.cuentas` | cuenta | alta, sesiones abiertas, última actividad, si tiene preferencias, cuántos objetos personales |
+| `panel.sesiones_de_cuenta` | inicio de sesión en un teléfono (familia de tokens de refresco) | inicio, última actividad (último refresco), caducidad, refrescos y estado: `abierta`, `cerrada` (cerró sesión o se revocó por reutilizar un refresco) o `caducada` |
+| `panel.instalaciones` | instalación con el envío de métricas activado | modelo, versión, búsquedas (con escenario), eventos, última búsqueda y último envío |
+| `panel.recepciones` | búsqueda recibida | cuándo llegó y cuánto tardó desde que terminó (cola de envío de la app) |
+| `panel.escenarios` | escenario | id (el que se elige en la app), búsquedas, encontradas, primera y última |
+| `panel.almacenamiento` | tabla | filas según las estadísticas de PostgreSQL y tamaño con índices; más el total de la base de datos |
+
+**«Usuarios conectados».** El servidor no mantiene conexiones abiertas con la app: lo más parecido
+es una sesión **abierta** (tiene un refresco válido) y **en uso ahora** (ha refrescado el acceso en
+los últimos 15 minutos, que es lo que dura el token de acceso; la app lo renueva al usarla).
+
+Decisiones:
+
+- **Grafana y no una web de administración propia.** Grafana ya tiene inicio de sesión, está
+  detrás de Caddy y sus paneles se generan desde `plataforma/paneles.py`. Una web propia en la API
+  exigiría un rol de administrador, otro inicio de sesión y protección CSRF: más superficie de
+  ataque para algo que solo consulta. Desde el panel **no se puede cambiar nada** (ni borrar cuentas
+  ni cerrar sesiones): eso se sigue haciendo por consola en el VPS.
+- **Sin datos personales.** Las vistas no tienen email, hashes ni el alias o la descripción de los
+  objetos personales (solo cuántos hay). Una cuenta, una sesión o una instalación se identifican
+  con los 8 primeros caracteres de su id. Para atender una petición sobre una cuenta concreta hay
+  que consultar la base de datos en el VPS.
+- **Cuentas y métricas siguen sin cruzarse** (AD-16): las vistas de cuentas no tienen columnas de
+  métricas ni al revés, y las tablas siguen sin claves entre los dos grupos. Una prueba lo comprueba.
+- **Sin variables de filtro.** Es el estado actual: el intervalo de tiempo solo afecta a las tres
+  series por día.
+
 ### Limitaciones conocidas de los paneles
 
 - **Aún no hay datos reales**: la app ya registra y envía (D12), pero el iPhone no alcanza la
@@ -474,6 +509,13 @@ Las vistas `panel.sesiones` y `panel.eventos` de S01 se conservan.
 - Quien entra en Grafana puede cambiar el valor de una variable en la URL y con ello el SQL que se
   ejecuta; por eso el usuario de la base de datos solo puede leer las vistas.
 - Sin alertas: los paneles se consultan, no avisan.
+- Administración: los intentos de inicio de sesión fallidos, los 429 del límite por IP y los
+  errores de la API no se ven, porque no se guardan en la base de datos (el límite vive en memoria
+  y los registros de acceso están en journald). Tampoco se ve si la recepción de métricas está
+  cerrada (`METRICAS_CERRADAS`, variable de entorno de la API).
+- «En uso ahora» es una aproximación: una sesión que refrescó hace 14 minutos y se cerró la app
+  sigue contando hasta que pasan los 15.
+- Las filas de «Almacenamiento» llegan con unos segundos de retraso (estadísticas de PostgreSQL).
 
 ## Modelo de datos
 

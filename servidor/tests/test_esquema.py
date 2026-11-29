@@ -403,6 +403,13 @@ def test_las_vistas_no_exponen_tokens_ni_datos_de_cuenta(motor):
         "detecciones",
         "avisos",
         "verificaciones",
+        # migración 0004 (panel de administración)
+        "cuentas",
+        "sesiones_de_cuenta",
+        "instalaciones",
+        "recepciones",
+        "escenarios",
+        "almacenamiento",
     }
     for vista in vistas:
         columnas = {c["name"] for c in insp.get_columns(vista, schema="panel")}
