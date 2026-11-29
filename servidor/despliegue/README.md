@@ -91,6 +91,19 @@ aplican solas). Crear un escenario de evaluación:
 ssh tfg-vps 'cd plataforma && docker compose --env-file .env run --rm migraciones python -m plataforma.escenarios crear "gafas sobre la mesa"'
 ```
 
+Escenarios creados en el VPS el 2026-11-29 para V05 (D17), uno por condición; la ubicación de cada
+intento la recoge la hoja del sorteo, no el escenario:
+
+| id | Escenario |
+|---|---|
+| 1 | V05 · guiado de la app |
+| 2 | V05 · descripción puntual |
+| 3 | V05 · objetos parecidos, con comprobación |
+| 4 | V05 · objetos parecidos, sin comprobación |
+
+No hay orden para borrarlos ni renombrarlos: si hiciera falta, con `psql` y solo mientras no tengan
+búsquedas.
+
 Cierre de la evaluación (no se puede deshacer; antes, analizar los resultados):
 
 ```bash

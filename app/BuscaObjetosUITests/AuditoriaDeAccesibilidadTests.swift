@@ -3,7 +3,7 @@
 //
 // Auditoría automática de accesibilidad (D11): recorre la app entera en el simulador como lo haría
 // un usuario (bienvenida de 5 pasos, alta de una cuenta, pantalla de búsqueda, ajustes, mis objetos,
-// privacidad, consentimiento de métricas, cuenta y borrado) y en cada pantalla ejecuta la auditoría
+// privacidad, consentimiento de métricas, evaluación con el modo de pruebas, cuenta y borrado) y en cada pantalla ejecuta la auditoría
 // de Xcode (`performAccessibilityAudit`, el mismo motor que el Accessibility Inspector): contraste,
 // elementos sin descripción, zonas táctiles pequeñas, texto recortado, Dynamic Type, rasgos…
 //
@@ -113,15 +113,52 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
         esperar(app.navigationBars["Privacidad"], "privacidad")
         auditar(app, "Privacidad" + sufijo)
         let envio = app.switches["Enviar métricas anónimas"]
+        // Si una pasada anterior lo dejó activado, se desactiva primero (eso no pide nada).
+        if (envio.value as? String) == "1" { pulsar(envio, enX: 0.92) }
         pulsar(envio, enX: 0.92)  // el interruptor, a la derecha de la fila
         esperar(app.navigationBars["Enviar métricas"], "consentimiento")
         auditar(app, "Consentimiento de métricas" + sufijo)
-        pulsar(app.navigationBars["Enviar métricas"].buttons["Cancelar"])
+        // Se acepta: la pantalla de evaluación lo necesita para leer los escenarios. Con letra AX5
+        // el texto informativo es muy largo y el botón queda a más de seis deslizamientos.
+        let aceptar = app.buttons["Aceptar y activar el envío"]
+        for _ in 0..<30 where !(aceptar.exists && aceptar.isHittable) { app.swipeUp() }
+        pulsar(aceptar)
         pulsar(enlace(app, "Privacidad de la cuenta"))
         esperar(app.navigationBars["Privacidad de la cuenta"], "texto informativo")
         auditar(app, "Texto informativo de la cuenta" + sufijo)
         volver(app)
         volver(app)
+
+        // Evaluación (D17): solo con el modo de pruebas. Lee los escenarios de la API local (los de
+        // ejemplo de plataforma.ejemplo o cualquiera creado con plataforma.escenarios).
+        pulsar(app.switches["Modo de pruebas"], enX: 0.92)
+        pulsar(enlace(app, "Evaluación"))
+        esperar(app.navigationBars["Evaluación"], "evaluación")
+        let ninguno = app.buttons["Ninguno (uso normal)"]
+        buscar(ninguno, "lista de escenarios")
+        auditar(app, "Evaluación, arriba" + sufijo)
+        app.swipeUp()
+        auditar(app, "Evaluación, desplazada" + sufijo)
+        app.swipeDown()
+        // Elegir uno lo marca y Ajustes lo muestra como valor de «Evaluación»; después se quita.
+        // Solo los botones del formulario: detrás de la hoja está el panel del modo de pruebas.
+        let escenarios = app.collectionViews.buttons.allElementsBoundByIndex.filter {
+            $0.frame.minY > ninguno.frame.minY && $0.label != "Preparar la exportación"
+        }
+        if let elegido = escenarios.first {
+            let nombre = elegido.label
+            pulsar(elegido)
+            XCTAssertTrue(elegido.isSelected, "escenario marcado")
+            volver(app)
+            buscar(enlace(app, "Evaluación"), "fila de evaluación")
+            XCTAssertTrue(enlace(app, "Evaluación").label.contains(nombre), "Ajustes muestra el escenario: \(nombre)")
+            pulsar(enlace(app, "Evaluación"))
+            pulsar(app.buttons["Ninguno (uso normal)"])
+        } else {
+            XCTFail("La API local no tiene escenarios")
+        }
+        volver(app)
+        pulsar(app.switches["Modo de pruebas"], enX: 0.92)
 
         pulsar(enlace(app, "Cuenta"))
         esperar(app.navigationBars["Cuenta"], "cuenta abierta")
@@ -149,6 +186,10 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
          "Con letra AX5 la prueba desplaza el formulario y el primer párrafo queda medio oculto bajo la cabecera (captura); es texto negro sobre blanco"),
         ("Mis objetos (AX5)", .contrast, "Aún no has guardado", "",
          "Fila fuera de la pantalla, bajo el borde inferior; desplazada a la vista («Mis objetos, desplazada (AX5)») pasa la auditoría"),
+        ("Evaluación, arriba", .contrast, "Fichero JSON", "",
+         "Pie de la última sección, bajo el desenfoque del borde inferior de iOS 26; desplazado a la vista («Evaluación, desplazada») pasa la auditoría"),
+        ("Evaluación, desplazada", .contrast, "", "",
+         "Al desplazar, la primera sección queda bajo el desenfoque de la barra de navegación de iOS 26 (captura); sin desplazar, las mismas filas pasan la auditoría («Evaluación, arriba»)"),
         ("Privacidad", .contrast, "·Métricas·", "",
          "Primer encabezado, bajo el desenfoque del borde de la barra de navegación de iOS 26; su color da 7,5:1 sobre el fondo"),
     ]

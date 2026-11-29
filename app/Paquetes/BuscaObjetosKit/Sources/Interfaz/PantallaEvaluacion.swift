@@ -21,17 +21,15 @@ struct PantallaEvaluacion: View {
         Form {
             Section {
                 FilaConValor("Escenario actual", valor: metricas.escenario?.nombre ?? "Ninguno")
-                if metricas.envioDisponible {
-                    Button {
+                // Sin botones desactivados: su gris no llega al contraste de WCAG (auditoría D11). Lo que
+                // no se puede hacer no aparece y el pie explica por qué.
+                if metricas.envioDisponible, metricas.envioActivo {
+                    // Sin indicador de carga: la auditoría lo marca con letra de accesibilidad; el texto
+                    // del botón ya dice que está en marcha.
+                    Button(cargando ? "Un momento…" : "Leer los escenarios del servidor") {
                         Task { await cargar() }
-                    } label: {
-                        HStack {
-                            Text(cargando ? "Un momento…" : "Leer los escenarios del servidor")
-                            Spacer()
-                            if cargando { ProgressView() }
-                        }
                     }
-                    .disabled(cargando || !metricas.envioActivo)
+                    .disabled(cargando)
                 }
                 if let aviso {
                     Text(aviso).textoDeApoyo()
@@ -39,7 +37,9 @@ struct PantallaEvaluacion: View {
             } header: {
                 Text("Escenario de evaluación").textoDeApoyo()
             } footer: {
-                Text(metricas.envioActivo
+                Text(!metricas.envioDisponible
+                     ? "Esta versión de la app no tiene servidor: se puede elegir un escenario ya leído, pero no leer otros."
+                     : metricas.envioActivo
                      ? "Las búsquedas que empiecen a partir de ahora se guardan con el escenario elegido. Los escenarios se crean en el servidor."
                      : "Para leer los escenarios hay que activar el envío de métricas en Ajustes → Privacidad.")
                     .textoDeApoyo()
@@ -56,16 +56,14 @@ struct PantallaEvaluacion: View {
 
             Section {
                 FilaConValor("Búsquedas guardadas en el teléfono", valor: "\(metricas.estado.recuento.total)")
-                Button {
-                    Task { await exportar() }
-                } label: {
-                    HStack {
-                        Text(exportando ? "Preparando…" : "Preparar la exportación")
-                        Spacer()
-                        if exportando { ProgressView() }
+                if metricas.estado.recuento.total > 0 {
+                    Button(exportando ? "Preparando…" : "Preparar la exportación") {
+                        Task { await exportar() }
                     }
+                    .disabled(exportando)
+                } else {
+                    Text("Aún no hay búsquedas guardadas que exportar.").textoDeApoyo()
                 }
-                .disabled(exportando || metricas.estado.recuento.total == 0)
                 if let fichero {
                     ShareLink(item: fichero) {
                         Label("Compartir \(fichero.lastPathComponent)", systemImage: "square.and.arrow.up")

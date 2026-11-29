@@ -83,6 +83,23 @@ aceptadas, todas falsos positivos comprobados:
 Sin incidencias en ninguna pasada: pantalla de búsqueda (zona táctil y botón de Ajustes de
 56 × 56 pt), zonas táctiles, rasgos y detección de elementos.
 
+### Ampliación con la pantalla de evaluación (D17, 2026-11-29)
+
+El recorrido acepta ahora el envío de métricas, activa el modo de pruebas y entra en Ajustes →
+Evaluación: la audita sin desplazar y desplazada, elige un escenario leído de la API local y
+comprueba que queda marcado y que Ajustes lo muestra. La primera pasada encontró dos fallos reales
+en la pantalla nueva, corregidos antes del commit:
+
+| Hallazgo | Corrección |
+|---|---|
+| Botones desactivados («Leer los escenarios» sin envío activado, «Preparar la exportación» sin búsquedas) con el gris del sistema, por debajo de 4,5:1 | Lo que no se puede hacer no se muestra: el pie explica cómo activarlo o una fila de texto dice que no hay nada que exportar |
+| Con letra AX5, avisos de Dynamic Type y de texto recortado en un elemento sin etiqueta | Se quitan los indicadores de carga de los botones; el texto del botón ya dice «Un momento…» |
+
+Se aceptan dos incidencias de contraste más, del mismo tipo que la de Privacidad: el pie de la
+última sección bajo el desenfoque del borde inferior y la primera sección bajo el desenfoque de la
+barra superior al desplazar. En las dos, la misma fila pasa la auditoría cuando está a la vista.
+**Las dos pasadas vuelven a superar la auditoría.**
+
 ## 2. Revisión manual del código
 
 Comprobado contra las reglas de `GUIA_INTERACCION.md` §5 en todas las pantallas:
