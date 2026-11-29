@@ -62,6 +62,7 @@ struct PanelDePruebas: View {
         } else {
             texto += " · sin plataforma configurada"
         }
+        if let escenario = metricas.escenario { texto += "\nEscenario: \(escenario.nombre)" }
         if let ultima = metricas.estado.ultimaBusqueda { texto += "\nÚltima: \(ultima)" }
         if let envio = metricas.estado.ultimoEnvio { texto += "\nEnvío: \(envio)" }
         return texto

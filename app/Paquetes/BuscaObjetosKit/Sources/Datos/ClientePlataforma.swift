@@ -35,6 +35,17 @@ public struct RespuestaDeLote: Codable, Equatable, Sendable {
     }
 }
 
+/// Escenario de las pruebas de evaluación (V05), dado de alta por el supervisor en el servidor.
+public struct EscenarioDeEvaluacion: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public var id: Int
+    public var nombre: String
+
+    public init(id: Int, nombre: String) {
+        self.id = id
+        self.nombre = nombre
+    }
+}
+
 public protocol ServicioDeMetricas: Sendable {
     /// Registra la instalación y devuelve su token de dispositivo (solo se entrega aquí).
     func registrarDispositivo(modelo: String, versionApp: String) async throws -> String
@@ -42,6 +53,8 @@ public protocol ServicioDeMetricas: Sendable {
     func enviarLote(_ cuerpo: Data, token: String) async throws -> RespuestaDeLote
     /// Borra del servidor la instalación con todas sus búsquedas (D16).
     func suprimirDispositivo(token: String) async throws
+    /// Escenarios de evaluación con los que se pueden etiquetar las búsquedas (D17).
+    func escenarios(token: String) async throws -> [EscenarioDeEvaluacion]
 }
 
 public struct ClientePlataforma: ServicioDeMetricas {
@@ -85,6 +98,12 @@ public struct ClientePlataforma: ServicioDeMetricas {
 
     public func suprimirDispositivo(token: String) async throws {
         _ = try await pedir("DELETE", "v1/dispositivos/yo", cuerpo: nil, token: token)
+    }
+
+    public func escenarios(token: String) async throws -> [EscenarioDeEvaluacion] {
+        let datos = try await pedir("GET", "v1/escenarios", cuerpo: nil, token: token)
+        guard let lista = try? JSONDecoder().decode([EscenarioDeEvaluacion].self, from: datos) else { throw ErrorDePlataforma.red }
+        return lista
     }
 
     func pedir(_ metodo: String, _ ruta: String, cuerpo: Data?, token: String?) async throws -> Data {

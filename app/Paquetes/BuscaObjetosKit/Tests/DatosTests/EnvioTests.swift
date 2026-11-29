@@ -55,6 +55,18 @@ actor ServidorSimulado: ServicioDeMetricas {
         suprimidos.append(token)
         guardadas.removeAll()
     }
+
+    var listaDeEscenarios: [EscenarioDeEvaluacion] = []
+    /// Tokens con los que se han pedido los escenarios; los de `tokensCaducados` responden 401.
+    private(set) var peticionesDeEscenarios: [String] = []
+    var tokensCaducados: Set<String> = []
+    func ponerEscenarios(_ lista: [EscenarioDeEvaluacion]) { listaDeEscenarios = lista }
+    func caducar(_ token: String) { tokensCaducados.insert(token) }
+    func escenarios(token: String) async throws -> [EscenarioDeEvaluacion] {
+        peticionesDeEscenarios.append(token)
+        if tokensCaducados.contains(token) { throw ErrorDePlataforma.noAutorizado }
+        return listaDeEscenarios
+    }
 }
 
 final class Reloj: @unchecked Sendable {

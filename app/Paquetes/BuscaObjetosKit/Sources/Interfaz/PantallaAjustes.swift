@@ -2,7 +2,8 @@
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
 // Ajustes (D18): voz, sonido y vibración; cuenta (D13); privacidad (D16: envío y borrado de las
-// métricas y textos informativos); ayuda; modo de pruebas. Formulario estándar de SwiftUI:
+// métricas y textos informativos); ayuda; modo de pruebas y, con él, evaluación (D17: escenario y
+// exportación de las métricas). Formulario estándar de SwiftUI:
 // VoiceOver lo recorre de arriba abajo, cada control tiene etiqueta y los deslizadores dicen su
 // valor en palabras. Se cierra con «Listo» o con el gesto de escape de VoiceOver (Z con dos dedos).
 
@@ -105,11 +106,18 @@ struct PantallaAjustes: View {
 
                 Section {
                     Toggle("Modo de pruebas", isOn: $ajustes.modoDePruebas)
+                    if ajustes.modoDePruebas, let metricas = coordinador.metricasLocales {
+                        NavigationLink {
+                            PantallaEvaluacion(metricas: metricas)
+                        } label: {
+                            FilaConValor("Evaluación", valor: metricas.escenario?.nombre ?? "Sin escenario")
+                        }
+                    }
                 } header: {
                     Text("Desarrollo")
                         .textoDeApoyo()
                 } footer: {
-                    Text("Muestra el panel de diagnóstico, el selector de objetos y la caja del detector. Es para el desarrollo de la app.")
+                    Text("Muestra el panel de diagnóstico, el selector de objetos, la caja del detector y la evaluación (escenario de las pruebas y exportación de las métricas). Es para el desarrollo de la app.")
                         .textoDeApoyo()
                 }
 

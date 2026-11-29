@@ -176,6 +176,23 @@ struct ExtremoAExtremoTests {
             try await cliente.enviarLote(CodificacionDeMetricas.lote([try CodificacionDeMetricas.codificar(trampa)]), token: token)
         }
 
+        // Escenarios (D17): la lista se lee con el token de dispositivo; una búsqueda etiquetada con
+        // uno que existe se admite y con uno que no existe se rechaza el lote.
+        let escenarios = try await cliente.escenarios(token: token)
+        if let escenario = escenarios.first {
+            var etiquetada = sesiones[0]
+            etiquetada.id = UUID()
+            etiquetada.escenarioID = escenario.id
+            #expect(try await cliente.enviarLote(CodificacionDeMetricas.lote([try CodificacionDeMetricas.codificar(etiquetada)]),
+                                                 token: token) == RespuestaDeLote(aceptadas: 1, repetidas: 0))
+        }
+        var inexistente = sesiones[0]
+        inexistente.id = UUID()
+        inexistente.escenarioID = (escenarios.map(\.id).max() ?? 0) + 1_000_000
+        await #expect(throws: ErrorDePlataforma.rechazado(codigo: "escenario_desconocido")) {
+            try await cliente.enviarLote(CodificacionDeMetricas.lote([try CodificacionDeMetricas.codificar(inexistente)]), token: token)
+        }
+
         // Supresión: el token deja de valer.
         try await cliente.suprimirDispositivo(token: token)
         await #expect(throws: ErrorDePlataforma.noAutorizado) { try await cliente.enviarLote(lote, token: token) }

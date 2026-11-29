@@ -188,6 +188,20 @@ public actor ColaDeEnvio {
         return .suprimida
     }
 
+    /// Escenarios de evaluación del servidor (D17). Usa el token de la instalación (la registra si
+    /// aún no lo estaba), así que solo se pide con el envío activado: sin consentimiento no se habla
+    /// con el servidor. Con un token que ya no vale se registra otra instalación y se reintenta una vez.
+    public func escenarios() async throws -> [EscenarioDeEvaluacion] {
+        guard activo() else { throw ErrorDePlataforma.noAutorizado }
+        while enviando { try? await Task.sleep(for: .milliseconds(50)) }
+        do {
+            return try await servicio.escenarios(token: try await tokenDeDispositivo())
+        } catch ErrorDePlataforma.noAutorizado {
+            secretos.borrar(ClaveDeSecreto.tokenDeDispositivo)
+            return try await servicio.escenarios(token: try await tokenDeDispositivo())
+        }
+    }
+
     /// Token guardado en el llavero o, si no hay, el de una instalación recién registrada.
     private func tokenDeDispositivo() async throws -> String {
         if let token = secretos.leer(ClaveDeSecreto.tokenDeDispositivo) { return token }

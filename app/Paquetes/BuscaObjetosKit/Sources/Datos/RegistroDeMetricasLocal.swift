@@ -41,6 +41,22 @@ public struct AjustesDeMetricas: @unchecked Sendable {
         }
     }
 
+    /// Escenario de evaluación elegido (D17): se recuerda entre arranques, para que una tanda de
+    /// pruebas de V05 no pierda la etiqueta si la app se cierra.
+    public var escenario: EscenarioDeEvaluacion? {
+        get {
+            guard let id = preferencias.object(forKey: Self.claveEscenarioID) as? Int,
+                  let nombre = preferencias.string(forKey: Self.claveEscenarioNombre) else { return nil }
+            return EscenarioDeEvaluacion(id: id, nombre: nombre)
+        }
+        nonmutating set {
+            preferencias.set(newValue?.id, forKey: Self.claveEscenarioID)
+            preferencias.set(newValue?.nombre, forKey: Self.claveEscenarioNombre)
+        }
+    }
+
+    static let claveEscenarioID = "metricas.escenario.id"
+    static let claveEscenarioNombre = "metricas.escenario.nombre"
     static let claveVersion = "metricas.consentimiento.version"
     static let claveFecha = "metricas.consentimiento.fecha"
 
@@ -71,8 +87,13 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     public private(set) var estado = EstadoDeMetricas()
     /// Hay plataforma configurada a la que enviar.
     public let envioDisponible: Bool
-    /// Escenario de evaluación con el que se etiquetan las búsquedas (V05); nil fuera de las pruebas.
-    public var escenarioID: Int?
+    /// Escenario de evaluación con el que se etiquetan las búsquedas que empiecen (V05, D17); nil
+    /// fuera de las pruebas. Se cambia con `elegirEscenario(_:)`.
+    public private(set) var escenario: EscenarioDeEvaluacion? {
+        didSet { ajustes.escenario = escenario }
+    }
+    /// Escenarios leídos del servidor la última vez (`cargarEscenarios()`).
+    public private(set) var escenariosDisponibles: [EscenarioDeEvaluacion] = []
     /// Envío opcional de las métricas (desactivado por defecto). Al activarlo se envía lo pendiente.
     /// Se cambia con `activarEnvio(aceptando:)` y `desactivarEnvio()` (D16: solo con consentimiento).
     public private(set) var envioActivo: Bool {
@@ -107,6 +128,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         self.reloj = reloj
         self.fecha = fecha
         envioDisponible = cola != nil
+        escenario = ajustes.escenario
         // Solo sigue activo si se aceptó el texto informativo vigente (D16). Un envío activado antes
         // de que existiera el texto, o con una versión anterior, se desactiva y hay que volver a aceptarlo.
         envioActivo = ajustes.envioActivo && ajustes.consentimiento?.version == TextoDePrivacidad.version
@@ -122,7 +144,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     public func iniciarBusqueda(_ consulta: ConsultaDeObjeto, preparacion: [EtapaDeLatencia: Double]) {
         finalizarBusqueda(.cancelado)
         cronometro = RelojDeBusqueda(inicio: reloj())
-        var nuevo = GrabadorDeSesion(inicio: fecha(), consulta: consulta, escenarioID: escenarioID)
+        var nuevo = GrabadorDeSesion(inicio: fecha(), consulta: consulta, escenarioID: escenario?.id)
         for (etapa, ms) in preparacion { nuevo.latencia(etapa, milisegundos: ms) }
         grabador = nuevo
     }
@@ -224,6 +246,44 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         estado = EstadoDeMetricas()
         await actualizarRecuento()
         return nil
+    }
+
+    // MARK: - Evaluación (D17)
+
+    /// Etiqueta con este escenario las búsquedas que empiecen a partir de ahora (nil: ninguno). La
+    /// búsqueda en curso conserva el suyo.
+    public func elegirEscenario(_ nuevo: EscenarioDeEvaluacion?) {
+        escenario = nuevo
+    }
+
+    /// Lee del servidor los escenarios de evaluación. Necesita el envío activado (usa el token de
+    /// la instalación). Devuelve el motivo si no se pudo, para decírselo al usuario; nil si fue bien.
+    /// Si el escenario elegido ya no existe en el servidor se quita, porque el servidor rechazaría
+    /// las búsquedas etiquetadas con él.
+    public func cargarEscenarios() async -> String? {
+        guard let cola else { return "Esta versión de la app no tiene servidor." }
+        guard envioActivo else { return "Activa antes el envío de métricas en Privacidad." }
+        do {
+            escenariosDisponibles = try await cola.escenarios()
+        } catch let error as ErrorDePlataforma {
+            return "No se han podido leer los escenarios (\(Self.motivo(error)))."
+        } catch {
+            return "No se han podido leer los escenarios."
+        }
+        if let escenario, !escenariosDisponibles.contains(where: { $0.id == escenario.id }) {
+            self.escenario = nil
+            return "El escenario «\(escenario.nombre)» ya no existe en el servidor; se ha quitado."
+        }
+        return nil
+    }
+
+    /// Escribe en un fichero JSON todas las búsquedas guardadas en el teléfono (enviadas o no) y
+    /// devuelve su dirección para compartirlo. nil si no hay almacén.
+    public func exportar(versionApp: String) async throws -> URL? {
+        guard let almacen else { return nil }
+        await guardado?.value
+        let exportacion = ExportacionDeMetricas(sesiones: try await almacen.todas(), exportado: fecha(), versionApp: versionApp)
+        return try exportacion.escribir()
     }
 
     // MARK: - Envío

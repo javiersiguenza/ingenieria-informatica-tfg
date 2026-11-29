@@ -69,6 +69,7 @@ separada del código que usa ARKit, Core Haptics o AVFoundation.
 | GrabadorDeSesion, ResumenDeLatencias, SesionDeMetricas | Datos | Hecho, con pruebas (lógica pura): cada búsqueda se resume en el JSON que admite la plataforma: latencia por etapa (n, media, p50, p95, máximo; `total` = de la captura del fotograma a la señal), hitos (localizado, perdido, recuperado, alcance), avisos de obstáculos y rachas del filtro de tamaño. Nunca imágenes, audio ni lo dicho por el usuario; el nombre del objeto solo si es del diccionario | D12 |
 | AlmacenSwiftData, ColaDeEnvio, ClientePlataforma, Llavero, RegistroDeMetricasLocal | Datos | Hecho, con pruebas (salvo el llavero, que solo existe en el dispositivo): las búsquedas se guardan en el teléfono sin red ni cuenta (SwiftData, fuera de la copia de iCloud); el envío es opcional y está desactivado por defecto; lotes de ≤ 20 búsquedas y < 1,5 MB, reintentos con espera creciente, token de dispositivo en el llavero. Sin `PLATAFORMA_URL` solo se guarda. Envío real desde el iPhone comprobado en S06 | D12 |
 | TextoDePrivacidad, PantallaPrivacidad | Datos, Interfaz | Hecho, con pruebas de lógica (consentimiento y borrado con un servidor simulado; contenido del art. 13 en los textos). Ajustes → Privacidad: el envío solo se activa tras aceptar el texto informativo (se guarda su versión y la fecha; si el texto cambia, el envío se desactiva hasta volver a aceptarlo); desactivarlo es un toque; «Borrar mis métricas» desactiva el envío, borra la instalación en el servidor (`DELETE /v1/dispositivos/yo`, el 401 cuenta como ya borrada) y después el teléfono; si el servidor no responde no borra nada del teléfono. El alta muestra el resumen y el texto completo de la cuenta. Sin probar en el iPhone ni con VoiceOver | D16 |
+| ExportacionDeMetricas, PantallaEvaluacion | Datos, Interfaz | Hecho, con pruebas de lógica (servidor simulado). Ajustes → Evaluación, solo con el modo de pruebas: escenario de evaluación leído de `GET /v1/escenarios` (necesita el envío activado; se recuerda entre arranques; uno que ya no existe en el servidor se quita) con el que se etiquetan las búsquedas que empiecen; exportación a JSON de todas las búsquedas guardadas, con el formato de los lotes, para compartirla con la hoja de compartir de iOS. Sin probar en el iPhone | D17 |
 | ClienteDeCuenta, GestorDeCuenta, GestorDeVocabulario, PreparadorDeObjetoPersonal, PantallaCuenta, PantallaMisObjetos | Datos / Consulta / Interfaz | Hecho (D13), con pruebas: cuenta, preferencias y vocabulario personal sincronizados |
 | CoordinadorDeBusqueda | Interfaz | Obstáculos + búsqueda por voz (D07) o con selector (modo de pruebas) + estado «fuera de encuadre» con el ancla 3D + registro de métricas de cada búsqueda (D12) + fin de la búsqueda (D15): termina con «encontrado» solo si el usuario lo confirma, «tiempo» a los 3 min y «cancelado» en los demás casos | D07–D10, D12, D15 |
 | VigilanteDeFin, FinDeBusqueda | Nucleo | Hecho (D15), con pruebas: pregunta «¿Lo tienes?» y pausa el guiado si algo tapa el objeto al alcance (LiDAR más cerca que su ancla) o si el objeto se mueve > 10 cm en modo inspección; sin respuesta, reanuda al volver a verlo tras 5 s o a los 15 s; no vuelve a preguntar en 10 s. Nunca termina la búsqueda por su cuenta | D15 |
@@ -90,6 +91,17 @@ rechazo de texto libre y supresión), desde el simulador:
 cd servidor && set -a && . ./.env && set +a && uv run uvicorn plataforma.api:crear_app --factory --port 8000
 cd app/Paquetes/BuscaObjetosKit && TEST_RUNNER_PLATAFORMA_URL=http://127.0.0.1:8000 xcodebuild test -scheme BuscaObjetosKit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:DatosTests/ExtremoAExtremoTests
 ```
+
+### Evaluación (D17)
+
+Para las pruebas de escenarios (V05): crear los escenarios en el servidor
+(`python -m plataforma.escenarios crear "…"`, ver `servidor/README.md`), activar en la app el modo
+de pruebas y el envío de métricas, y elegir el escenario en Ajustes → Evaluación antes de cada tanda.
+Las búsquedas que empiecen desde ese momento llevan `escenario_id` y los paneles las separan por
+escenario. Desde la misma pantalla, «Preparar la exportación» escribe
+`metricas-AAAAMMDD-HHmm.json` (formato 1: `formato`, `exportado`, `version_app` y `sesiones`, cada
+una con el mismo JSON que un lote) y lo ofrece para compartir (AirDrop al Mac, Archivos…). Sirve
+para analizar V01 y V05 sin depender de la plataforma; las búsquedas sin terminar no se exportan.
 
 Si la app cambia el contenido de un evento hay que regenerar el lote de contrato que comparten las
 pruebas de la app y las del servidor (`servidor/tests/contrato/lote_de_la_app.json`) con
