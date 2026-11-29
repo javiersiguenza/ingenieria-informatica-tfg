@@ -47,7 +47,14 @@ actor ServidorSimulado: ServicioDeMetricas {
         return RespuestaDeLote(aceptadas: nuevas, repetidas: ids.count - nuevas)
     }
 
-    func suprimirDispositivo(token: String) async throws {}
+    private(set) var suprimidos: [String] = []
+    var errorDeSupresion: ErrorDePlataforma?
+    func fallarSupresion(_ error: ErrorDePlataforma?) { errorDeSupresion = error }
+    func suprimirDispositivo(token: String) async throws {
+        if let errorDeSupresion { throw errorDeSupresion }
+        suprimidos.append(token)
+        guardadas.removeAll()
+    }
 }
 
 final class Reloj: @unchecked Sendable {
@@ -308,7 +315,7 @@ struct ColaTests {
 struct RegistroLocalTests {
     final class Cronometro { var t: TimeInterval = 100 }
 
-    static func preferencias() -> UserDefaults {
+    nonisolated static func preferencias() -> UserDefaults {
         let nombre = "pruebas.\(UUID().uuidString)"
         let p = UserDefaults(suiteName: nombre)!
         p.removePersistentDomain(forName: nombre)
@@ -322,12 +329,127 @@ struct RegistroLocalTests {
         #expect(registro.envioDisponible == false)
     }
 
-    @Test func laPreferenciaDeEnvioSeRecuerda() {
+    /// Registro con almacén en memoria, servidor simulado y llavero en memoria.
+    @MainActor
+    struct Montaje {
+        let almacen: AlmacenSwiftData
+        let servidor = ServidorSimulado()
+        let secretos = SecretosEnMemoria()
+        let preferencias: UserDefaults
+        let cola: ColaDeEnvio
+        let registro: RegistroDeMetricasLocal
+
+        init(preferencias: UserDefaults = RegistroLocalTests.preferencias()) throws {
+            almacen = try AlmacenSwiftData.enMemoria()
+            self.preferencias = preferencias
+            let ajustes = AjustesDeMetricas(preferencias: preferencias)
+            cola = ColaDeEnvio(almacen: almacen, servicio: servidor, secretos: secretos,
+                               dispositivo: DatosDeDispositivo(modelo: "iPhone15,3", versionApp: "1.0 (1)"),
+                               activo: { ajustes.envioActivo })
+            registro = RegistroDeMetricasLocal(almacen: almacen, cola: cola, ajustes: ajustes)
+        }
+
+        func buscar(_ n: Int) async {
+            for _ in 0..<n {
+                registro.iniciarBusqueda(Ejemplos.gafas, preparacion: [:])
+                registro.finalizarBusqueda(.cancelado)
+            }
+            await registro.esperarGuardado()
+        }
+    }
+
+    @Test func laPreferenciaDeEnvioSeRecuerdaConElConsentimiento() throws {
         let preferencias = Self.preferencias()
-        let registro = RegistroDeMetricasLocal(almacen: nil, cola: nil, ajustes: AjustesDeMetricas(preferencias: preferencias))
-        registro.envioActivo = true
-        #expect(AjustesDeMetricas(preferencias: preferencias).envioActivo)
-        #expect(RegistroDeMetricasLocal(almacen: nil, cola: nil, ajustes: AjustesDeMetricas(preferencias: preferencias)).envioActivo)
+        let m = try Montaje(preferencias: preferencias)
+        m.registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        let ajustes = AjustesDeMetricas(preferencias: preferencias)
+        #expect(ajustes.envioActivo)
+        #expect(ajustes.consentimiento?.version == TextoDePrivacidad.version)
+        #expect(try Montaje(preferencias: preferencias).registro.envioActivo)
+    }
+
+    @Test func sinPlataformaNoSePuedeActivar() {
+        let registro = RegistroDeMetricasLocal(almacen: nil, cola: nil, ajustes: AjustesDeMetricas(preferencias: Self.preferencias()))
+        registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        #expect(registro.envioActivo == false)
+    }
+
+    @Test func unEnvioActivadoSinElTextoVigenteSeDesactiva() throws {
+        // Como en el iPhone del autor: activado antes de D16, sin consentimiento guardado.
+        let preferencias = Self.preferencias()
+        let ajustes = AjustesDeMetricas(preferencias: preferencias)
+        ajustes.envioActivo = true
+        #expect(try Montaje(preferencias: preferencias).registro.envioActivo == false)
+        ajustes.envioActivo = true
+        ajustes.consentimiento = ("2026-01-01", Date())
+        #expect(try Montaje(preferencias: preferencias).registro.envioActivo == false)
+    }
+
+    @Test func desactivarRetiraElConsentimiento() throws {
+        let m = try Montaje()
+        m.registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        m.registro.desactivarEnvio()
+        let ajustes = AjustesDeMetricas(preferencias: m.preferencias)
+        #expect(ajustes.envioActivo == false)
+        #expect(ajustes.consentimiento == nil)
+    }
+
+    @Test func borrarMisMetricasLasSuprimeDelServidorYDelTelefono() async throws {
+        let m = try Montaje()
+        m.registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        await m.buscar(3)
+        #expect(await m.servidor.guardadas.count == 3)
+
+        #expect(await m.registro.borrarMisMetricas() == nil)
+        #expect(await m.servidor.suprimidos == ["token-1"])
+        #expect(try await m.almacen.recuento().total == 0)
+        #expect(m.registro.estado == EstadoDeMetricas())
+        #expect(m.secretos.leer(ClaveDeSecreto.tokenDeDispositivo) == nil)
+        #expect(m.registro.envioActivo == false)
+        #expect(AjustesDeMetricas(preferencias: m.preferencias).consentimiento == nil)
+
+        // Lo que se busque después no sale del teléfono hasta volver a aceptar; entonces, como
+        // instalación nueva.
+        await m.buscar(1)
+        #expect(await m.servidor.registros == 1)
+        m.registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        #expect(await m.cola.enviarPendientes() == .hecho(enviadas: 1, rechazadas: 0))
+        #expect(await m.servidor.registros == 2)
+    }
+
+    @Test func siNuncaSeEnvioNadaSoloSeBorraElTelefono() async throws {
+        let m = try Montaje()
+        await m.buscar(2)
+        #expect(await m.registro.borrarMisMetricas() == nil)
+        #expect(await m.servidor.suprimidos.isEmpty)
+        #expect(try await m.almacen.recuento().total == 0)
+    }
+
+    @Test func siElServidorYaNoConoceLaInstalacionSeDaPorBorrada() async throws {
+        let m = try Montaje()
+        try m.secretos.guardar("token-purgado", clave: ClaveDeSecreto.tokenDeDispositivo)
+        await m.buscar(1)
+        await m.servidor.fallarSupresion(.noAutorizado)
+        #expect(await m.registro.borrarMisMetricas() == nil)
+        #expect(m.secretos.leer(ClaveDeSecreto.tokenDeDispositivo) == nil)
+        #expect(try await m.almacen.recuento().total == 0)
+    }
+
+    @Test func sinRedNoSeBorraNadaYSeAvisa() async throws {
+        let m = try Montaje()
+        m.registro.activarEnvio(aceptando: TextoDePrivacidad.version)
+        await m.buscar(2)
+        _ = await m.cola.enviarPendientes()
+        await m.servidor.fallarSupresion(.red)
+        let error = try #require(await m.registro.borrarMisMetricas())
+        #expect(error.contains("sin conexión"))
+        #expect(m.secretos.leer(ClaveDeSecreto.tokenDeDispositivo) == "token-1")
+        #expect(try await m.almacen.recuento().total == 2)
+        #expect(m.registro.envioActivo == false)  // el consentimiento se retira igualmente
+
+        await m.servidor.fallarSupresion(nil)
+        #expect(await m.registro.borrarMisMetricas() == nil)
+        #expect(await m.servidor.suprimidos == ["token-1"])
     }
 
     @Test func cadaBusquedaTerminadaSeGuardaEnElTelefonoSinRedNiCuenta() async throws {
@@ -451,6 +573,7 @@ struct RegistroLocalTests {
 
         // Al activarlo se envía lo pendiente y, desde entonces, cada búsqueda al terminar.
         ajustes.envioActivo = true
+        ajustes.consentimiento = (TextoDePrivacidad.version, Date())
         let activado = RegistroDeMetricasLocal(almacen: almacen, cola: cola, ajustes: ajustes)
         activado.iniciarBusqueda(Ejemplos.libre, preparacion: [:])
         activado.finalizarBusqueda(.cancelado)

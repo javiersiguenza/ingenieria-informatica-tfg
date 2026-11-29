@@ -1,8 +1,8 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Ajustes (D18): voz, sonido y vibración; cuenta (D13); privacidad de las métricas (D12; el texto
-// informativo y el borrado llegan con D16); ayuda; modo de pruebas. Formulario estándar de SwiftUI:
+// Ajustes (D18): voz, sonido y vibración; cuenta (D13); privacidad (D16: envío y borrado de las
+// métricas y textos informativos); ayuda; modo de pruebas. Formulario estándar de SwiftUI:
 // VoiceOver lo recorre de arriba abajo, cada control tiene etiqueta y los deslizadores dicen su
 // valor en palabras. Se cierra con «Listo» o con el gesto de escape de VoiceOver (Z con dos dedos).
 
@@ -79,16 +79,11 @@ struct PantallaAjustes: View {
                 }
 
                 Section {
-                    if let metricas = coordinador.metricasLocales {
-                        Toggle("Enviar métricas anónimas", isOn: Binding(get: { metricas.envioActivo },
-                                                                        set: { metricas.envioActivo = $0 }))
-                            .disabled(!metricas.envioDisponible)
-                        LabeledContent("Búsquedas guardadas en el teléfono", value: "\(metricas.estado.recuento.total)")
+                    NavigationLink("Privacidad") {
+                        PantallaPrivacidad(metricas: coordinador.metricasLocales)
                     }
-                } header: {
-                    Text("Privacidad")
                 } footer: {
-                    Text("Las métricas son tiempos y resultados de cada búsqueda, sin imágenes, sin sonido y sin relación con tu cuenta. El envío está desactivado si no lo activas.")
+                    Text("Envío de métricas, borrar tus métricas y cómo se tratan tus datos.")
                 }
 
                 Section("Ayuda") {

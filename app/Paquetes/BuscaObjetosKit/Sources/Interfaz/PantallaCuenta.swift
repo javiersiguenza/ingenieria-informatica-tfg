@@ -1,7 +1,7 @@
 // TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
 // Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 //
-// Cuenta opcional (RF-14, RNF-11; D13) siguiendo la guía de D18 (app/GUIA_INTERACCION.md §5):
+// Cuenta (RF-14, RNF-11; D13; obligatoria desde 2026-11-19; texto informativo de D16) siguiendo la guía de D18 (app/GUIA_INTERACCION.md §5):
 //  - Un único formulario para entrar o crear la cuenta; el modo se elige arriba y el botón dice
 //    exactamente qué va a hacer.
 //  - Campos con etiqueta propia, tipo de contenido para el llavero de iOS (autorrellenar y guardar
@@ -56,6 +56,7 @@ struct FormularioDeAcceso: View {
     @State private var email = ""
     @State private var contrasena = ""
     @State private var error: String?
+    @State private var mostrandoPrivacidad = false
     @FocusState private var foco: Campo?
     @AccessibilityFocusState private var focoAccesible: Campo?
 
@@ -115,10 +116,25 @@ struct FormularioDeAcceso: View {
                 .disabled(cuenta.ocupado)
             } footer: {
                 if modo == .crear {
-                    // Texto provisional: el informativo completo del art. 13 del RGPD llega con D16.
-                    Text("Se guardan tu correo, un resumen de la contraseña calculado con Argon2id, tus preferencias y el nombre y la descripción de los objetos que guardes en Mis objetos, en un servidor en la Unión Europea, hasta que borres la cuenta. No se guardan en la cuenta imágenes, voz ni tus búsquedas.")
+                    // Primera capa del texto informativo (art. 13 del RGPD, D16); la segunda, a un toque.
+                    Text(TextoDePrivacidad.resumenDeLaCuenta)
                 }
             }
+
+            if modo == .crear {
+                Section {
+                    Button("Información sobre privacidad") { mostrandoPrivacidad = true }
+                }
+            }
+        }
+        .sheet(isPresented: $mostrandoPrivacidad) {
+            NavigationStack {
+                PantallaTextoInformativo(titulo: "Privacidad de la cuenta", apartados: TextoDePrivacidad.cuenta)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Listo") { mostrandoPrivacidad = false } }
+                    }
+            }
+            .accessibilityAction(.escape) { mostrandoPrivacidad = false }
         }
     }
 

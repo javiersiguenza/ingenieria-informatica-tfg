@@ -149,6 +149,11 @@ táctil sigue debajo y responde a los gestos fuera de los controles.
    hechas cuando el servidor lo confirma.
 7. Contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3) y objetivos táctiles ≥ 44 × 44 pt.
 8. Probar cada pantalla con VoiceOver y con la cortina de pantalla antes de darla por hecha.
+9. Textos informativos de datos personales (D16) en dos capas: un resumen corto junto al botón que
+   inicia el tratamiento y el texto completo a un toque, con cada apartado como encabezado (rotor →
+   Encabezados). Un consentimiento solo se da con un botón explícito («Aceptar y activar…»); cerrar
+   sin elegir equivale a no aceptar, y retirarlo debe costar lo mismo que darlo (un interruptor).
+   Los textos viven en `Datos/TextoDePrivacidad.swift`, no en las vistas.
 
 ## 6. Limitaciones conocidas (a comprobar en el iPhone y en V05)
 

@@ -48,6 +48,15 @@ public enum ResultadoDeEnvio: Equatable, Sendable {
     case fallido(ErrorDePlataforma)
 }
 
+public enum ResultadoDeSupresion: Equatable, Sendable {
+    /// Este teléfono nunca llegó a registrarse en el servidor: no había nada que borrar allí.
+    case nadaEnElServidor
+    /// El servidor ha borrado la instalación, sus búsquedas y sus eventos.
+    case suprimida
+    /// El servidor ya no conocía el token (401): se da por borrado.
+    case yaSuprimida
+}
+
 /// Agrupa búsquedas en lotes que respetan los topes del servidor.
 public enum PartidorDeLotes {
     public static let maximoPorLote = 20
@@ -158,6 +167,25 @@ public actor ColaDeEnvio {
             rechazadas += r
         }
         return (enviadas, rechazadas)
+    }
+
+    /// Suprime del servidor la instalación y todo lo enviado con ella (S08, D16) y olvida su token.
+    /// Espera a que termine un envío en curso, para que no registre otra instalación a la vez.
+    /// El llamante debe haber desactivado antes el envío. Un 401 significa que el servidor ya no
+    /// conoce el token (borrado antes o purgado): se da por suprimido.
+    public func suprimirInstalacion() async throws -> ResultadoDeSupresion {
+        while enviando { try? await Task.sleep(for: .milliseconds(50)) }
+        guard let token = secretos.leer(ClaveDeSecreto.tokenDeDispositivo) else { return .nadaEnElServidor }
+        do {
+            try await servicio.suprimirDispositivo(token: token)
+        } catch ErrorDePlataforma.noAutorizado {
+            secretos.borrar(ClaveDeSecreto.tokenDeDispositivo)
+            return .yaSuprimida
+        }
+        secretos.borrar(ClaveDeSecreto.tokenDeDispositivo)
+        fallosSeguidos = 0
+        noAntesDe = .distantPast
+        return .suprimida
     }
 
     /// Token guardado en el llavero o, si no hay, el de una instalación recién registrada.

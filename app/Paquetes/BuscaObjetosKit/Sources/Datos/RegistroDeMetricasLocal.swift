@@ -27,6 +27,23 @@ public struct AjustesDeMetricas: @unchecked Sendable {
         nonmutating set { preferencias.set(newValue, forKey: Self.claveEnvio) }
     }
 
+    /// Versión del texto informativo aceptado y cuándo (art. 7.1 del RGPD). nil si no hay
+    /// consentimiento vigente: nunca dado o retirado.
+    public var consentimiento: (version: String, fecha: Date)? {
+        get {
+            guard let version = preferencias.string(forKey: Self.claveVersion),
+                  let fecha = preferencias.object(forKey: Self.claveFecha) as? Date else { return nil }
+            return (version, fecha)
+        }
+        nonmutating set {
+            preferencias.set(newValue?.version, forKey: Self.claveVersion)
+            preferencias.set(newValue?.fecha, forKey: Self.claveFecha)
+        }
+    }
+
+    static let claveVersion = "metricas.consentimiento.version"
+    static let claveFecha = "metricas.consentimiento.fecha"
+
     public static func urlDeLaPlataforma(bundle: Bundle = .main) -> URL? {
         #if DEBUG
         // Solo en compilaciones de desarrollo: `-PlataformaURL http://127.0.0.1:8000` al lanzar la app
@@ -57,12 +74,15 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     /// Escenario de evaluación con el que se etiquetan las búsquedas (V05); nil fuera de las pruebas.
     public var escenarioID: Int?
     /// Envío opcional de las métricas (desactivado por defecto). Al activarlo se envía lo pendiente.
-    public var envioActivo: Bool {
+    /// Se cambia con `activarEnvio(aceptando:)` y `desactivarEnvio()` (D16: solo con consentimiento).
+    public private(set) var envioActivo: Bool {
         didSet {
             ajustes.envioActivo = envioActivo
             if envioActivo { enviarPendientes() }
         }
     }
+    /// Hay un borrado de métricas en marcha.
+    public private(set) var borrando = false
 
     @ObservationIgnored private let almacen: AlmacenDeMetricas?
     @ObservationIgnored private let cola: ColaDeEnvio?
@@ -87,7 +107,9 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         self.reloj = reloj
         self.fecha = fecha
         envioDisponible = cola != nil
-        envioActivo = ajustes.envioActivo
+        // Solo sigue activo si se aceptó el texto informativo vigente (D16). Un envío activado antes
+        // de que existiera el texto, o con una versión anterior, se desactiva y hay que volver a aceptarlo.
+        envioActivo = ajustes.envioActivo && ajustes.consentimiento?.version == TextoDePrivacidad.version
         guardado = Task { [weak self, almacen] in
             // Búsquedas que quedaron abiertas porque iOS cerró la app en segundo plano.
             try? await almacen?.recuperarAbiertas()
@@ -157,6 +179,51 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
             await self?.actualizarRecuento()
             await self?.enviar()
         }
+    }
+
+    // MARK: - Consentimiento y supresión (D16)
+
+    /// Activa el envío tras mostrar el texto informativo de la versión `version` y que el usuario lo
+    /// acepte. Se guarda qué versión aceptó y cuándo.
+    public func activarEnvio(aceptando version: String) {
+        guard envioDisponible else { return }
+        ajustes.consentimiento = (version, fecha())
+        envioActivo = true
+    }
+
+    /// Retira el consentimiento: no se envía nada más. Lo ya enviado se borra con `borrarMisMetricas`.
+    public func desactivarEnvio() {
+        ajustes.consentimiento = nil
+        envioActivo = false
+    }
+
+    /// Borra las métricas del servidor (si llegaron a enviarse) y del teléfono. Primero retira el
+    /// consentimiento, para que ningún envío se cruce con el borrado. Si el servidor no responde,
+    /// no se borra nada del teléfono (se puede reintentar) y devuelve el motivo para decírselo al
+    /// usuario; nil si todo quedó borrado.
+    public func borrarMisMetricas() async -> String? {
+        guard !borrando else { return nil }
+        borrando = true
+        defer { borrando = false }
+        desactivarEnvio()
+        await guardado?.value
+        if let cola {
+            do {
+                _ = try await cola.suprimirInstalacion()
+            } catch let error as ErrorDePlataforma {
+                return "No se han podido borrar del servidor (\(Self.motivo(error))). Inténtalo de nuevo más tarde; el envío queda desactivado."
+            } catch {
+                return "No se han podido borrar del servidor. Inténtalo de nuevo más tarde; el envío queda desactivado."
+            }
+        }
+        do {
+            try await almacen?.borrarTodo()
+        } catch {
+            return "Se han borrado del servidor, pero no del teléfono. Inténtalo de nuevo."
+        }
+        estado = EstadoDeMetricas()
+        await actualizarRecuento()
+        return nil
     }
 
     // MARK: - Envío
