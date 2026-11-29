@@ -2,7 +2,7 @@
 # Guía de interacción sin vista (D18)
 
 Cómo se usa la app sin mirar la pantalla y qué reglas debe seguir cualquier pantalla nueva
-(cuenta, D13; privacidad, D16; auditoría final, D11). Los gestos concretos
+(cuenta, D13; privacidad, D16; auditoría final, D11, en `AUDITORIA_ACCESIBILIDAD.md`). Los gestos concretos
 se validan en el iPhone, con VoiceOver y con la cortina de pantalla.
 
 ## 1. Principios
@@ -147,7 +147,13 @@ táctil sigue debajo y responde a los gestos fuera de los controles.
 5. Mientras hay una petición en marcha, el botón dice «Un momento…», se desactiva y se anuncia.
 6. Acciones irreversibles con alerta de confirmación con «Cancelar» explícito, y solo se dan por
    hechas cuando el servidor lo confirma.
-7. Contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3) y objetivos táctiles ≥ 44 × 44 pt.
+7. Contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3) y objetivos táctiles ≥ 44 × 44 pt. Los grises, el azul y el
+   rojo del sistema no llegan en modo claro (auditoría D11): usar `Estilo` (`.textoDeApoyo()` en
+   encabezados y pies, `FilaConValor`, `MensajeDeError`, `Estilo.error` en botones de borrar).
+8. Probar con la letra más grande de accesibilidad: todo texto largo dentro de algo desplazable,
+   nada importante encima de un formulario (va dentro, como primera sección) y sin controles que
+   no crezcan (el segmentado pasa a lista). `scripts/auditar_accesibilidad.sh` lo comprueba; cada
+   pantalla nueva se añade a su recorrido.
 8. Probar cada pantalla con VoiceOver y con la cortina de pantalla antes de darla por hecha.
 9. Textos informativos de datos personales (D16) en dos capas: un resumen corto junto al botón que
    inicia el tratamiento y el texto completo a un toque, con cada apartado como encabezado (rotor →

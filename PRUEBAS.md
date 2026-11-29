@@ -9,6 +9,7 @@ evaluación (precisión, latencia, escenarios) no son pruebas de software y vive
 ```bash
 scripts/ejecutar_pruebas.sh              # todo: cabeceras, Python, servidor y Swift con cobertura
 scripts/ejecutar_pruebas.sh --sin-swift  # sin el simulador (≈ 2 s)
+scripts/auditar_accesibilidad.sh          # auditoría de accesibilidad en el simulador (≈ 7 min; necesita la API local)
 ```
 
 Sale con código 1 si falla cualquier bloque, para poder usarlo en la integración continua (S07).
@@ -26,6 +27,7 @@ Sale con código 1 si falla cualquier bloque, para poder usarlo en la integraci�
 | Contrato app ↔ servidor | El lote que genera el código de la app para una búsqueda de ejemplo es un fichero versionado (`servidor/tests/contrato/lote_de_la_app.json`): la app comprueba que sigue generándolo y el servidor lo envía a la API y lo lee con las vistas de los paneles. Además, prueba de extremo a extremo desde el simulador contra la API real (registro, envío, reenvío, rechazo de texto libre y supresión), que solo se ejecuta si se indica `TEST_RUNNER_PLATAFORMA_URL` | Swift Testing + `pytest` | `Tests/DatosTests` (`ContratoTests`, `ExtremoAExtremoTests`) y `servidor/tests/test_contrato_app.py` |
 | Despliegue | Plataforma en marcha vista desde fuera: certificado, redirección a HTTPS, cabeceras, rutas no publicadas, 401, 413, paneles con inicio de sesión, puertos internos cerrados y límite por IP que no se esquiva con `X-Forwarded-For` | `servidor/comprobar_despliegue.py` (biblioteca estándar) | Contra la composición local (S05) y contra el VPS (S06) |
 | Modelo de la ruta lenta (D14) | Exactitud de cada VLM candidato en «¿es esto?» con las detecciones reales del detector en COCO/LVIS (2125 recortes) | mlx-vlm en el Mac | `modelos/vlm/evaluar_vlm.py` |
+| Accesibilidad (D11) | Auditoría del Accessibility Inspector (`performAccessibilityAudit`: contraste, Dynamic Type, texto recortado, zonas táctiles, descripciones, rasgos) en las 16 pantallas, con letra normal y con la mayor de accesibilidad (AX5), recorriendo la app como un usuario nuevo contra la API local; falla con cualquier incidencia no aceptada (informe en `app/AUDITORIA_ACCESIBILIDAD.md`) | XCUITest | `app/BuscaObjetosUITests`, con `scripts/auditar_accesibilidad.sh` |
 | En el dispositivo | Lo que depende de sensores reales: ARKit, LiDAR, Core Haptics, voz, latencia y temperatura; latencia y memoria del VLM con `-MedirRutaLenta N` (MLX no tiene GPU en el simulador) | Pruebas manuales guiadas y registros de la app | iPhone 14 Pro Max (V01, V03, V05) |
 
 ### Qué comprueban las pruebas de integración

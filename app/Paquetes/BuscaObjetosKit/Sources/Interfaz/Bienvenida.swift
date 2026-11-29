@@ -32,6 +32,7 @@ struct Bienvenida: View {
     @State private var permisos: String?
     @State private var pidiendoPermisos = false
     @AccessibilityFocusState private var foco: Foco?
+    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
 
     enum Foco: Hashable { case titulo, continuar }
 
@@ -69,17 +70,22 @@ struct Bienvenida: View {
 
     private var cabecera: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            // Con letra de accesibilidad, «Atrás» y «Paso n de 5» no caben en una línea (D11).
+            let fila = tamanoDeLetra.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+            fila {
                 if paso != .presentacion && !(ajustes.bienvenidaCompletada && paso == .cuenta) {
                     Button { retroceder() } label: {
                         Label("Atrás", systemImage: "chevron.left").font(.title3)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                 }
-                Spacer()
+                if !tamanoDeLetra.isAccessibilitySize { Spacer() }
+                // VoiceOver ya lo lee como parte del título: oculto para no oírlo dos veces (D11).
                 Text("Paso \(paso.rawValue + 1) de \(Paso.allCases.count)")
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .textoDeApoyo()
+                    .accessibilityHidden(true)
             }
             Text(titulo)
                 .font(.largeTitle.bold())
@@ -96,6 +102,7 @@ struct Bienvenida: View {
         Button { avanzar() } label: {
             Text(textoDelBoton)
                 .font(.title2.bold())
+                .foregroundStyle(Estilo.textoSobreAcento)
                 .frame(maxWidth: .infinity, minHeight: 72)
         }
         .buttonStyle(.borderedProminent)
@@ -115,7 +122,9 @@ struct Bienvenida: View {
                 Texto(Self.textoPresentacion)
             }
         case .uso:
-            VStack(spacing: 16) {
+            // Desplazable: con letra grande el texto no cabe y se cortaba con «…» (D11). La zona de
+            // práctica conserva una altura mínima cómoda para el dedo.
+            ScrollView {
                 Texto(textoUso)
                 ZonaTactil(valor: practicado ? "Práctica hecha" : "Sin practicar", etiqueta: "Zona de práctica",
                            enfocarAlAparecer: false) { practicar($0) }
@@ -127,6 +136,7 @@ struct Bienvenida: View {
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
+                    .frame(minHeight: 260)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 12)
             }
@@ -135,7 +145,7 @@ struct Bienvenida: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Texto(Self.textoPermisos)
                     if let permisos {
-                        Texto(permisos).font(.title3.weight(.semibold))
+                        Texto(permisos, fuente: .title3.weight(.semibold))
                     }
                 }
             }
@@ -151,17 +161,15 @@ struct Bienvenida: View {
     @ViewBuilder private var pasoCuenta: some View {
         switch cuenta.estado {
         case .conectada(let email):
-            Texto("Sesión iniciada como \(email). Toca Continuar.")
+            ScrollView { Texto("Sesión iniciada como \(email). Toca Continuar.") }
         case .sinPlataforma:
-            Texto("Esta versión de la app todavía no tiene servidor, así que no se puede crear la cuenta. De momento puedes continuar sin ella; cuando el servidor esté disponible, la app te la pedirá.")
+            ScrollView { Texto("Esta versión de la app todavía no tiene servidor, así que no se puede crear la cuenta. De momento puedes continuar sin ella; cuando el servidor esté disponible, la app te la pedirá.") }
         case .sinCuenta:
-            VStack(alignment: .leading, spacing: 0) {
-                if !voiceOver {
-                    Texto("Para escribir el correo y la contraseña sin ver la pantalla, activa VoiceOver: di a Siri «Activa VoiceOver», o pide ayuda a otra persona solo para este paso.")
-                        .font(.body)
-                }
-                FormularioDeAcceso(cuenta: cuenta, obligatoria: true)
-            }
+            // El aviso va dentro del formulario y se desplaza con él: encima, con letra de
+            // accesibilidad, empujaba los campos fuera de la pantalla y no se podía crear la
+            // cuenta, que es obligatoria (hallazgo de la auditoría D11).
+            FormularioDeAcceso(cuenta: cuenta, obligatoria: true,
+                               aviso: voiceOver ? nil : "Para escribir el correo y la contraseña sin ver la pantalla, activa VoiceOver: di a Siri «Activa VoiceOver», o pide ayuda a otra persona solo para este paso.")
         }
     }
 
@@ -316,16 +324,34 @@ struct Bienvenida: View {
     }
 }
 
-/// Párrafo de la bienvenida: letra grande y márgenes cómodos.
+/// Texto de la bienvenida: letra grande y márgenes cómodos. Cada párrafo es un elemento propio, así
+/// VoiceOver avanza de párrafo en párrafo en vez de leer un bloque largo de una vez (D11).
 private struct Texto: View {
     let texto: String
-    init(_ texto: String) { self.texto = texto }
+    let fuente: Font
+    init(_ texto: String, fuente: Font = .title3) {
+        self.texto = texto
+        self.fuente = fuente
+    }
+
+    private var parrafos: [String] {
+        texto.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
 
     var body: some View {
-        Text(texto)
-            .font(.title3)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(Array(parrafos.enumerated()), id: \.offset) { _, parrafo in
+                // Las líneas de una enumeración («La cámara…», «El micrófono…») también por separado.
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(parrafo.components(separatedBy: "\n").enumerated()), id: \.offset) { _, linea in
+                        Text(linea).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .font(fuente)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
     }
 }

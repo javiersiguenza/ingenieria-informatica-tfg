@@ -58,11 +58,15 @@ public struct PantallaPrincipal: View {
     }
 
     public var body: some View {
-        if necesitaBienvenida {
-            Bienvenida(coordinador: coordinador, cuenta: cuenta, ajustes: ajustes, rutaLentaDisponible: rutaLenta.disponible)
-        } else {
-            pantallaDeBusqueda
+        Group {
+            if necesitaBienvenida {
+                Bienvenida(coordinador: coordinador, cuenta: cuenta, ajustes: ajustes, rutaLentaDisponible: rutaLenta.disponible)
+            } else {
+                pantallaDeBusqueda
+            }
         }
+        // Azul de acento con contraste ≥ 4,5:1 (el del sistema se queda en ~3,6:1; D11).
+        .tint(Estilo.acento)
     }
 
     private var pantallaDeBusqueda: some View {

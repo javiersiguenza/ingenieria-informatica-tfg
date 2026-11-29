@@ -51,6 +51,18 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         PLATAFORMA_URL: "https://tfg.javiersiguenza.com"
+  # Auditoría automática de accesibilidad en el simulador (D11; necesita la API local).
+  BuscaObjetosUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BuscaObjetosUITests]
+    dependencies:
+      - target: BuscaObjetos
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.javiersiguenza.tfg.buscaobjetos.uitests
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   BuscaObjetos:
     build:
@@ -58,3 +70,6 @@ schemes:
         BuscaObjetos: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets: [BuscaObjetosUITests]

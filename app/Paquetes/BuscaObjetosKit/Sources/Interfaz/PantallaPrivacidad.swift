@@ -34,23 +34,24 @@ struct PantallaPrivacidad: View {
                             }
                         }))
                         .disabled(!metricas.envioDisponible || metricas.borrando)
-                    LabeledContent("Búsquedas guardadas en el teléfono", value: "\(metricas.estado.recuento.total)")
+                        .accessibilityHint(metricas.envioDisponible ? "" : "No disponible: esta versión de la app no tiene servidor")
+                    FilaConValor("Búsquedas guardadas en el teléfono", valor: "\(metricas.estado.recuento.total)")
                     if metricas.envioDisponible {
-                        LabeledContent("Pendientes de enviar", value: "\(metricas.estado.recuento.pendientes)")
+                        FilaConValor("Pendientes de enviar", valor: "\(metricas.estado.recuento.pendientes)")
                     }
                 } header: {
                     Text("Métricas")
+                        .textoDeApoyo()
                 } footer: {
                     Text(metricas.envioDisponible
                          ? "Tiempos y resultados de cada búsqueda, sin imágenes, sin sonido y sin relación con tu cuenta. Se guardan en el teléfono y solo se envían si lo activas."
                          : "Esta versión de la app no tiene servidor: las métricas solo se guardan en el teléfono.")
+                        .textoDeApoyo()
                 }
 
                 if let error {
                     Section {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                            .accessibilityLabel("Error: \(error)")
+                        MensajeDeError(texto: error)
                             .accessibilityFocused($focoEnError)
                     }
                 }
@@ -59,6 +60,7 @@ struct PantallaPrivacidad: View {
                     Button(role: .destructive) { confirmandoBorrado = true } label: {
                         HStack {
                             Text(metricas.borrando ? "Un momento…" : "Borrar mis métricas")
+                                .foregroundStyle(Estilo.error)
                             Spacer()
                             if metricas.borrando { ProgressView() }
                         }
@@ -66,6 +68,7 @@ struct PantallaPrivacidad: View {
                     .disabled(metricas.borrando)
                 } footer: {
                     Text("Borra del servidor todas las métricas enviadas desde este teléfono y también las guardadas en él, y desactiva el envío. No se puede deshacer.")
+                        .textoDeApoyo()
                 }
             }
 
@@ -78,8 +81,10 @@ struct PantallaPrivacidad: View {
                 }
             } header: {
                 Text("Cómo se tratan tus datos")
+                    .textoDeApoyo()
             } footer: {
                 Text("La cuenta se borra desde Ajustes, Cuenta. Las imágenes, la voz y tus búsquedas no salen nunca del teléfono.")
+                    .textoDeApoyo()
             }
         }
         .navigationTitle("Privacidad")
@@ -168,10 +173,11 @@ struct ApartadosInformativos: View {
                 Text(apartado.cuerpo)
             } header: {
                 Text(apartado.titulo).accessibilityAddTraits(.isHeader)
+                    .textoDeApoyo()
             }
         }
         Section {
-            Text("Versión del texto: \(TextoDePrivacidad.version)").font(.footnote)
+            Text("Versión del texto: \(TextoDePrivacidad.version)").font(.footnote).textoDeApoyo()
         }
     }
 }

@@ -18,6 +18,7 @@ struct PantallaAjustes: View {
     let rutaLentaDisponible: Bool
     let decir: (String) -> Void
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
 
     var body: some View {
         NavigationStack {
@@ -28,7 +29,7 @@ struct PantallaAjustes: View {
                         Text("Velocidad de la voz").accessibilityHidden(true)
                         Slider(value: $ajustes.velocidadVoz, in: 0...1, step: 0.1) {
                             Text("Velocidad de la voz")
-                        } minimumValueLabel: { Text("Lenta") } maximumValueLabel: { Text("Rápida") }
+                        } minimumValueLabel: { extremo("Lenta") } maximumValueLabel: { extremo("Rápida") }
                             .accessibilityValue(AjustesDeLaApp.textoDeVelocidad(ajustes.velocidadVoz))
                     }
                     Toggle("Sonido de guiado", isOn: $ajustes.guiaSonora)
@@ -36,7 +37,7 @@ struct PantallaAjustes: View {
                         Text("Intensidad de la vibración").accessibilityHidden(true)
                         Slider(value: $ajustes.intensidadHaptica, in: 0...1, step: 0.1) {
                             Text("Intensidad de la vibración")
-                        } minimumValueLabel: { Text("Suave") } maximumValueLabel: { Text("Fuerte") }
+                        } minimumValueLabel: { extremo("Suave") } maximumValueLabel: { extremo("Fuerte") }
                             .accessibilityValue(AjustesDeLaApp.textoDeIntensidad(ajustes.intensidadHaptica))
                     }
                     Button("Probar la voz") {
@@ -44,8 +45,10 @@ struct PantallaAjustes: View {
                     }
                 } header: {
                     Text("Voz, sonido y vibración")
+                        .textoDeApoyo()
                 } footer: {
                     Text("Con VoiceOver activado, la app habla con la voz y la velocidad de VoiceOver.")
+                        .textoDeApoyo()
                 }
 
                 if rutaLentaDisponible {
@@ -53,8 +56,10 @@ struct PantallaAjustes: View {
                         Toggle("Comprobar lo que encuentra", isOn: $ajustes.comprobacionAutomatica)
                     } header: {
                         Text("Búsqueda")
+                            .textoDeApoyo()
                     } footer: {
                         Text("Cuando cree haber encontrado el objeto, lo comprueba con el modelo de visión antes de guiarte (un segundo y medio). Si no le parece el objeto, busca en otro sitio y vuelve a él si no encuentra nada mejor.")
+                            .textoDeApoyo()
                     }
                 }
 
@@ -63,19 +68,22 @@ struct PantallaAjustes: View {
                         NavigationLink {
                             PantallaMisObjetos(vocabulario: vocabulario, diccionario: diccionario)
                         } label: {
-                            LabeledContent("Mis objetos", value: "\(vocabulario.objetos.count)")
+                            FilaConValor("Mis objetos", valor: "\(vocabulario.objetos.count)")
                         }
                     } footer: {
                         Text("Tus cosas con el nombre que tú les das. Se buscan por voz, como cualquier otro objeto.")
+                            .textoDeApoyo()
                     }
                 }
 
-                Section("Cuenta") {
+                Section {
                     NavigationLink {
                         PantallaCuenta(cuenta: cuenta)
                     } label: {
-                        LabeledContent("Cuenta", value: textoDeCuenta)
+                        FilaConValor("Cuenta", valor: textoDeCuenta)
                     }
+                } header: {
+                    Text("Cuenta").textoDeApoyo()
                 }
 
                 Section {
@@ -84,24 +92,29 @@ struct PantallaAjustes: View {
                     }
                 } footer: {
                     Text("Envío de métricas, borrar tus métricas y cómo se tratan tus datos.")
+                        .textoDeApoyo()
                 }
 
-                Section("Ayuda") {
+                Section {
                     Button("Escuchar la ayuda de los gestos") {
                         decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLentaDisponible, voiceOver: UIAccessibility.isVoiceOverRunning))
                     }
+                } header: {
+                    Text("Ayuda").textoDeApoyo()
                 }
 
                 Section {
                     Toggle("Modo de pruebas", isOn: $ajustes.modoDePruebas)
                 } header: {
                     Text("Desarrollo")
+                        .textoDeApoyo()
                 } footer: {
                     Text("Muestra el panel de diagnóstico, el selector de objetos y la caja del detector. Es para el desarrollo de la app.")
+                        .textoDeApoyo()
                 }
 
                 Section {
-                    LabeledContent("Versión", value: version)
+                    FilaConValor("Versión", valor: version)
                 }
             }
             .navigationTitle("Ajustes")
@@ -110,7 +123,16 @@ struct PantallaAjustes: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } }
             }
         }
+        .tint(Estilo.acento)
         .accessibilityAction(.escape) { cerrar() }
+    }
+
+    /// Extremo de un deslizador: solo visual (VoiceOver ya lee el valor en palabras) y oculto con
+    /// letra de accesibilidad, donde se partía en sílabas y dejaba el deslizador sin sitio (D11).
+    @ViewBuilder private func extremo(_ texto: String) -> some View {
+        if !tamanoDeLetra.isAccessibilitySize {
+            Text(texto).accessibilityHidden(true)
+        }
     }
 
     private var textoDeCuenta: String {

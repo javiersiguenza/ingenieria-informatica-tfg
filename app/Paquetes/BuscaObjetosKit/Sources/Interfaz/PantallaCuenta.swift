@@ -52,6 +52,8 @@ struct FormularioDeAcceso: View {
     let cuenta: GestorDeCuenta
     /// En la bienvenida la cuenta es obligatoria: cambia el texto del pie.
     var obligatoria = false
+    /// Texto que va antes del formulario, dentro de él (se desplaza con los campos).
+    var aviso: String?
     @State private var modo = Modo.entrar
     @State private var email = ""
     @State private var contrasena = ""
@@ -59,19 +61,35 @@ struct FormularioDeAcceso: View {
     @State private var mostrandoPrivacidad = false
     @FocusState private var foco: Campo?
     @AccessibilityFocusState private var focoAccesible: Campo?
+    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
 
     var body: some View {
         Form {
+            if let aviso {
+                Section { Text(aviso) }
+            }
             Section {
-                Picker("Qué quieres hacer", selection: $modo) {
-                    ForEach(Modo.allCases) { Text($0.rawValue).tag($0) }
+                // El control segmentado de iOS no crece con el tamaño de letra: con letra de
+                // accesibilidad se muestran las dos opciones como filas (auditoría D11).
+                if tamanoDeLetra.isAccessibilitySize {
+                    Picker("Qué quieres hacer", selection: $modo) {
+                        ForEach(Modo.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } else {
+                    Picker("Qué quieres hacer", selection: $modo) {
+                        ForEach(Modo.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-                .onChange(of: modo) { error = nil }
             } footer: {
-                Text(obligatoria
-                     ? "Para usar la app necesitas una cuenta. Si ya tienes una, inicia sesión; si no, elige Crear cuenta. Guarda tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre."
-                     : "Sirve para guardar tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre, y recuperarlos en otro iPhone.")
+                Group {
+                    Text(obligatoria
+                         ? "Para usar la app necesitas una cuenta. Si ya tienes una, inicia sesión; si no, elige Crear cuenta. Guarda tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre."
+                         : "Sirve para guardar tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre, y recuperarlos en otro iPhone.")
+                }
+                .textoDeApoyo()
             }
 
             Section {
@@ -90,16 +108,17 @@ struct FormularioDeAcceso: View {
                     .onSubmit { enviar() }
                     .accessibilityHint(modo == .crear ? "Al menos \(ValidacionDeCuenta.longitudMinima) caracteres" : "")
             } footer: {
-                if modo == .crear {
-                    Text("Al menos \(ValidacionDeCuenta.longitudMinima) caracteres, sin más reglas. No hay forma de recuperar una contraseña olvidada: deja que el llavero de iOS la guarde.")
+                Group {
+                    if modo == .crear {
+                        Text("Al menos \(ValidacionDeCuenta.longitudMinima) caracteres, sin más reglas. No hay forma de recuperar una contraseña olvidada: deja que el llavero de iOS la guarde.")
+                    }
                 }
+                .textoDeApoyo()
             }
 
             if let error {
                 Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .accessibilityLabel("Error: \(error)")
+                    MensajeDeError(texto: error)
                         .accessibilityFocused($focoAccesible, equals: .error)
                 }
             }
@@ -115,10 +134,13 @@ struct FormularioDeAcceso: View {
                 }
                 .disabled(cuenta.ocupado)
             } footer: {
-                if modo == .crear {
-                    // Primera capa del texto informativo (art. 13 del RGPD, D16); la segunda, a un toque.
-                    Text(TextoDePrivacidad.resumenDeLaCuenta)
+                Group {
+                    if modo == .crear {
+                        // Primera capa del texto informativo (art. 13 del RGPD, D16); la segunda, a un toque.
+                        Text(TextoDePrivacidad.resumenDeLaCuenta)
+                    }
                 }
+                .textoDeApoyo()
             }
 
             if modo == .crear {
@@ -127,6 +149,7 @@ struct FormularioDeAcceso: View {
                 }
             }
         }
+        .onChange(of: modo) { error = nil }
         .sheet(isPresented: $mostrandoPrivacidad) {
             NavigationStack {
                 PantallaTextoInformativo(titulo: "Privacidad de la cuenta", apartados: TextoDePrivacidad.cuenta)
@@ -170,19 +193,18 @@ private struct CuentaAbierta: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Correo", value: email)
+                FilaConValor("Correo", valor: email)
                 if let sincronizacion = cuenta.ultimaSincronizacion {
                     Text(sincronizacion).font(.footnote)
                 }
             } footer: {
                 Text("Tus preferencias de voz, sonido y vibración y tus objetos se guardan en la cuenta cada vez que los cambias. Al cerrar la sesión tus objetos se borran de este teléfono, salvo los cambios que aún no se hayan podido subir. Si cierras la sesión o borras la cuenta, la app te pedirá entrar de nuevo antes de seguir.")
+                    .textoDeApoyo()
             }
 
             if let error {
                 Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .accessibilityLabel("Error: \(error)")
+                    MensajeDeError(texto: error)
                         .accessibilityFocused($focoEnError)
                 }
             }
@@ -198,10 +220,13 @@ private struct CuentaAbierta: View {
             }
 
             Section {
-                Button("Borrar la cuenta", role: .destructive) { confirmandoBorrado = true }
+                Button(role: .destructive) { confirmandoBorrado = true } label: {
+                    Text("Borrar la cuenta").foregroundStyle(Estilo.error)  // el rojo del sistema no llega a 4,5:1
+                }
                     .disabled(cuenta.ocupado)
             } footer: {
                 Text("Borra del servidor tu correo, tu contraseña, tus preferencias y tus objetos. No se puede deshacer. Las métricas anónimas no están ligadas a la cuenta y se borran aparte.")
+                    .textoDeApoyo()
             }
         }
         .alert("¿Borrar la cuenta?", isPresented: $confirmandoBorrado) {

@@ -24,6 +24,7 @@ struct PantallaMisObjetos: View {
                 }
             } footer: {
                 Text("También puedes buscarlo describiéndolo y decir: guárdalo como, y el nombre. Por ejemplo: guárdalo como mis gafas de leer.")
+                    .textoDeApoyo()
             }
 
             Section {
@@ -40,8 +41,9 @@ struct PantallaMisObjetos: View {
                 if vocabulario.objetos.isEmpty { Text("Aún no has guardado ningún objeto.") }
             } header: {
                 Text("Mis objetos")
+                    .textoDeApoyo()
             } footer: {
-                if let aviso = vocabulario.aviso, !vocabulario.objetos.isEmpty || vocabulario.pendienteDeSubir { Text(aviso) }
+                if let aviso = vocabulario.aviso, !vocabulario.objetos.isEmpty || vocabulario.pendienteDeSubir { Text(aviso).textoDeApoyo() }
             }
         }
         .navigationTitle("Mis objetos")
@@ -99,17 +101,18 @@ private struct FormularioDeObjeto: View {
                     .onSubmit { guardar() }
                     .accessibilityHint("Qué es y cómo es, por ejemplo: gafas negras de metal")
             } footer: {
-                VStack(alignment: .leading) {
-                    Text("Primero qué es y después cómo es: color, tamaño, forma o material. Por ejemplo: gafas negras de metal.")
-                    if let objeto { descripcion(objeto) }
+                Group {
+                    VStack(alignment: .leading) {
+                        Text("Primero qué es y después cómo es: color, tamaño, forma o material. Por ejemplo: gafas negras de metal.")
+                        if let objeto { descripcion(objeto) }
+                    }
                 }
+                .textoDeApoyo()
             }
 
             if let error {
                 Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .accessibilityLabel("Error: \(error)")
+                    MensajeDeError(texto: error)
                         .accessibilityFocused($focoAccesible, equals: .error)
                 }
             }
@@ -120,11 +123,14 @@ private struct FormularioDeObjeto: View {
                     .disabled(ocupado)
             } footer: {
                 Text("El nombre y la descripción se guardan en tu cuenta para tenerlos en otro iPhone. Puedes borrarlos cuando quieras.")
+                    .textoDeApoyo()
             }
 
             if objeto != nil {
                 Section {
-                    Button("Borrar este objeto", role: .destructive) { confirmandoBorrado = true }
+                    Button(role: .destructive) { confirmandoBorrado = true } label: {
+                        Text("Borrar este objeto").foregroundStyle(Estilo.error)
+                    }
                         .disabled(ocupado)
                 }
             }
