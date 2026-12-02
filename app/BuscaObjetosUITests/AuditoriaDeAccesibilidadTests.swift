@@ -42,7 +42,7 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
         let sufijo = tamano == nil ? "" : " (AX5)"
 
         // Bienvenida
-        esperar(app.staticTexts["Paso 1 de 5. Bienvenido a BuscaObjetos"], "paso 1")
+        esperar(app.staticTexts["Paso 1 de 5. Esto es Rastro"], "paso 1")
         auditar(app, "Bienvenida 1 · presentación" + sufijo)
         pulsar(app.buttons["Continuar"])
         auditar(app, "Bienvenida 2 · cómo se usa" + sufijo)
@@ -166,9 +166,9 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
         pulsar(app.buttons["Borrar la cuenta"])
         esperar(app.alerts.firstMatch, "confirmación de borrado")
         pulsar(app.alerts.buttons["Borrar para siempre"])
-        // Sin sesión, la app vuelve al paso de la cuenta.
-        esperar(app.staticTexts["Paso 4 de 5. Tu cuenta"], "vuelta al paso de la cuenta", 15)
-        auditar(app, "Bienvenida 4 · tras borrar la cuenta" + sufijo)
+        // Sin sesión, la app repite la bienvenida desde el principio (2026-12-02).
+        esperar(app.staticTexts["Paso 1 de 5. Esto es Rastro"], "vuelta a la bienvenida completa", 15)
+        auditar(app, "Bienvenida 1 · tras borrar la cuenta" + sufijo)
     }
 
     // MARK: - Auditoría

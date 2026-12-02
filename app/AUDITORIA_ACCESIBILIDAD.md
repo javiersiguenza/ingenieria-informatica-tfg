@@ -135,3 +135,11 @@ texto → Texto más grande, al máximo):
    partidas.
 4. Colores: botones azules y mensajes de error legibles en modo claro y oscuro.
 5. Pantalla de búsqueda con VoiceOver: doble toque, Magic Tap y rotor siguen igual (no se han tocado).
+
+## Repetición tras el rediseño de Rastro (D19, 2026-12-02)
+
+Nueva paleta oscura con ámbar, bienvenida y pantalla de búsqueda rediseñadas (`app/Marca/README.md`).
+La prueba repite el recorrido completo, que ahora termina en la bienvenida desde el paso 1 tras
+borrar la cuenta. Resultado: letra normal y AX5 superadas, **0 incidencias sin aceptar** y ninguna
+aceptación nueva. Al primer intento la prueba encontró que, tras perder la sesión, la bienvenida
+arrancaba en el paso 4 en vez de en el 1 (corregido).

@@ -1,4 +1,7 @@
-# App iOS — BuscaObjetos
+# App iOS — Rastro
+
+La app se llama **Rastro** (nombre visible, icono y textos; ver [`Marca/README.md`](Marca/README.md)).
+El proyecto de Xcode, el paquete Swift y el identificador siguen siendo `BuscaObjetos`.
 
 App definitiva del TFG (Grado en Ingeniería Informática, UNIR). Sustituye a la prueba de concepto de
 `poc/ios/`, que queda congelada como referencia (AD-17). Licencia: AGPL-3.0-only (ver `LICENSE`).

@@ -147,9 +147,11 @@ táctil sigue debajo y responde a los gestos fuera de los controles.
 5. Mientras hay una petición en marcha, el botón dice «Un momento…», se desactiva y se anuncia.
 6. Acciones irreversibles con alerta de confirmación con «Cancelar» explícito, y solo se dan por
    hechas cuando el servidor lo confirma.
-7. Contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3) y objetivos táctiles ≥ 44 × 44 pt. Los grises, el azul y el
-   rojo del sistema no llegan en modo claro (auditoría D11): usar `Estilo` (`.textoDeApoyo()` en
-   encabezados y pies, `FilaConValor`, `MensajeDeError`, `Estilo.error` en botones de borrar).
+7. Contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3) y objetivos táctiles ≥ 44 × 44 pt. Usar solo los colores de
+   `Estilo` (paleta de Rastro, medida en `Marca/README.md`): `FormularioRastro` en vez de `Form`,
+   `.textoDeApoyo()` en encabezados y pies, `FilaConValor`, `MensajeDeError`, `EstiloBotonPrincipal`
+   y `Estilo.error` en botones de borrar. El color nunca es la única pista; lo decorativo va oculto a
+   VoiceOver y se para con «Reducir movimiento».
 8. Probar con la letra más grande de accesibilidad: todo texto largo dentro de algo desplazable,
    nada importante encima de un formulario (va dentro, como primera sección) y sin controles que
    no crezcan (el segmentado pasa a lista). `scripts/auditar_accesibilidad.sh` lo comprueba; cada

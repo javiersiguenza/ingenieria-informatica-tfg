@@ -20,7 +20,7 @@ struct PantallaCuenta: View {
         Group {
             switch cuenta.estado {
             case .sinPlataforma:
-                Form {
+                FormularioRastro {
                     Section {
                         Text("Esta versión de la app no tiene servidor configurado, así que no se puede crear una cuenta. La app funciona entera sin ella.")
                     }
@@ -64,7 +64,7 @@ struct FormularioDeAcceso: View {
     @Environment(\.dynamicTypeSize) private var tamanoDeLetra
 
     var body: some View {
-        Form {
+        FormularioRastro {
             if let aviso {
                 Section { Text(aviso) }
             }
@@ -191,7 +191,7 @@ private struct CuentaAbierta: View {
     @AccessibilityFocusState private var focoEnError: Bool
 
     var body: some View {
-        Form {
+        FormularioRastro {
             Section {
                 FilaConValor("Correo", valor: email)
                 if let sincronizacion = cuenta.ultimaSincronizacion {

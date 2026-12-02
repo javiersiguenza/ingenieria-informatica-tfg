@@ -23,7 +23,7 @@ struct PantallaAjustes: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            FormularioRastro {
                 Section {
                     Toggle("Avisos por voz", isOn: $ajustes.vozActiva)
                     VStack(alignment: .leading) {
@@ -113,6 +113,13 @@ struct PantallaAjustes: View {
                             FilaConValor("Evaluación", valor: metricas.escenario?.nombre ?? "Sin escenario")
                         }
                     }
+                    if ajustes.modoDePruebas {
+                        // Repite la bienvenida sin reinstalar (reinstalar borraría las métricas del teléfono).
+                        Button("Ver la bienvenida otra vez") {
+                            cerrar()
+                            ajustes.bienvenidaCompletada = false
+                        }
+                    }
                 } header: {
                     Text("Desarrollo")
                         .textoDeApoyo()
@@ -132,6 +139,8 @@ struct PantallaAjustes: View {
             }
         }
         .tint(Estilo.acento)
+        .fontDesign(.rounded)
+        .preferredColorScheme(.dark)
         .accessibilityAction(.escape) { cerrar() }
     }
 

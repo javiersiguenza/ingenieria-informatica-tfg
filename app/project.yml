@@ -33,7 +33,7 @@ targets:
     info:
       path: BuscaObjetos/Info.plist
       properties:
-        CFBundleDisplayName: BuscaObjetos
+        CFBundleDisplayName: Rastro   # nombre de la app (2026-12-02); el proyecto conserva BuscaObjetos
         CFBundleDevelopmentRegion: es
         NSMicrophoneUsageDescription: "El micrófono se usa para que digas qué objeto buscas. El audio se procesa en el dispositivo y no se guarda ni se envía."
         NSSpeechRecognitionUsageDescription: "El reconocimiento de voz convierte tu petición en texto dentro del propio iPhone, sin conexión."
@@ -41,7 +41,12 @@ targets:
         # Dirección HTTPS de la plataforma para el envío opcional de métricas (D12). Vacía hasta
         # desplegarla (S06): sin ella las métricas solo se guardan en el teléfono.
         PlataformaURL: $(PLATAFORMA_URL)
-        UILaunchScreen: {}
+        # Arranque con el color y la marca de Rastro, sin destello blanco.
+        UILaunchScreen:
+          UIColorName: Tinta
+          UIImageName: MarcaRastro
+          UIImageRespectsSafeAreaInsets: true
+        UIUserInterfaceStyle: Dark   # la app es siempre oscura (decisión del 2026-12-02)
         UIRequiredDeviceCapabilities: [arkit]
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -51,6 +56,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         PLATAFORMA_URL: "https://tfg.javiersiguenza.com"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
   # Auditoría automática de accesibilidad en el simulador (D11; necesita la API local).
   BuscaObjetosUITests:
     type: bundle.ui-testing

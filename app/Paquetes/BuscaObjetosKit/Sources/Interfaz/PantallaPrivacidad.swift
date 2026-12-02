@@ -20,7 +20,7 @@ struct PantallaPrivacidad: View {
     @AccessibilityFocusState private var focoEnError: Bool
 
     var body: some View {
-        Form {
+        FormularioRastro {
             if let metricas {
                 Section {
                     Toggle("Enviar métricas anónimas", isOn: Binding(
@@ -128,7 +128,7 @@ private struct ConsentimientoDeMetricas: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            FormularioRastro {
                 Section {
                     Text(TextoDePrivacidad.resumenDeLasMetricas)
                 }
@@ -156,7 +156,7 @@ struct PantallaTextoInformativo: View {
     let apartados: [ApartadoInformativo]
 
     var body: some View {
-        Form { ApartadosInformativos(apartados: apartados) }
+        FormularioRastro { ApartadosInformativos(apartados: apartados) }
             .navigationTitle(titulo)
             .navigationBarTitleDisplayMode(.inline)
     }

@@ -61,12 +61,23 @@ public struct PantallaPrincipal: View {
         Group {
             if necesitaBienvenida {
                 Bienvenida(coordinador: coordinador, cuenta: cuenta, ajustes: ajustes, rutaLentaDisponible: rutaLenta.disponible)
+                    // Al perder la sesión la bienvenida aparece antes de que se marque como no
+                    // completada: con esto se crea de nuevo y empieza en el paso 1.
+                    .id(ajustes.bienvenidaCompletada)
             } else {
                 pantallaDeBusqueda
             }
         }
-        // Azul de acento con contraste ≥ 4,5:1 (el del sistema se queda en ~3,6:1; D11).
+        // Identidad de Rastro (2026-12-02): ámbar de acento, letra redondeada del sistema (crece con
+        // Dynamic Type) y siempre oscura. Los colores están medidos en Estilo.swift.
+        // Al salir de la cuenta (cerrar sesión, borrarla o sesión rechazada por el servidor) se
+        // repite la bienvenida entera, no solo el paso de la cuenta (2026-12-02).
+        .onChange(of: cuenta.conectada) { antes, ahora in
+            if antes && !ahora && cuenta.estado == .sinCuenta { ajustes.bienvenidaCompletada = false }
+        }
         .tint(Estilo.acento)
+        .fontDesign(.rounded)
+        .preferredColorScheme(.dark)
     }
 
     private var pantallaDeBusqueda: some View {
@@ -86,18 +97,17 @@ public struct PantallaPrincipal: View {
             }
             VStack {
                 HStack {
+                    if !ajustes.modoDePruebas { MarcaConNombre() }
                     Spacer()
                     Button { mostrandoAjustes = true } label: {
                         Image(systemName: "gearshape.fill")
-                            .font(.title2)
-                            .frame(width: 56, height: 56)
-                            .background(.ultraThinMaterial, in: Circle())
                     }
+                    .buttonStyle(EstiloBotonRedondo())
                     .accessibilityLabel("Ajustes")
                     .accessibilityHint("Voz, vibración, cuenta y privacidad")
                     .accessibilitySortPriority(1)
-                    .padding(.trailing, 12)
                 }
+                .padding(.horizontal, 16)
                 Spacer()
             }
         }
@@ -173,74 +183,6 @@ public struct PantallaPrincipal: View {
         case .ayuda: coordinador.decir(InteraccionSinVista.ayuda(rutaLentaDisponible: rutaLenta.disponible, voiceOver: UIAccessibility.isVoiceOverRunning))
         case .explicar(let texto): coordinador.decir(texto)
         case .ignorar: break
-        }
-    }
-}
-
-/// Estado en letra grande y alto contraste para quien conserva algo de visión. Solo visual.
-struct EstadoVisible: View {
-    let coordinador: CoordinadorDeBusqueda
-    let escuchando: Bool
-    let transcripcion: String?
-
-    var body: some View {
-        VStack {
-            Text(titulo)
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(color.opacity(0.85), in: RoundedRectangle(cornerRadius: 20))
-                .padding(.horizontal, 12)
-                .padding(.top, 72)
-            Spacer()
-            Text(escuchando ? (transcripcion ?? "Te escucho…") : "Toca dos veces para hablar")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal, 12)
-                .padding(.bottom, 24)
-        }
-    }
-
-    private var titulo: String {
-        let nombre = coordinador.consulta?.nombre ?? ""
-        switch coordinador.estado {
-        case .reposo:
-            switch coordinador.obstaculo.nivel {
-            case .peligro where coordinador.peligroReal: return "¡Obstáculo cerca!"
-            case .peligro: return "Precaución"
-            case .precaucion: return "Precaución"
-            default: return "Sin búsqueda"
-            }
-        case .encontrado: return "¿Tienes \(nombre)?"
-        case .verificando: return "Comprobando…"
-        case .guiando, .inspeccion, .fueraDeEncuadre:
-            // Lo que se recuerda no se presenta como lo que se ve (2026-11-19).
-            if let hace = coordinador.vistoHace, let ancla = coordinador.ancla {
-                return "No lo veo · lo vi hace \(max(1, Int(hace.rounded()))) s\n\(ancla.direccion.hablada) · "
-                    + Formatos.distanciaHablada(ancla.distancia)
-            }
-            let d = coordinador.deteccion?.distancia ?? coordinador.ancla?.distancia
-            return nombre + (d.map { " · " + Formatos.distanciaHablada($0) } ?? "")
-        default: return "Buscando \(nombre)"
-        }
-    }
-
-    /// Fondos oscuros: el texto blanco mantiene un contraste ≥ 4,5:1 (WCAG 2.2, 1.4.3).
-    private var color: Color {
-        // Rojo solo si el árbitro lo trata como peligro (no la mesa donde está apoyado el objeto).
-        if coordinador.peligroReal { return Color(red: 0.70, green: 0.0, blue: 0.0) }
-        switch coordinador.estado {
-        case .encontrado: return Color(red: 0.62, green: 0.28, blue: 0.0)
-        case .guiando, .inspeccion, .fueraDeEncuadre:
-            // Verde solo cuando se ve; gris oscuro cuando se guía con lo que se recuerda.
-            return coordinador.vistoHace == nil ? Color(red: 0.0, green: 0.42, blue: 0.16) : Color(white: 0.25)
-        case .reposo: return .black
-        default: return Color(red: 0.0, green: 0.25, blue: 0.62)
         }
     }
 }

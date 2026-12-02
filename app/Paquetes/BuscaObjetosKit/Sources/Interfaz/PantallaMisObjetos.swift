@@ -17,7 +17,7 @@ struct PantallaMisObjetos: View {
 
     var body: some View {
         let extractor = ExtractorDeObjetoES(diccionario: diccionario)
-        Form {
+        FormularioRastro {
             Section {
                 NavigationLink("Añadir un objeto") {
                     FormularioDeObjeto(vocabulario: vocabulario, extractor: extractor, objeto: nil)
@@ -84,7 +84,7 @@ private struct FormularioDeObjeto: View {
     }
 
     var body: some View {
-        Form {
+        FormularioRastro {
             Section {
                 TextField("Nombre", text: $nombre)
                     .autocorrectionDisabled()

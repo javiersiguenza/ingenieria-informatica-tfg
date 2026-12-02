@@ -18,7 +18,7 @@ struct PantallaEvaluacion: View {
     @State private var fichero: URL?
 
     var body: some View {
-        Form {
+        FormularioRastro {
             Section {
                 FilaConValor("Escenario actual", valor: metricas.escenario?.nombre ?? "Ninguno")
                 // Sin botones desactivados: su gris no llega al contraste de WCAG (auditoría D11). Lo que
