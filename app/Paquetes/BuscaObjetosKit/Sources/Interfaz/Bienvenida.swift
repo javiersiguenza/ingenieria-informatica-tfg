@@ -61,8 +61,13 @@ struct Bienvenida: View {
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .id(paso)
-                .transition(sinMovimiento ? .opacity : .asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 16)), removal: .opacity))
+                // Solo se anima la entrada: el paso que sale se quita al momento. Con una salida
+                // animada, si el estado cambiaba durante la transición (al iniciar sesión, por
+                // ejemplo) el paso saliente se quedaba invisible en la jerarquía y la auditoría de
+                // accesibilidad lo encontraba en pantallas posteriores (2026-12-03).
+                .transition(.asymmetric(
+                    insertion: sinMovimiento ? .opacity : .opacity.combined(with: .offset(y: 16)),
+                    removal: .identity))
             // Sin sesión, la única acción del paso es la del formulario («Iniciar sesión» o «Crear
             // cuenta»): un segundo botón desactivado solo confundiría. Aparece al entrar.
             if !(paso == .cuenta && cuenta.estado == .sinCuenta) { botonPrincipal }
@@ -279,15 +284,12 @@ struct Bienvenida: View {
                 encabezado(subtitulo: "Esta versión de la app todavía no tiene servidor, así que no se puede crear la cuenta. De momento puedes continuar sin ella; cuando el servidor esté disponible, la app te la pedirá.")
             }
         case .sinCuenta:
-            VStack(spacing: 0) {
-                encabezado()
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                // El aviso va dentro del formulario y se desplaza con él: encima, con letra de
-                // accesibilidad, empujaba los campos fuera de la pantalla y no se podía crear la
-                // cuenta, que es obligatoria (hallazgo de la auditoría D11).
-                FormularioDeAcceso(cuenta: cuenta, obligatoria: true,
-                                   aviso: voiceOver ? nil : "Para escribir el correo y la contraseña sin ver la pantalla, activa VoiceOver: di a Siri «Activa VoiceOver», o pide ayuda a otra persona solo para este paso.")
+            // El título del paso va dentro del formulario y se desplaza con él, igual que el aviso:
+            // con letra de accesibilidad, fuera del desplazamiento empujaba los campos fuera de la
+            // pantalla y no se podía crear la cuenta, que es obligatoria (hallazgo de la auditoría D11).
+            FormularioDeAcceso(cuenta: cuenta, obligatoria: true,
+                               aviso: voiceOver ? nil : "Para escribir el correo y la contraseña sin ver la pantalla, activa VoiceOver: di a Siri «Activa VoiceOver», o pide ayuda a otra persona solo para este paso.") {
+                encabezado(subtitulo: "Para usar Rastro necesitas una cuenta. Guarda tus preferencias de voz, sonido y vibración y los objetos a los que pongas nombre.")
             }
         }
     }

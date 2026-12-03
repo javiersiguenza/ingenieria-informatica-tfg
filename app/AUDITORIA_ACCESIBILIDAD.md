@@ -78,7 +78,7 @@ aceptadas, todas falsos positivos comprobados:
 |---|---|---|
 | Dynamic Type «parcialmente no admitido» | 17 | Textos y controles estándar de SwiftUI (filas de formulario, pies, botones de la barra) que sí escalan: la pasada AX5 lo demuestra en las capturas y no encuentra texto recortado. Los botones de la barra de navegación («Listo», «Cancelar») son del sistema y usan el visor de contenido grande |
 | Descripción «no legible» | 2 | El texto es el correo de la cuenta: es contenido, no una etiqueta mejorable |
-| Contraste | 3 | (a) primer encabezado de Privacidad, bajo el desenfoque del borde de la barra de navegación de iOS 26 (su color da 7,5:1); (b) fila de Mis objetos fuera de la pantalla con AX5, que desplazada a la vista pasa la auditoría; (c) con AX5, el primer párrafo del paso de la cuenta queda medio oculto bajo la cabecera después de desplazar (texto negro sobre blanco) |
+| Contraste | 3 | (a) primer encabezado de Privacidad, bajo el desenfoque del borde de la barra de navegación de iOS 26 (su color da 7,5:1); (b) fila de Mis objetos fuera de la pantalla con AX5, que desplazada a la vista pasa la auditoría; (c) con AX5, el primer párrafo del paso de la cuenta queda medio oculto bajo la cabecera después de desplazar; (d) desde el rediseño del formulario (2026-12-03), el subtítulo del paso de la cuenta tras pulsar un botón del formulario, aunque medido en la captura da 11,1:1 y el mismo estilo pasa en los demás pasos |
 
 Sin incidencias en ninguna pasada: pantalla de búsqueda (zona táctil y botón de Ajustes de
 56 × 56 pt), zonas táctiles, rasgos y detección de elementos.

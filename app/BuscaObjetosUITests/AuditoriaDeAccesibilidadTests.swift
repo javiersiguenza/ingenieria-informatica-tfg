@@ -71,13 +71,18 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
             let contrasena = "clave-de-prueba-larga"
             XCTAssertTrue(crearCuentaPorLaAPI(email: email, contrasena: contrasena), "alta por la API")
             pulsar(correo)
-            correo.typeText(email)
+            // Intro pasa el foco a la contraseña como haría el usuario (con AX5 y el teclado
+            // abierto el campo queda fuera de la pantalla y no se puede pulsar).
+            correo.typeText(email + "\n")
             let clave = app.secureTextFields["Contraseña"]
-            pulsar(clave)
+            esperar(clave, "campo de contraseña")
             clave.typeText(contrasena + "\n")
             cerrarGuardarContrasena(app)
         }
         esperar(app.buttons["Continuar"], "Continuar tras la cuenta", 20)
+        // Espera a que el formulario termine de irse: si no, la auditoría mide su texto a medio retirar.
+        let formulario = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Para usar Rastro'")).firstMatch
+        _ = formulario.waitForNonExistence(timeout: 10)
         auditar(app, "Bienvenida 4 · sesión iniciada" + sufijo)
         pulsar(app.buttons["Continuar"])
         auditar(app, "Bienvenida 5 · todo listo" + sufijo)
@@ -181,9 +186,11 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
         ("Cuenta abierta", .sufficientElementDescription, "@ejemplo.com", "",
          "El texto es la dirección de correo de la cuenta: es el contenido, no una etiqueta que mejorar"),
         ("cuenta, crear (AX5)", .contrast, "", "",
-         "Con letra AX5 la prueba desplaza el formulario y el primer párrafo queda medio oculto bajo la cabecera (captura); es texto negro sobre blanco"),
+         "Con letra AX5 la prueba desplaza el formulario y el primer párrafo queda medio oculto bajo la cabecera (captura)"),
         ("iniciar sesión con error (AX5)", .contrast, "", "",
-         "Con letra AX5 la prueba desplaza el formulario y el primer párrafo queda medio oculto bajo la cabecera (captura); es texto negro sobre blanco"),
+         "Con letra AX5 la prueba desplaza el formulario y el primer párrafo queda medio oculto bajo la cabecera (captura)"),
+        ("Bienvenida 4 · cuenta", .contrast, "Para usar Rastro necesitas una cuenta", "",
+         "Subtítulo del paso de la cuenta: medido en la captura de la auditoría da 11,1:1 (#C3C9DD sobre #0F1421) y el mismo estilo pasa en los demás pasos; el motor lo marca solo tras pulsar un botón del formulario (2026-12-03)"),
         ("Mis objetos (AX5)", .contrast, "Aún no has guardado", "",
          "Fila fuera de la pantalla, bajo el borde inferior; desplazada a la vista («Mis objetos, desplazada (AX5)») pasa la auditoría"),
         ("Evaluación, arriba", .contrast, "Fichero JSON", "",
@@ -293,7 +300,8 @@ final class AuditoriaDeAccesibilidadTests: XCTestCase {
     /// sobre todo con letra AX5), desliza hacia arriba hasta encontrarlo.
     private func pulsar(_ elemento: XCUIElement, enX: CGFloat? = nil, file: StaticString = #filePath, line: UInt = #line) {
         _ = elemento.waitForExistence(timeout: 3)
-        for _ in 0..<6 where !(elemento.exists && elemento.isHittable) { XCUIApplication().swipeUp() }
+        // Con letra AX5 el formulario de la cuenta mide más de tres pantallas.
+        for _ in 0..<12 where !(elemento.exists && elemento.isHittable) { XCUIApplication().swipeUp() }
         for _ in 0..<10 where !(elemento.exists && elemento.isHittable) { XCUIApplication().swipeDown() }
         guard elemento.exists, elemento.isHittable else {
             XCTFail("No se puede pulsar: \(elemento.description)", file: file, line: line)
