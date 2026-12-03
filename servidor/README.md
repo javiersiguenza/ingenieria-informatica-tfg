@@ -544,7 +544,12 @@ CDN) y gráficos SVG generados en el servidor.
   *Cambio del 2026-12-03:* al principio solo se entraba por túnel SSH.
 - Administradores en la tabla `administrador`, separada de las cuentas de la app. Contraseña con
   Argon2id y segundo factor TOTP obligatorio (RFC 6238, secreto cifrado con Fernet), 8 códigos de
-  recuperación de un solo uso. Bloqueo de 15 min tras 5 fallos y 10 intentos por minuto por IP.
+  recuperación de un solo uso.
+  Se entra en dos pasos: usuario y contraseña, y después el código en una página aparte
+  (`/entrar/codigo`), donde Safari propone el código de la app Contraseñas. Entre los dos pasos
+  solo hay una cookie firmada con HMAC que caduca a los 5 minutos; los fallos de contraseña y de
+  código cuentan juntos para el bloqueo. Contrapartida: el primer paso revela si la contraseña
+  es correcta (como en casi todos los servicios con segundo factor). Bloqueo de 15 min tras 5 fallos y 10 intentos por minuto por IP.
 - Sesión en cookie `__Host-` (Secure, HttpOnly, SameSite=Strict); el servidor guarda su SHA-256;
   caduca a los 30 min sin actividad y a las 8 h.
 - CSRF con token HMAC y comprobación del origen; CSP sin código en línea; solo `localhost`.

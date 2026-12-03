@@ -139,6 +139,39 @@ def csrf_correcto(clave: str, hash_sesion: str, recibido: str) -> bool:
     return hmac.compare_digest(token_csrf(clave, hash_sesion), recibido or "")
 
 
+# ------------------------------------------------------- entrada en dos pasos (Safari)
+
+PASO_INTERMEDIO_S = 300  # 5 minutos para escribir el código tras la contraseña
+
+
+def _llave_paso(clave: str) -> bytes:
+    return hashlib.sha256(b"rastro-admin-paso:" + clave.encode()).digest()
+
+
+def token_paso(clave: str, admin_id: int, momento: float | None = None) -> str:
+    """«contraseña correcta, falta el código»: id del administrador, caducidad y un valor
+    aleatorio, firmados con HMAC. Solo vale para el segundo paso y durante 5 minutos."""
+    caduca = int((time.time() if momento is None else momento) + PASO_INTERMEDIO_S)
+    cuerpo = f"{admin_id}.{caduca}.{secrets.token_urlsafe(12)}"
+    firma = hmac.new(_llave_paso(clave), cuerpo.encode(), hashlib.sha256).hexdigest()
+    return f"{cuerpo}.{firma}"
+
+
+def leer_token_paso(clave: str, token: str | None, momento: float | None = None) -> int | None:
+    if not token or len(token) > 200 or token.count(".") != 3:
+        return None
+    cuerpo, _, firma = token.rpartition(".")
+    esperada = hmac.new(_llave_paso(clave), cuerpo.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(esperada, firma):
+        return None
+    admin_id, caduca, _ = cuerpo.split(".")
+    if not (admin_id.isdigit() and caduca.isdigit()):
+        return None
+    if int(caduca) <= (time.time() if momento is None else momento):
+        return None
+    return int(admin_id)
+
+
 # ------------------------------------------------------------------------ minimización
 
 

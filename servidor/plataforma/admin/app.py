@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine, create_engine, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from plataforma.admin import acceso, consultas, rutas, sistema
+from plataforma.admin import acceso, consultas, rutas, seguridad, sistema
 from plataforma.admin.configuracion import AjustesAdmin
 from plataforma.admin.web import (
     BD,
@@ -123,28 +123,18 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             return RedirectResponse(url("/"), status_code=303)
         return pagina(request, "entrar.html")
 
-    @app.post("/entrar")
-    async def hacer_entrar(request: Request, bd: BD, ajustes: Ajustes):
-        datos = await formulario(request)
-        ip = ip_de(request)
+    def _limite(request: Request, ajustes: AjustesAdmin, plantilla: str, **contexto):
         espera = request.app.state.limitador.consumir(
-            f"entrar:{ip}", ajustes.intentos_por_minuto, 60
+            f"entrar:{ip_de(request)}", ajustes.intentos_por_minuto, 60
         )
-        if espera:
-            respuesta = pagina(request, "entrar.html",
-                               error=f"Demasiados intentos. Espera {espera} s.")
-            respuesta.status_code = 429
-            return respuesta
-        try:
-            identificador = acceso.entrar(
-                bd, ajustes, datos.get("usuario", ""), datos.get("contrasena", ""),
-                datos.get("codigo", ""), ip,
-            )
-        except acceso.AccesoDenegado as error:
-            respuesta = pagina(request, "entrar.html", error=error.mensaje,
-                               usuario=datos.get("usuario", "")[:32])
-            respuesta.status_code = 401
-            return respuesta
+        if not espera:
+            return None
+        respuesta = pagina(request, "entrar.html", error=f"Demasiados intentos. Espera {espera} s.",
+                           **contexto)
+        respuesta.status_code = 429
+        return respuesta
+
+    def _con_sesion(ajustes: AjustesAdmin, identificador: str) -> RedirectResponse:
         respuesta = RedirectResponse(url("/"), status_code=303)
         respuesta.set_cookie(
             ajustes.nombre_cookie,
@@ -155,7 +145,74 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             httponly=True,
             samesite="strict",
         )
+        respuesta.delete_cookie(ajustes.nombre_cookie_paso, path="/", secure=ajustes.cookie_segura,
+                                httponly=True, samesite="strict")
         return respuesta
+
+    @app.post("/entrar")
+    async def hacer_entrar(request: Request, bd: BD, ajustes: Ajustes):
+        """Primer paso (usuario y contraseña). Si llega también el código, los dos a la vez."""
+        datos = await formulario(request)
+        usuario = datos.get("usuario", "")[:32]
+        if limitado := _limite(request, ajustes, "entrar.html", usuario=usuario):
+            return limitado
+        try:
+            if "codigo" in datos:
+                return _con_sesion(ajustes, acceso.entrar(
+                    bd, ajustes, usuario, datos.get("contrasena", ""), datos["codigo"],
+                    ip_de(request),
+                ))
+            admin = acceso.comprobar_contrasena(
+                bd, ajustes, usuario, datos.get("contrasena", ""), ip_de(request)
+            )
+            admin_id = admin.id
+            bd.commit()
+        except acceso.AccesoDenegado as error:
+            respuesta = pagina(request, "entrar.html", error=error.mensaje, usuario=usuario)
+            respuesta.status_code = 401
+            return respuesta
+        respuesta = RedirectResponse(url("/entrar/codigo"), status_code=303)
+        respuesta.set_cookie(
+            ajustes.nombre_cookie_paso,
+            seguridad.token_paso(ajustes.clave_cifrado, admin_id),
+            max_age=seguridad.PASO_INTERMEDIO_S,
+            path="/",
+            secure=ajustes.cookie_segura,
+            httponly=True,
+            samesite="strict",
+        )
+        return respuesta
+
+    def _admin_del_paso(request: Request, ajustes: AjustesAdmin) -> int | None:
+        return seguridad.leer_token_paso(ajustes.clave_cifrado,
+                                         request.cookies.get(ajustes.nombre_cookie_paso))
+
+    @app.get("/entrar/codigo", response_class=HTMLResponse)
+    def ver_codigo(request: Request, ajustes: Ajustes):
+        if _admin_del_paso(request, ajustes) is None:
+            return RedirectResponse(url("/entrar"), status_code=303)
+        return pagina(request, "entrar.html", paso="codigo")
+
+    @app.post("/entrar/codigo")
+    async def hacer_codigo(request: Request, bd: BD, ajustes: Ajustes):
+        """Segundo paso: el código, en una página aparte (Safari lo propone ahí)."""
+        datos = await formulario(request)
+        admin_id = _admin_del_paso(request, ajustes)
+        if admin_id is None:
+            return RedirectResponse(url("/entrar"), status_code=303)
+        if limitado := _limite(request, ajustes, "entrar.html", paso="codigo"):
+            return limitado
+        try:
+            admin = acceso.admin_del_paso(bd, ajustes, admin_id, ip_de(request))
+            identificador = acceso.completar_entrada(bd, ajustes, admin, datos.get("codigo", ""),
+                                                     ip_de(request))
+        except acceso.AccesoDenegado as error:
+            mensaje = ("Código incorrecto o ya usado. Espera al siguiente."
+                       if error.mensaje == acceso.AccesoDenegado().mensaje else error.mensaje)
+            respuesta = pagina(request, "entrar.html", error=mensaje, paso="codigo")
+            respuesta.status_code = 401
+            return respuesta
+        return _con_sesion(ajustes, identificador)
 
     @app.post("/salir")
     def hacer_salir(request: Request, admin: Admin, _: Formulario, bd: BD, ajustes: Ajustes):

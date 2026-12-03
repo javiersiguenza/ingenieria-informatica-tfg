@@ -2,9 +2,11 @@
 # Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
 """Inicio de sesión, sesiones y segundo factor del panel de administración.
 
-Entrar exige usuario, contraseña y código TOTP (o uno de recuperación) en el mismo paso: no hay
-un estado intermedio «contraseña correcta, falta el código» que se pueda aprovechar. Tras 5
-fallos el administrador queda bloqueado 15 minutos, y además hay un límite por IP.
+Entrar exige usuario y contraseña y, después, el código TOTP (o uno de recuperación) en una
+página aparte, como hacen la mayoría de los servicios: así Safari propone el código de la app
+Contraseñas. Entre los dos pasos solo hay una cookie firmada que caduca a los 5 minutos y no
+sirve para nada más. Tras 5 fallos (de contraseña o de código) el administrador queda bloqueado
+15 minutos, y además hay un límite por IP.
 """
 
 import uuid
@@ -60,15 +62,11 @@ def comprobar_segundo_factor(
     return True
 
 
-def entrar(
-    bd: Session,
-    ajustes: AjustesAdmin,
-    usuario: str,
-    contrasena: str,
-    codigo: str,
-    ip: str | None,
-) -> str:
-    """Devuelve el identificador de la sesión nueva (para la cookie) o lanza AccesoDenegado."""
+def comprobar_contrasena(
+    bd: Session, ajustes: AjustesAdmin, usuario: str, contrasena: str, ip: str | None
+) -> Administrador:
+    """Primer paso: usuario y contraseña. Devuelve el administrador (bloqueado para la
+    transacción) o lanza AccesoDenegado. Un fallo cuenta para el bloqueo."""
     momento = seguridad_api.ahora()
     usuario = usuario.strip().lower()[:32]
     admin = bd.scalar(
@@ -77,28 +75,44 @@ def entrar(
     # Siempre se calcula el Argon2id, exista o no el usuario: mismo tiempo de respuesta.
     hash_guardado = admin.hash_contrasena if admin and admin.activo else None
     clave_ok = seguridad_api.contrasena_correcta(hash_guardado, contrasena)
+    _rechazar_si_bloqueado(bd, admin, momento, ip)
+    if not clave_ok:
+        _fallo(bd, ajustes, admin, momento, ip)
+    if seguridad_api.hay_que_actualizar_hash(admin.hash_contrasena):
+        admin.hash_contrasena = seguridad_api.hash_de_contrasena(contrasena)
+    return admin
 
+
+def _rechazar_si_bloqueado(bd: Session, admin, momento: datetime, ip: str | None) -> None:
     if admin is not None and admin.bloqueado_hasta and admin.bloqueado_hasta > momento:
         auditar(bd, "entrar_fallido", administrador=admin.usuario, resultado="rechazado", ip=ip,
                 motivo="bloqueado temporalmente")
         bd.commit()
         raise AccesoDenegado("Demasiados intentos fallidos. Espera unos minutos")
 
-    if not clave_ok or not comprobar_segundo_factor(bd, ajustes, admin, codigo):
-        if admin is not None:
-            admin.fallos += 1
-            if admin.fallos >= ajustes.fallos_hasta_bloqueo:
-                admin.fallos = 0
-                admin.bloqueado_hasta = momento + timedelta(minutes=ajustes.minutos_bloqueo)
-        # Solo se anota el nombre si es de un administrador: lo tecleado podría ser una
-        # contraseña escrita en el campo equivocado.
-        auditar(bd, "entrar_fallido", administrador=admin.usuario if admin else None,
-                resultado="rechazado", ip=ip)
-        bd.commit()
-        raise AccesoDenegado()
 
-    if seguridad_api.hay_que_actualizar_hash(admin.hash_contrasena):
-        admin.hash_contrasena = seguridad_api.hash_de_contrasena(contrasena)
+def _fallo(bd: Session, ajustes: AjustesAdmin, admin, momento: datetime, ip: str | None):
+    if admin is not None:
+        admin.fallos += 1
+        if admin.fallos >= ajustes.fallos_hasta_bloqueo:
+            admin.fallos = 0
+            admin.bloqueado_hasta = momento + timedelta(minutes=ajustes.minutos_bloqueo)
+    # Solo se anota el nombre si es de un administrador: lo tecleado podría ser una
+    # contraseña escrita en el campo equivocado.
+    auditar(bd, "entrar_fallido", administrador=admin.usuario if admin else None,
+            resultado="rechazado", ip=ip)
+    bd.commit()
+    raise AccesoDenegado()
+
+
+def completar_entrada(
+    bd: Session, ajustes: AjustesAdmin, admin: Administrador, codigo: str, ip: str | None
+) -> str:
+    """Segundo paso: código TOTP o de recuperación. Devuelve el identificador de la sesión
+    nueva (para la cookie) o lanza AccesoDenegado. Un fallo cuenta para el bloqueo."""
+    momento = seguridad_api.ahora()
+    if not comprobar_segundo_factor(bd, ajustes, admin, codigo):
+        _fallo(bd, ajustes, admin, momento, ip)
     admin.fallos = 0
     admin.bloqueado_hasta = None
     admin.ultimo_acceso = momento
@@ -118,6 +132,31 @@ def entrar(
     auditar(bd, "entrar", administrador=admin.usuario, ip=ip)
     bd.commit()
     return identificador
+
+
+def admin_del_paso(
+    bd: Session, ajustes: AjustesAdmin, admin_id: int, ip: str | None
+) -> Administrador:
+    """Administrador que superó el primer paso, si sigue activo y sin bloquear."""
+    admin = bd.scalar(select(Administrador).where(Administrador.id == admin_id)
+                      .with_for_update())
+    if admin is None or not admin.activo:
+        raise AccesoDenegado()
+    _rechazar_si_bloqueado(bd, admin, seguridad_api.ahora(), ip)
+    return admin
+
+
+def entrar(
+    bd: Session,
+    ajustes: AjustesAdmin,
+    usuario: str,
+    contrasena: str,
+    codigo: str,
+    ip: str | None,
+) -> str:
+    """Los dos pasos a la vez (usuario, contraseña y código en el mismo formulario)."""
+    admin = comprobar_contrasena(bd, ajustes, usuario, contrasena, ip)
+    return completar_entrada(bd, ajustes, admin, codigo, ip)
 
 
 def sesion_actual(

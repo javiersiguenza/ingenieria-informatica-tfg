@@ -47,6 +47,11 @@ class AjustesAdmin:
     def nombre_cookie(self) -> str:
         return "__Host-rastro_admin" if self.cookie_segura else "rastro_admin"
 
+    @property
+    def nombre_cookie_paso(self) -> str:
+        """Cookie entre la contraseña y el código (5 minutos)."""
+        return self.nombre_cookie + "_paso"
+
     @classmethod
     def del_entorno(cls) -> "AjustesAdmin":
         e = os.environ.get

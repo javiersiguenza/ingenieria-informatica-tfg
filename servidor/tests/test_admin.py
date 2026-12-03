@@ -657,3 +657,53 @@ def test_la_ventana_es_de_la_sesion(motor, motor_admin, url_temporal, administra
     finally:
         with motor.begin() as conexion:
             conexion.execute(text("DELETE FROM sesion_admin"))
+
+
+# ------------------------------------------------------------- entrada en dos pasos (Safari)
+
+
+def test_entrada_en_dos_pasos(panel, motor, administrador):
+    """Contraseña en una página y código en otra: Safari solo propone el código de la app
+    Contraseñas en un campo «one-time-code» aparte."""
+    html = panel.get("/entrar").text
+    assert 'name="contrasena"' in html and 'name="codigo"' not in html
+    assert panel.get("/entrar/codigo").headers["location"] == "/entrar"  # sin el primer paso
+    r = panel.post("/entrar", data={"usuario": administrador["usuario"], "contrasena": CONTRASENA})
+    assert r.status_code == 303 and r.headers["location"] == "/entrar/codigo"
+    assert "__Host-rastro_admin" not in panel.cookies  # aún sin sesión
+    assert "__Host-rastro_admin_paso" in panel.cookies
+    assert panel.get("/").headers["location"] == "/entrar"
+    html = panel.get("/entrar/codigo").text
+    assert 'autocomplete="one-time-code"' in html and 'name="contrasena"' not in html
+    r = panel.post("/entrar/codigo", data={"codigo": "000000"})
+    assert r.status_code == 401 and "Código incorrecto" in r.text
+    r = panel.post("/entrar/codigo", data={"codigo": administrador["codigo"]()})
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert "__Host-rastro_admin" in panel.cookies
+    assert "__Host-rastro_admin_paso" not in panel.cookies
+    assert panel.get("/").status_code == 200
+    assert ultima_auditoria(motor)[1] == "entrar"
+
+
+def test_dos_pasos_contrasena_incorrecta(panel, administrador):
+    r = panel.post("/entrar", data={"usuario": administrador["usuario"], "contrasena": "mala"})
+    assert r.status_code == 401 and "__Host-rastro_admin_paso" not in panel.cookies
+
+
+def test_token_del_paso_falsificado_o_caducado(panel, administrador):
+    panel.cookies.set("__Host-rastro_admin_paso", "1.9999999999.x.firma-falsa")
+    assert panel.post("/entrar/codigo", data={"codigo": "123456"}).headers["location"] == (
+        "/entrar")
+    caducado = seguridad.token_paso(CLAVE_CIFRADO, 1, momento=0)
+    assert seguridad.leer_token_paso(CLAVE_CIFRADO, caducado) is None
+    vale = seguridad.token_paso(CLAVE_CIFRADO, 7)
+    assert seguridad.leer_token_paso(CLAVE_CIFRADO, vale) == 7
+    assert seguridad.leer_token_paso("otra" + CLAVE_CIFRADO[4:], vale) is None
+
+
+def test_los_fallos_de_codigo_tambien_bloquean(panel, administrador):
+    panel.post("/entrar", data={"usuario": administrador["usuario"], "contrasena": CONTRASENA})
+    for _ in range(5):
+        panel.post("/entrar/codigo", data={"codigo": "000000"})
+    r = panel.post("/entrar/codigo", data={"codigo": administrador["codigo"]()})
+    assert r.status_code == 401 and "Espera unos minutos" in r.text

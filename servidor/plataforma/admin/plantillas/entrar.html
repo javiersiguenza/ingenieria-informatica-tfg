@@ -16,17 +16,26 @@
     <h1>Rastro <em>Admin</em></h1>
     <p>Panel de administración de la plataforma</p>
   </div>
+  {% if paso == "codigo" %}
+  <form method="post" action="{{ P }}/entrar/codigo" class="formulario tarjeta">
+    {% if error %}<p class="aviso mal" role="alert">{{ icono("peligro") }}{{ error }}</p>{% endif %}
+    <p>Contraseña correcta. Falta el código de verificación de tu aplicación de autenticación.</p>
+    <label>Código de verificación <span class="nota">(o un código de recuperación)</span>
+      <input id="one-time-code" name="codigo" required autocomplete="one-time-code" inputmode="numeric" maxlength="11" spellcheck="false" autocapitalize="none" autofocus></label>
+    <button class="boton boton-primario boton-ancho">{{ icono("candado") }}Entrar</button>
+    <p class="nota centro"><a href="{{ P }}/entrar">Volver a empezar</a> · el paso caduca a los 5 minutos.</p>
+  </form>
+  {% else %}
   <form method="post" action="{{ P }}/entrar" class="formulario tarjeta">
     {% if error %}<p class="aviso mal" role="alert">{{ icono("peligro") }}{{ error }}</p>{% endif %}
     <label>Usuario
       <input name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ usuario or '' }}" maxlength="32" autofocus></label>
     <label>Contraseña
       <input name="contrasena" type="password" required autocomplete="current-password" maxlength="128"></label>
-    <label>Código de verificación <span class="nota">(aplicación de autenticación o código de recuperación)</span>
-      <input name="codigo" required autocomplete="one-time-code" inputmode="text" maxlength="11" spellcheck="false"></label>
-    <button class="boton boton-primario boton-ancho">{{ icono("candado") }}Entrar</button>
+    <button class="boton boton-primario boton-ancho">{{ icono("candado") }}Continuar</button>
     <p class="nota centro">Acceso restringido a la administración de Rastro. Cada entrada queda en la auditoría.</p>
   </form>
+  {% endif %}
 </main>
 </body>
 </html>
