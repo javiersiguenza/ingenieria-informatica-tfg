@@ -125,6 +125,10 @@ def _revocar_familia(bd: Session, familia_id: uuid.UUID) -> None:
     )
 
 
+def cuenta_bloqueada() -> ErrorAPI:
+    return ErrorAPI(403, "cuenta_bloqueada", "La cuenta está bloqueada por el administrador")
+
+
 # -------------------------------------------------------------------------------- rutas
 
 
@@ -170,6 +174,9 @@ def iniciar_sesion(
         # Mismo error si el email no existe o si la contraseña es incorrecta.
         raise ErrorAPI(401, "credenciales_invalidas", "Email o contraseña incorrectos")
     limitador.olvidar(clave_fallos)
+    # Después de comprobar la contraseña: sin ella no se sabe si la cuenta está bloqueada.
+    if cuenta.bloqueada_en is not None:
+        raise cuenta_bloqueada()
 
     if seguridad.hay_que_actualizar_hash(cuenta.hash_contrasena):
         cuenta.hash_contrasena = seguridad.hash_de_contrasena(datos.contrasena)
@@ -207,6 +214,11 @@ def refrescar_sesion(
         raise invalido
     if token.caduca <= momento:
         raise invalido
+    cuenta = bd.get(Cuenta, token.cuenta_id)
+    if cuenta is not None and cuenta.bloqueada_en is not None:
+        _revocar_familia(bd, token.familia_id)
+        bd.commit()
+        raise cuenta_bloqueada()
 
     token.revocado = momento
     # De paso se limpian los tokens caducados de la cuenta: ya no sirven para nada.

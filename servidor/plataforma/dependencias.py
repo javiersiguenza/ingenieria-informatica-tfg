@@ -53,7 +53,9 @@ def acceso_actual(credenciales: Portador, ajustes: Config, bd: BD) -> seguridad.
         acceso = seguridad.leer_token_acceso(credenciales.credentials, ajustes.jwt_secreto)
     except seguridad.TokenInvalido:
         raise no_autenticado("Token de acceso no válido o caducado") from None
-    if bd.get(Cuenta, acceso.cuenta_id) is None:  # cuenta borrada con el token aún sin caducar
+    # Cuenta borrada o bloqueada con el token aún sin caducar.
+    cuenta = bd.get(Cuenta, acceso.cuenta_id)
+    if cuenta is None or cuenta.bloqueada_en is not None:
         raise no_autenticado("Token de acceso no válido o caducado")
     return acceso
 

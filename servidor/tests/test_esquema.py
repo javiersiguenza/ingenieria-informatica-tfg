@@ -20,6 +20,7 @@ HASH_ARGON = "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA"
 SHA = "a" * 64
 TABLAS_CUENTA = {"cuenta", "token_refresco", "preferencias", "objeto_personal"}
 TABLAS_METRICAS = {"dispositivo", "escenario", "sesion_busqueda", "evento"}
+TABLAS_ADMIN = {"administrador", "sesion_admin", "auditoria", "configuracion"}
 
 
 # ------------------------------------------------------------------------------ ayudas
@@ -126,13 +127,21 @@ def test_migracion_reversible(url_temporal, motor):
 
 def test_cuenta_solo_guarda_email_y_hash(motor):
     columnas = {c["name"] for c in inspect(motor).get_columns("cuenta")}
-    assert columnas == {"id", "email", "hash_contrasena", "creada"}
+    # bloqueada_en: solo la fecha en que el panel de administración la bloqueó (A04).
+    assert columnas == {"id", "email", "hash_contrasena", "creada", "bloqueada_en"}
 
 
 def test_ninguna_clave_relaciona_cuenta_y_metricas(motor):
-    """AD-16: ni claves ajenas ni columnas cuenta_id entre los dos grupos de tablas."""
+    """AD-16: ni claves ajenas ni columnas cuenta_id entre los grupos de tablas. Las del panel
+    de administración tampoco apuntan a ninguno de los otros dos."""
     insp = inspect(motor)
-    assert set(insp.get_table_names()) - {"alembic_version"} == TABLAS_CUENTA | TABLAS_METRICAS
+    assert (
+        set(insp.get_table_names()) - {"alembic_version"}
+        == TABLAS_CUENTA | TABLAS_METRICAS | TABLAS_ADMIN
+    )
+    for tabla in TABLAS_ADMIN:
+        assert {fk["referred_table"] for fk in insp.get_foreign_keys(tabla)} <= TABLAS_ADMIN
+        assert "cuenta_id" not in {c["name"] for c in insp.get_columns(tabla)}
     for tabla in TABLAS_METRICAS:
         assert {fk["referred_table"] for fk in insp.get_foreign_keys(tabla)} <= TABLAS_METRICAS
         assert "cuenta_id" not in {c["name"] for c in insp.get_columns(tabla)}

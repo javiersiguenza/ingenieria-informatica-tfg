@@ -73,6 +73,8 @@ Modelos evaluados (los pesos no están en el repositorio; los descarga `modelos/
 | Psycopg 3 (se usa sin modificar, como biblioteca) | LGPL-3.0-only |
 | PyJWT | MIT |
 | argon2-cffi | MIT |
+| Jinja2 (plantillas del panel de administración) | BSD-3-Clause |
+| cryptography (cifrado del segundo factor del panel) | Apache-2.0 o BSD-3-Clause |
 | PostgreSQL (imagen oficial) | PostgreSQL License |
 | Grafana (imagen oficial sin modificar) | AGPL-3.0 |
 | Caddy (imagen oficial sin modificar) | Apache-2.0 |

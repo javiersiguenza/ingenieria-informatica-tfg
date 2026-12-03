@@ -1,0 +1,18 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_macros.html" import resultado, estado_busqueda %}
+{% if feed %}
+<ol class="feed">
+{% for f in feed %}
+  <li>
+    <a href="/busquedas/{{ f.id }}" class="feed-fila">
+      <span class="feed-objeto">{{ f.objeto_en or "objeto descrito (" ~ f.origen_vector ~ ")" }}</span>
+      <span class="tenue">{{ f.escenario or "sin escenario" }}</span>
+      {{ resultado(f.resultado) }}
+      <span>{{ (f.duracion_ms / 1000) | num(1) }} s{% if f.fps_medio %} · {{ f.fps_medio | num(0) }} fps{% endif %}</span>
+      {{ estado_busqueda(f) }}
+      <span class="tenue derecha">llegó {{ f.recibida | hace }}</span>
+    </a>
+  </li>
+{% endfor %}
+</ol>
+{% else %}<p class="vacio">Todavía no ha llegado ninguna búsqueda.</p>{% endif %}

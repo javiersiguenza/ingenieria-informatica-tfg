@@ -1,0 +1,73 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% macro logo(clase="") %}
+<svg class="logo {{ clase }}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <circle class="logo-p1" cx="12" cy="50" r="3.2"/>
+  <circle class="logo-p2" cx="21" cy="41" r="3.8"/>
+  <circle class="logo-p3" cx="30" cy="33" r="4.4"/>
+  <circle class="logo-anillo" cx="45" cy="20" r="11"/>
+  <circle class="logo-centro" cx="45" cy="20" r="4.6"/>
+</svg>
+{% endmacro %}
+
+{% macro icono(nombre) %}
+<svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+{% if nombre == "inicio" %}<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+{% elif nombre == "evaluacion" %}<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/>
+{% elif nombre == "busquedas" %}<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+{% elif nombre == "cuentas" %}<circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-4 4.3-6 8-6s6.8 2 8 6"/>
+{% elif nombre == "instalaciones" %}<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>
+{% elif nombre == "auditoria" %}<path d="M12 2.8 4 6v5.5c0 4.8 3.3 8.6 8 9.7 4.7-1.1 8-4.9 8-9.7V6z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>
+{% elif nombre == "salir" %}<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>
+{% elif nombre == "ok" %}<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9"/>
+{% elif nombre == "caido" %}<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>
+{% elif nombre == "sin_vigilar" %}<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>
+{% elif nombre == "peligro" %}<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.2"/>
+{% elif nombre == "atencion" %}<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.3v.2"/>
+{% elif nombre == "descargar" %}<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>
+{% elif nombre == "candado" %}<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>
+{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro estado_busqueda(f) %}
+{% if f.motivo_exclusion %}<span class="pastilla gris">{{ icono("sin_vigilar") }}Apartada</span>
+{% elif f.sospechosa %}<span class="pastilla ambar">{{ icono("atencion") }}Sospechosa</span>
+{% endif %}
+{% endmacro %}
+
+{% macro resultado(r) %}
+{% if r == "encontrado" %}<span class="pastilla menta">{{ icono("ok") }}Encontrado</span>
+{% elif r == "tiempo" %}<span class="pastilla coral">{{ icono("atencion") }}Tiempo agotado</span>
+{% else %}<span class="pastilla gris">{{ icono("sin_vigilar") }}Cancelado</span>{% endif %}
+{% endmacro %}
+
+{# Formulario de una acción crítica: motivo + código TOTP (+ confirmación tecleada). #}
+{% macro critica(accion, titulo, boton, csrf, confirmacion=None, peligro=False, ocultos={}) %}
+<details class="critica {{ 'peligro' if peligro }}">
+  <summary>{{ titulo }}</summary>
+  <form method="post" action="{{ accion }}" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for k, v in ocultos.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label>Motivo <span class="nota">(queda en la auditoría)</span>
+      <input name="motivo" required minlength="5" maxlength="300" autocomplete="off"></label>
+    {% if confirmacion %}
+    <label>Escribe <code>{{ confirmacion }}</code> para confirmar
+      <input name="confirmacion" required autocomplete="off" spellcheck="false"></label>
+    {% endif %}
+    <label>Código de verificación
+      <input name="codigo" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+    <button class="boton {{ 'boton-peligro' if peligro else 'boton-primario' }}">{{ icono("candado") }}{{ boton }}</button>
+  </form>
+</details>
+{% endmacro %}
+
+{% macro paginacion(total, actual, por_pagina, base) %}
+{% set paginas = ((total + por_pagina - 1) // por_pagina) %}
+{% if paginas > 1 %}
+<nav class="paginacion" aria-label="Páginas">
+  {% if actual > 1 %}<a class="boton" href="{{ base }}pagina_n={{ actual - 1 }}">← Anterior</a>{% endif %}
+  <span>Página {{ actual }} de {{ paginas }}</span>
+  {% if actual < paginas %}<a class="boton" href="{{ base }}pagina_n={{ actual + 1 }}">Siguiente →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

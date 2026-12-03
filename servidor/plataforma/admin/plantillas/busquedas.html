@@ -1,0 +1,66 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import resultado, estado_busqueda, paginacion %}
+{% block titulo %}Búsquedas{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Búsquedas</h1><p class="subtitulo">{{ total }} con estos filtros.</p></div>
+</header>
+<form class="filtros tarjeta" method="get" action="/busquedas">
+  <label>Estado
+    <select name="estado">
+      {% for e in estados %}<option value="{{ e }}" {{ 'selected' if filtro.estado == e }}>{{ e | capitalize }}</option>{% endfor %}
+    </select></label>
+  <label>Escenario
+    <select name="escenario">
+      <option value="">Todos</option>
+      {% for e in escenarios %}<option value="{{ e.id }}" {{ 'selected' if filtro.escenario == e.id }}>{{ e.id }} · {{ e.nombre }}</option>{% endfor %}
+    </select></label>
+  <label>Resultado
+    <select name="resultado">
+      <option value="">Todos</option>
+      {% for r in ["encontrado", "cancelado", "tiempo"] %}<option value="{{ r }}" {{ 'selected' if filtro.resultado == r }}>{{ r | capitalize }}</option>{% endfor %}
+    </select></label>
+  <button class="boton">Filtrar</button>
+</form>
+
+<section class="tarjeta">
+{% if filas %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Inicio</th><th scope="col">Objeto</th><th scope="col">Escenario</th><th scope="col">Resultado</th><th scope="col">Duración</th><th scope="col">fps</th><th scope="col">Eventos</th><th scope="col">Estado</th><th scope="col"><span class="oculto">Apartar</span></th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr>
+        <td><a href="/busquedas/{{ f.id }}">{{ f.inicio | fecha }}</a></td>
+        <td>{{ f.objeto_en or "(" ~ f.origen_vector ~ ")" }}</td>
+        <td>{{ f.escenario or "—" }}</td>
+        <td>{{ resultado(f.resultado) }}</td>
+        <td class="num">{{ (f.duracion_ms / 1000) | num(1) }} s</td>
+        <td class="num">{{ f.fps_medio | num(1) }}</td>
+        <td class="num">{{ f.eventos }}</td>
+        <td>{{ estado_busqueda(f) }}{% if f.motivo_exclusion %} <span class="tenue">{{ motivos[f.motivo_exclusion] }}</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/busquedas/{{ f.id }}/exclusion" class="en-linea">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="volver" value="/busquedas">
+            {% if f.motivo_exclusion %}
+              <button class="boton boton-pequeno boton-fantasma" name="motivo_exclusion" value="">Incluir</button>
+            {% else %}
+              <label class="oculto" for="m{{ loop.index }}">Motivo para apartar</label>
+              <select id="m{{ loop.index }}" name="motivo_exclusion" class="pequeno">
+                {% for clave, texto in motivos.items() %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}
+              </select>
+              <button class="boton boton-pequeno">Apartar</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {{ paginacion(total, filtro.pagina, por_pagina, "/busquedas?estado=" ~ filtro.estado ~ "&escenario=" ~ (filtro.escenario or "") ~ "&resultado=" ~ (filtro.resultado or "") ~ "&") }}
+{% else %}<p class="vacio">No hay búsquedas con estos filtros.</p>{% endif %}
+</section>
+{% endblock %}

@@ -28,7 +28,12 @@ CABECERAS = {
     "referrer-policy": "no-referrer",
 }
 # Puertos que la composición usa por dentro y no deben estar abiertos hacia fuera.
-PUERTOS_INTERNOS = {5432: "PostgreSQL", 8000: "API (Uvicorn)", 3000: "Grafana"}
+PUERTOS_INTERNOS = {
+    5432: "PostgreSQL",
+    8000: "API (Uvicorn)",
+    3000: "Grafana",
+    8090: "panel de administración (solo por túnel SSH)",
+}
 
 
 class Cliente:

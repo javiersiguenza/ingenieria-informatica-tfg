@@ -517,6 +517,58 @@ Decisiones:
   sigue contando hasta que pasan los 15.
 - Las filas de «Almacenamiento» llegan con unos segundos de retraso (estadísticas de PostgreSQL).
 
+## Panel de administración propio (A01–A04)
+
+Aplicación aparte (`plataforma/admin/`, servicio `admin` de la composición, misma imagen) para
+gestionar la plataforma, no solo consultarla. Diseño completo en `panel_admin.md` de la carpeta
+de documentación. FastAPI con plantillas Jinja2 en el servidor, JavaScript propio mínimo (sin
+CDN) y gráficos SVG generados en el servidor.
+
+| Página | Qué permite |
+|---|---|
+| Inicio | Estado de los servicios (API, Grafana, Caddy, PostgreSQL), certificado, CPU, memoria, disco, copias de seguridad, alertas, búsquedas por día y abrir o cerrar la recepción de métricas en caliente |
+| Evaluación | Progreso de V05 frente al objetivo, escenarios (crear, renombrar sin búsquedas, archivar), llegada de búsquedas en directo y exportación CSV por escenario |
+| Búsquedas | Filtros, búsquedas sospechosas (duración o fps anómalos, sin eventos), detalle con línea de tiempo y apartar del análisis con un motivo cerrado (las vistas `panel.*` las excluyen) |
+| Cuentas | Email enmascarado, sesiones, cerrar sesiones, bloquear, ver el email completo, exportar sus datos (RGPD art. 15 y 20) y borrar la cuenta |
+| Instalaciones | Instalaciones de la app y borrado con sus métricas |
+| Auditoría | Todo lo que se hace en el panel; la tabla solo admite inserciones (un disparador rechaza UPDATE, DELETE y TRUNCATE) |
+
+### Seguridad
+
+- Acceso solo por túnel SSH: el puerto se publica en `127.0.0.1:8090` del VPS
+  (`ssh -N -L 8090:127.0.0.1:8090 tfg-vps` y abrir `http://localhost:8090`). Desde fuera está
+  cerrado y `comprobar_despliegue.py` lo comprueba.
+- Administradores en la tabla `administrador`, separada de las cuentas de la app. Contraseña con
+  Argon2id y segundo factor TOTP obligatorio (RFC 6238, secreto cifrado con Fernet), 8 códigos de
+  recuperación de un solo uso. Bloqueo de 15 min tras 5 fallos y 10 intentos por minuto por IP.
+- Sesión en cookie `__Host-` (Secure, HttpOnly, SameSite=Strict); el servidor guarda su SHA-256;
+  caduca a los 30 min sin actividad y a las 8 h.
+- CSRF con token HMAC y comprobación del origen; CSP sin código en línea; solo `localhost`.
+- Acciones críticas: motivo, código TOTP nuevo y, para borrar, teclear los 8 primeros caracteres
+  del identificador. Cinco códigos fallidos cierran todas las sesiones del administrador.
+- Usuario de PostgreSQL propio (`panel_admin`, rol `admin_gestion`, migración 0005) con permisos
+  por tabla y columna: puede leer la auditoría e insertar en ella, nunca modificarla.
+
+### Crear el primer administrador (en el VPS)
+
+```bash
+cd ~/plataforma
+docker compose -f compose.yml -f compose.vps.yml --env-file .env run --rm migraciones python -m plataforma.admin.consola crear <usuario>
+```
+
+Pide la contraseña, muestra el secreto TOTP (y su URI `otpauth://`) para la aplicación de
+autenticación y los códigos de recuperación, que solo se muestran una vez. Otras órdenes de
+`plataforma.admin.consola`: `factor` (nuevo segundo factor), `clave`, `desbloquear`, `activar`,
+`desactivar` y `listar`.
+
+### Limitaciones conocidas del panel
+
+- No muestra registros de los contenedores (siguen en journald); Loki y el visor de registros son
+  la fase siguiente (A05–A06).
+- En macOS no hay `/proc`: CPU y memoria salen como «—» en local.
+- La caducidad del certificado se lee conectando a Caddy; si Caddy no responde, se muestra «—».
+- Un único administrador previsto; no hay roles distintos entre administradores.
+
 ## Modelo de datos
 
 Dos grupos de tablas **sin ninguna clave que los relacione**: quien ve las métricas no puede saber

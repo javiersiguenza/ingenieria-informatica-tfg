@@ -1,0 +1,184 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+"""Inicio de sesión, sesiones y segundo factor del panel de administración.
+
+Entrar exige usuario, contraseña y código TOTP (o uno de recuperación) en el mismo paso: no hay
+un estado intermedio «contraseña correcta, falta el código» que se pueda aprovechar. Tras 5
+fallos el administrador queda bloqueado 15 minutos, y además hay un límite por IP.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
+
+from plataforma import seguridad as seguridad_api
+from plataforma.admin import seguridad
+from plataforma.admin.auditoria import auditar
+from plataforma.admin.configuracion import AjustesAdmin
+from plataforma.modelos import Administrador, SesionAdmin
+
+
+@dataclass(frozen=True)
+class AdminEnSesion:
+    id: int
+    usuario: str
+    hash_sesion: str
+
+
+class AccesoDenegado(Exception):
+    """Credenciales incorrectas o administrador bloqueado. El mensaje es igual en los dos casos
+    salvo para el bloqueo temporal, que no revela nada que no se sepa ya tras fallar."""
+
+    def __init__(self, mensaje: str = "Usuario, contraseña o código incorrectos") -> None:
+        super().__init__(mensaje)
+        self.mensaje = mensaje
+
+
+def comprobar_segundo_factor(
+    bd: Session, ajustes: AjustesAdmin, admin: Administrador, codigo: str
+) -> bool:
+    """TOTP (avanza el último paso usado) o código de recuperación (se gasta). Sin commit."""
+    if seguridad.es_codigo_recuperacion(codigo):
+        resumen = seguridad.hash_de_codigo(codigo)
+        if resumen in admin.codigos_recuperacion:
+            admin.codigos_recuperacion = [c for c in admin.codigos_recuperacion if c != resumen]
+            return True
+        return False
+    secreto = seguridad.descifrar(ajustes.clave_cifrado, admin.totp_cifrado)
+    paso = seguridad.verificar_totp(secreto, codigo, admin.totp_ultimo_paso)
+    if paso is None:
+        return False
+    admin.totp_ultimo_paso = paso
+    return True
+
+
+def entrar(
+    bd: Session,
+    ajustes: AjustesAdmin,
+    usuario: str,
+    contrasena: str,
+    codigo: str,
+    ip: str | None,
+) -> str:
+    """Devuelve el identificador de la sesión nueva (para la cookie) o lanza AccesoDenegado."""
+    momento = seguridad_api.ahora()
+    usuario = usuario.strip().lower()[:32]
+    admin = bd.scalar(
+        select(Administrador).where(Administrador.usuario == usuario).with_for_update()
+    )
+    # Siempre se calcula el Argon2id, exista o no el usuario: mismo tiempo de respuesta.
+    hash_guardado = admin.hash_contrasena if admin and admin.activo else None
+    clave_ok = seguridad_api.contrasena_correcta(hash_guardado, contrasena)
+
+    if admin is not None and admin.bloqueado_hasta and admin.bloqueado_hasta > momento:
+        auditar(bd, "entrar_fallido", administrador=admin.usuario, resultado="rechazado", ip=ip,
+                motivo="bloqueado temporalmente")
+        bd.commit()
+        raise AccesoDenegado("Demasiados intentos fallidos. Espera unos minutos")
+
+    if not clave_ok or not comprobar_segundo_factor(bd, ajustes, admin, codigo):
+        if admin is not None:
+            admin.fallos += 1
+            if admin.fallos >= ajustes.fallos_hasta_bloqueo:
+                admin.fallos = 0
+                admin.bloqueado_hasta = momento + timedelta(minutes=ajustes.minutos_bloqueo)
+        # Solo se anota el nombre si es de un administrador: lo tecleado podría ser una
+        # contraseña escrita en el campo equivocado.
+        auditar(bd, "entrar_fallido", administrador=admin.usuario if admin else None,
+                resultado="rechazado", ip=ip)
+        bd.commit()
+        raise AccesoDenegado()
+
+    if seguridad_api.hay_que_actualizar_hash(admin.hash_contrasena):
+        admin.hash_contrasena = seguridad_api.hash_de_contrasena(contrasena)
+    admin.fallos = 0
+    admin.bloqueado_hasta = None
+    admin.ultimo_acceso = momento
+    identificador = seguridad.nuevo_id_sesion()
+    bd.add(
+        SesionAdmin(
+            hash_id=seguridad.hash_de_sesion(identificador),
+            administrador_id=admin.id,
+            creada=momento,
+            ultimo_uso=momento,
+            caduca=momento + timedelta(hours=ajustes.horas_maximas),
+        )
+    )
+    # De paso se limpian las sesiones caducadas de cualquier administrador.
+    bd.execute(delete(SesionAdmin).where(SesionAdmin.caduca <= momento))
+    auditar(bd, "entrar", administrador=admin.usuario, ip=ip)
+    bd.commit()
+    return identificador
+
+
+def sesion_actual(
+    bd: Session, ajustes: AjustesAdmin, identificador: str | None
+) -> AdminEnSesion | None:
+    """La sesión de la cookie, si sigue viva. Renueva el plazo de inactividad."""
+    if not identificador or len(identificador) > 100:
+        return None
+    momento = seguridad_api.ahora()
+    resumen = seguridad.hash_de_sesion(identificador)
+    fila = bd.execute(
+        select(SesionAdmin.ultimo_uso, SesionAdmin.caduca, Administrador.id,
+               Administrador.usuario, Administrador.activo)
+        .join(Administrador, Administrador.id == SesionAdmin.administrador_id)
+        .where(SesionAdmin.hash_id == resumen)
+    ).one_or_none()
+    if fila is None:
+        return None
+    inactiva = fila.ultimo_uso + timedelta(minutes=ajustes.minutos_inactividad) <= momento
+    if fila.caduca <= momento or inactiva or not fila.activo:
+        bd.execute(delete(SesionAdmin).where(SesionAdmin.hash_id == resumen))
+        bd.commit()
+        return None
+    if momento - fila.ultimo_uso > timedelta(seconds=30):  # sin escribir en cada petición
+        bd.execute(
+            update(SesionAdmin).where(SesionAdmin.hash_id == resumen).values(ultimo_uso=momento)
+        )
+        bd.commit()
+    return AdminEnSesion(fila.id, fila.usuario, resumen)
+
+
+def salir(bd: Session, admin: AdminEnSesion, ip: str | None) -> None:
+    bd.execute(delete(SesionAdmin).where(SesionAdmin.hash_id == admin.hash_sesion))
+    auditar(bd, "salir", administrador=admin.usuario, ip=ip)
+    bd.commit()
+
+
+def reautenticar(bd: Session, ajustes: AjustesAdmin, admin: AdminEnSesion, codigo: str) -> bool:
+    """Código TOTP para una acción crítica (borrar, bloquear, ver un email…).
+
+    Si es correcto no hace commit: el paso usado se guarda con la acción. Si no, cuenta como un
+    fallo más (commit): tras 5 se cierran todas las sesiones del administrador y queda
+    bloqueado 15 minutos, así una sesión robada no sirve para adivinar códigos."""
+    fila = bd.scalar(
+        select(Administrador).where(Administrador.id == admin.id).with_for_update()
+    )
+    if fila is None:
+        return False
+    if comprobar_segundo_factor(bd, ajustes, fila, codigo):
+        fila.fallos = 0
+        return True
+    fila.fallos += 1
+    if fila.fallos >= ajustes.fallos_hasta_bloqueo:
+        fila.fallos = 0
+        fila.bloqueado_hasta = seguridad_api.ahora() + timedelta(minutes=ajustes.minutos_bloqueo)
+        bd.execute(delete(SesionAdmin).where(SesionAdmin.administrador_id == fila.id))
+    bd.commit()
+    return False
+
+
+def ahora() -> datetime:
+    return seguridad_api.ahora()
+
+
+def es_uuid(texto: str) -> bool:
+    try:
+        uuid.UUID(texto)
+    except ValueError:
+        return False
+    return True

@@ -52,12 +52,19 @@ def test_generar_env_crea_secretos_aleatorios_y_privados(tmp_path):
     v = _variables(destino)
     assert v["COMPOSE_FILE"] == "compose.yml:compose.vps.yml"
     assert v["DOMINIO"] == "plataforma.example.org"
-    for clave in ("POSTGRES_PASSWORD", "API_BD_CLAVE", "GRAFANA_BD_CLAVE", "GRAFANA_ADMIN_CLAVE"):
+    for clave in ("POSTGRES_PASSWORD", "API_BD_CLAVE", "GRAFANA_BD_CLAVE", "GRAFANA_ADMIN_CLAVE",
+                  "ADMIN_BD_CLAVE"):
         assert re.fullmatch(r"[0-9a-f]{40,}", v[clave]), clave  # sin caracteres especiales (URL)
     assert len(v["JWT_SECRETO"]) >= 64
-    assert len({v[c] for c in v if "CLAVE" in c or "PASSWORD" in c}) == 4  # todas distintas
+    # La clave del panel es una clave Fernet válida (32 bytes en base64 url-safe).
+    from plataforma.admin import seguridad
+
+    assert seguridad.descifrar(v["ADMIN_CLAVE_CIFRADO"],
+                               seguridad.cifrar(v["ADMIN_CLAVE_CIFRADO"], "x")) == "x"
+    assert len({v[c] for c in v if "CLAVE" in c or "PASSWORD" in c}) == 6  # todas distintas
     # Ningún secreto sale por pantalla salvo la contraseña de la web de Grafana.
-    for clave in ("POSTGRES_PASSWORD", "API_BD_CLAVE", "GRAFANA_BD_CLAVE", "JWT_SECRETO"):
+    for clave in ("POSTGRES_PASSWORD", "API_BD_CLAVE", "GRAFANA_BD_CLAVE", "JWT_SECRETO",
+                  "ADMIN_BD_CLAVE", "ADMIN_CLAVE_CIFRADO"):
         assert v[clave] not in resultado.stdout
     assert v["GRAFANA_ADMIN_CLAVE"] in resultado.stdout
 
@@ -94,7 +101,7 @@ def test_el_env_generado_cubre_todo_lo_que_pide_compose(tmp_path):
     assert puertos == {"80", "443"}
 
 
-def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_y_los_registros(tmp_path):
+def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_los_registros_y_las_copias(tmp_path):
     if shutil.which("docker") is None or _docker("compose", "version").returncode != 0:
         pytest.skip("Sin Docker Compose")
     _, destino = _generar_env(tmp_path)
@@ -114,6 +121,14 @@ def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_y_los_registros(tmp_path
         base["services"][nombre].pop("logging")
         servicio.pop("logging")
     assert vps["networks"]["frontal"].pop("enable_ipv6") is True
+    # El panel lee las copias nocturnas (solo lectura) con el usuario dueño de la carpeta.
+    panel = vps["services"]["admin"]
+    assert panel.pop("user") == "1000:1000"
+    assert panel["environment"].pop("ADMIN_DIR_COPIAS") == "/copias"
+    montaje = panel.pop("volumes")
+    assert [(m["source"], m["target"], m["read_only"]) for m in montaje] == [
+        ("/var/backups/plataforma", "/copias", True)
+    ]
     for config in (base, vps):
         config.pop("x-registro", None)
     assert vps == base

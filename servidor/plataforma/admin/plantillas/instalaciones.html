@@ -1,0 +1,28 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import critica %}
+{% block titulo %}Instalaciones{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Instalaciones</h1>
+  <p class="subtitulo">Instalaciones de la app que envían métricas. Seudónimas: sin ninguna relación con las cuentas.</p></div>
+</header>
+<section class="tarjeta">
+{% if filas %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Instalación</th><th scope="col">Modelo</th><th scope="col">Versión</th><th scope="col">Registro</th><th scope="col">Búsquedas</th><th scope="col">Último lote</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>
+    {% for i in filas %}
+      <tr id="i-{{ i.id }}">
+        <td><code>{{ i.corto }}</code></td><td>{{ i.modelo }}</td><td>{{ i.version_app }}</td>
+        <td>{{ i.registrado | fecha("%d/%m/%Y") }}</td><td class="num">{{ i.busquedas }}</td><td>{{ i.ultima_recepcion | hace }}</td>
+        <td>{{ critica("/instalaciones/" ~ i.id ~ "/borrar", "Borrar", "Borrar con sus búsquedas", csrf, confirmacion=i.corto, peligro=True) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% else %}<p class="vacio">Ninguna instalación ha enviado métricas.</p>{% endif %}
+</section>
+{% endblock %}

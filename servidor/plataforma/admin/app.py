@@ -1,0 +1,213 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+"""Aplicación del panel de administración. Arranque:
+    uvicorn plataforma.admin.app:crear_app --factory
+
+Escucha solo en la red interna; en el VPS se publica en 127.0.0.1 y se entra por túnel SSH
+(panel_admin.md §4). Todas las respuestas llevan cabeceras de seguridad estrictas.
+"""
+
+from datetime import UTC, datetime, timedelta
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import Engine, create_engine, text
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from plataforma.admin import acceso, consultas, rutas, sistema
+from plataforma.admin.configuracion import AjustesAdmin
+from plataforma.admin.web import (
+    BD,
+    CARPETA,
+    Admin,
+    Ajustes,
+    CSRFIncorrecto,
+    Formulario,
+    NoAutenticado,
+    formulario,
+    ip_de,
+    pagina,
+    volver,
+)
+from plataforma.limitador import Limitador
+
+CABECERAS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    # same-origin y no no-referrer: con no-referrer los navegadores mandan «Origin: null» en los
+    # formularios y la comprobación de origen los rechazaría todos (visto al probarlo en Chrome).
+    # Hacia otros sitios sigue sin enviarse nada.
+    "Referrer-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cache-Control": "no-store",
+}
+
+
+def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) -> FastAPI:
+    ajustes = ajustes or AjustesAdmin.del_entorno()
+    app = FastAPI(title="Rastro Admin", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.ajustes = ajustes
+    app.state.motor = motor or create_engine(ajustes.bd_url, pool_pre_ping=True, pool_size=3)
+    app.state.limitador = Limitador()
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ajustes.hosts))
+
+    @app.middleware("http")
+    async def cabeceras_y_origen(request: Request, siguiente):
+        # Defensa adicional contra CSRF: una petición que cambia algo y viene de otro origen se
+        # rechaza aunque trajera el token (SameSite=Strict ya impide que lleve la cookie).
+        if request.method not in ("GET", "HEAD"):
+            origen = request.headers.get("origin")
+            if origen and (origen == "null" or origen.split("://", 1)[-1] !=
+                           request.headers.get("host")):
+                return PlainTextResponse("Origen no permitido", status_code=403)
+        respuesta = await siguiente(request)
+        for clave, valor in CABECERAS.items():
+            respuesta.headers.setdefault(clave, valor)
+        if request.url.path.startswith("/estaticos/"):
+            respuesta.headers["Cache-Control"] = "private, max-age=3600"
+        return respuesta
+
+    @app.exception_handler(NoAutenticado)
+    async def sin_sesion(request: Request, _: NoAutenticado):
+        if request.headers.get("x-fragmento") == "1":
+            return PlainTextResponse("Sesión caducada", status_code=401)
+        return RedirectResponse("/entrar", status_code=303)
+
+    @app.exception_handler(CSRFIncorrecto)
+    async def sin_csrf(_: Request, __: CSRFIncorrecto):
+        return PlainTextResponse(
+            "El formulario ha caducado. Vuelve atrás y recarga la página.", status_code=403
+        )
+
+    app.mount("/estaticos", StaticFiles(directory=CARPETA / "estaticos"), name="estaticos")
+    app.include_router(rutas.rutas)
+
+    # ------------------------------------------------------------------------- acceso
+
+    @app.get("/entrar", response_class=HTMLResponse)
+    def ver_entrar(request: Request, bd: BD, ajustes: Ajustes):
+        if acceso.sesion_actual(bd, ajustes, request.cookies.get(ajustes.nombre_cookie)):
+            return RedirectResponse("/", status_code=303)
+        return pagina(request, "entrar.html")
+
+    @app.post("/entrar")
+    async def hacer_entrar(request: Request, bd: BD, ajustes: Ajustes):
+        datos = await formulario(request)
+        ip = ip_de(request)
+        espera = request.app.state.limitador.consumir(
+            f"entrar:{ip}", ajustes.intentos_por_minuto, 60
+        )
+        if espera:
+            respuesta = pagina(request, "entrar.html",
+                               error=f"Demasiados intentos. Espera {espera} s.")
+            respuesta.status_code = 429
+            return respuesta
+        try:
+            identificador = acceso.entrar(
+                bd, ajustes, datos.get("usuario", ""), datos.get("contrasena", ""),
+                datos.get("codigo", ""), ip,
+            )
+        except acceso.AccesoDenegado as error:
+            respuesta = pagina(request, "entrar.html", error=error.mensaje,
+                               usuario=datos.get("usuario", "")[:32])
+            respuesta.status_code = 401
+            return respuesta
+        respuesta = RedirectResponse("/", status_code=303)
+        respuesta.set_cookie(
+            ajustes.nombre_cookie,
+            identificador,
+            max_age=int(timedelta(hours=ajustes.horas_maximas).total_seconds()),
+            path="/",
+            secure=ajustes.cookie_segura,
+            httponly=True,
+            samesite="strict",
+        )
+        return respuesta
+
+    @app.post("/salir")
+    def hacer_salir(request: Request, admin: Admin, _: Formulario, bd: BD, ajustes: Ajustes):
+        acceso.salir(bd, admin, ip_de(request))
+        respuesta = RedirectResponse("/entrar", status_code=303)
+        respuesta.delete_cookie(ajustes.nombre_cookie, path="/", secure=ajustes.cookie_segura,
+                                httponly=True, samesite="strict")
+        return respuesta
+
+    # ------------------------------------------------------------------------- inicio
+
+    def _estado(request: Request, bd, ajustes: AjustesAdmin) -> dict:
+        servicios, caducidad = sistema.servicios(
+            request.app.state.motor, ajustes.url_api, ajustes.url_grafana, ajustes.caddy,
+            ajustes.dominio,
+        )
+        recursos = sistema.recursos()
+        copias = sistema.copias(ajustes.dir_copias)
+        kpis = consultas.kpis(bd)
+        cerrada = consultas.recepcion_cerrada(bd)
+        return {
+            "servicios": servicios,
+            "caducidad": caducidad,
+            "recursos": recursos,
+            "copias": copias,
+            "kpis": kpis,
+            "cerrada": cerrada,
+            "alertas": rutas.alertas(servicios, caducidad, recursos, copias, kpis, cerrada,
+                                     ajustes.dir_copias != ""),
+            "arranque": datetime.fromtimestamp(sistema.ARRANQUE, UTC),
+        }
+
+    @app.get("/", response_class=HTMLResponse)
+    def inicio(request: Request, admin: Admin, bd: BD, ajustes: Ajustes):
+        return pagina(
+            request,
+            "inicio.html",
+            **_estado(request, bd, ajustes),
+            dias=consultas.busquedas_por_dia(bd, 14),
+            acciones=consultas.ultimas_acciones(bd),
+            progreso=consultas.progreso_evaluacion(bd),
+            objetivo=ajustes.objetivo_busquedas,
+        )
+
+    @app.get("/f/estado", response_class=HTMLResponse)
+    def fragmento_estado(request: Request, admin: Admin, bd: BD, ajustes: Ajustes):
+        return pagina(request, "_estado.html", **_estado(request, bd, ajustes))
+
+    @app.post("/recepcion")
+    def cambiar_recepcion(request: Request, admin: Admin, datos: Formulario, bd: BD,
+                          ajustes: Ajustes):
+        cerrar = datos.get("cerrar") == "1"
+        error = rutas.confirmar(bd, ajustes, admin, datos)
+        if error:
+            return volver("/", error=error)
+        bd.execute(
+            text("UPDATE configuracion SET valor = CAST(:v AS jsonb), modificado = now(), "
+                 "modificado_por = :a WHERE clave = 'metricas_cerradas'"),
+            {"v": "true" if cerrar else "false", "a": admin.usuario},
+        )
+        rutas.auditar_accion(bd, request, admin, "metricas_cerrar" if cerrar else
+                             "metricas_abrir", motivo=datos.get("motivo"))
+        bd.commit()
+        return volver("/", aviso="metricas_cerradas" if cerrar else "metricas_abiertas")
+
+    @app.get("/buscar", response_class=HTMLResponse)
+    def buscar(request: Request, admin: Admin, bd: BD, q: str = ""):
+        resultados = consultas.buscar(bd, q)
+        if len(resultados) == 1:
+            return RedirectResponse(resultados[0][2], status_code=303)
+        return pagina(request, "buscar.html", q=q[:60], resultados=resultados)
+
+    @app.get("/salud", include_in_schema=False)
+    def salud(request: Request) -> Response:
+        """Para el healthcheck del contenedor: sin sesión y sin datos."""
+        with request.app.state.motor.connect() as conexion:
+            conexion.execute(text("SELECT 1"))
+        return PlainTextResponse("ok")
+
+    return app

@@ -25,6 +25,8 @@ ENTORNO = {
     "GRAFANA_ADMIN_USUARIO": "supervisor",
     "GRAFANA_ADMIN_CLAVE": "clave-del-supervisor",
     "DOMINIO": "plataforma.example.org",
+    "ADMIN_BD_CLAVE": "clave-del-panel-de-prueba",
+    "ADMIN_CLAVE_CIFRADO": "x" * 43 + "=",
 }
 IMAGEN_CADDY = "caddy:2.11.9"
 
@@ -63,21 +65,43 @@ def composicion(docker, tmp_path_factory) -> dict:
 
 
 def test_servicios(composicion):
-    assert set(composicion["services"]) == {"caddy", "api", "migraciones", "postgres", "grafana"}
+    assert set(composicion["services"]) == {
+        "caddy", "api", "migraciones", "postgres", "grafana", "admin"
+    }
 
 
 def test_solo_caddy_publica_puertos(composicion):
+    """Hacia fuera solo Caddy. El panel de administración, solo en la interfaz local de la
+    máquina (127.0.0.1): desde fuera únicamente por túnel SSH."""
     con_puertos = {n: s["ports"] for n, s in composicion["services"].items() if s.get("ports")}
-    assert set(con_puertos) == {"caddy"}
+    assert set(con_puertos) == {"caddy", "admin"}
     publicados = {(p["target"], p["published"], p["protocol"]) for p in con_puertos["caddy"]}
     assert publicados == {(80, "80", "tcp"), (443, "443", "tcp")}
+    assert [(p["host_ip"], p["published"], p["target"]) for p in con_puertos["admin"]] == [
+        ("127.0.0.1", "8090", 8000)
+    ]
+
+
+def test_entorno_del_panel(composicion):
+    servicio = composicion["services"]["admin"]
+    entorno = servicio["environment"]
+    # Su propio usuario de mínimos privilegios, ni el propietario ni el de la API.
+    assert entorno["BD_URL"] == (
+        "postgresql+psycopg://panel_admin:clave-del-panel-de-prueba@postgres:5432/plataforma"
+    )
+    for secreto in ("POSTGRES_PASSWORD", "JWT_SECRETO", "API_BD_CLAVE", "GRAFANA_BD_CLAVE"):
+        assert secreto not in entorno
+    assert entorno["ADMIN_HOSTS"] == "localhost,127.0.0.1"
+    assert servicio["read_only"] is True and servicio["cap_drop"] == ["ALL"]
+    assert servicio["depends_on"]["migraciones"]["condition"] == "service_completed_successfully"
+    assert "plataforma.usuario_admin" in " ".join(composicion["services"]["migraciones"]["command"])
 
 
 def test_caddy_no_llega_a_la_base_de_datos(composicion):
     redes = {n: set(s["networks"]) for n, s in composicion["services"].items()}
     assert redes["caddy"] == {"frontal"}
     assert redes["postgres"] == redes["migraciones"] == {"datos"}
-    assert redes["api"] == redes["grafana"] == {"frontal", "datos"}
+    assert redes["api"] == redes["grafana"] == redes["admin"] == {"frontal", "datos"}
 
 
 def test_imagenes_con_version_fija(composicion):
@@ -119,7 +143,7 @@ def test_contenedores_sin_privilegios(composicion):
         assert "no-new-privileges:true" in servicio["security_opt"], nombre
         assert not servicio.get("privileged"), nombre
         assert servicio["logging"]["options"] == {"max-size": "10m", "max-file": "5"}, nombre
-    for nombre in ("api", "migraciones"):
+    for nombre in ("api", "migraciones", "admin"):
         servicio = composicion["services"][nombre]
         assert servicio["read_only"] is True and servicio["cap_drop"] == ["ALL"]
         assert not servicio.get("volumes")

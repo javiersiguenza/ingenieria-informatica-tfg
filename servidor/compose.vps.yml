@@ -25,6 +25,15 @@ services:
   api: *registro
   postgres: *registro
   grafana: *registro
+  # El panel lista las copias nocturnas (solo lectura). La carpeta es del usuario del VPS
+  # (debian, 1000) con permisos 700: el panel corre con ese usuario para poder leerla.
+  admin:
+    <<: *registro
+    user: "${UID_COPIAS:-1000}:${GID_COPIAS:-1000}"
+    environment:
+      ADMIN_DIR_COPIAS: /copias
+    volumes:
+      - /var/backups/plataforma:/copias:ro
 
 networks:
   frontal:

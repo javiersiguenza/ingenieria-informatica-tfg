@@ -1,0 +1,32 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_macros.html" import logo, icono %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Entrar · Rastro Admin</title>
+  <link rel="icon" href="{{ estatico('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ estatico('admin.css') }}">
+</head>
+<body class="pagina-entrar">
+<main class="entrar">
+  <div class="entrar-marca">{{ logo("logo-grande animado") }}
+    <h1>Rastro <em>Admin</em></h1>
+    <p>Panel de administración de la plataforma</p>
+  </div>
+  <form method="post" action="/entrar" class="formulario tarjeta">
+    {% if error %}<p class="aviso mal" role="alert">{{ icono("peligro") }}{{ error }}</p>{% endif %}
+    <label>Usuario
+      <input name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ usuario or '' }}" maxlength="32" autofocus></label>
+    <label>Contraseña
+      <input name="contrasena" type="password" required autocomplete="current-password" maxlength="128"></label>
+    <label>Código de verificación <span class="nota">(aplicación de autenticación o código de recuperación)</span>
+      <input name="codigo" required autocomplete="one-time-code" inputmode="text" maxlength="11" spellcheck="false"></label>
+    <button class="boton boton-primario boton-ancho">{{ icono("candado") }}Entrar</button>
+    <p class="nota centro">Acceso solo por túnel SSH. Cada entrada queda en la auditoría.</p>
+  </form>
+</main>
+</body>
+</html>

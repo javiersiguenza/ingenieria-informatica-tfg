@@ -1,0 +1,56 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+"""Ajustes del panel de administración, leídos del entorno."""
+
+import os
+from dataclasses import dataclass
+
+from plataforma.admin import seguridad
+from plataforma.configuracion import url_bd
+
+
+@dataclass(frozen=True)
+class AjustesAdmin:
+    bd_url: str
+    # Clave Fernet que cifra los secretos TOTP y firma los tokens CSRF.
+    clave_cifrado: str
+    # Nombres de servidor admitidos (cabecera Host): frena el «DNS rebinding». Por defecto,
+    # solo el túnel SSH (localhost).
+    hosts: tuple[str, ...] = ("localhost", "127.0.0.1")
+    # Cookie __Host- con Secure. Chrome, Edge y Firefox la aceptan en http://localhost.
+    cookie_segura: bool = True
+    minutos_inactividad: int = 30
+    horas_maximas: int = 8
+    intentos_por_minuto: int = 10  # por IP, en /entrar
+    fallos_hasta_bloqueo: int = 5  # por administrador
+    minutos_bloqueo: int = 15
+    # Servicios que se vigilan desde Inicio (vacío = sin vigilar, p. ej. en las pruebas).
+    url_api: str = ""
+    url_grafana: str = ""
+    caddy: str = ""  # «caddy:443»: de ahí se lee la caducidad del certificado
+    dominio: str = ""
+    dir_copias: str = ""
+    objetivo_busquedas: int = 60  # OE9
+
+    def __post_init__(self) -> None:
+        seguridad.cifrar(self.clave_cifrado, "comprobación")  # ClaveNoValida si no sirve
+
+    @property
+    def nombre_cookie(self) -> str:
+        return "__Host-rastro_admin" if self.cookie_segura else "rastro_admin"
+
+    @classmethod
+    def del_entorno(cls) -> "AjustesAdmin":
+        e = os.environ.get
+        hosts = tuple(h.strip() for h in e("ADMIN_HOSTS", "localhost,127.0.0.1").split(","))
+        return cls(
+            bd_url=url_bd(),
+            clave_cifrado=e("ADMIN_CLAVE_CIFRADO", ""),
+            hosts=tuple(h for h in hosts if h),
+            cookie_segura=e("ADMIN_COOKIE_SEGURA", "1") == "1",
+            url_api=e("ADMIN_URL_API", ""),
+            url_grafana=e("ADMIN_URL_GRAFANA", ""),
+            caddy=e("ADMIN_CADDY", ""),
+            dominio=e("DOMINIO", ""),
+            dir_copias=e("ADMIN_DIR_COPIAS", ""),
+        )

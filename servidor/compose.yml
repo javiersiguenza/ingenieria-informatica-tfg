@@ -36,6 +36,7 @@ x-plataforma: &plataforma
 # de mínimos privilegios (S10), que crean las migraciones.
 x-bd-url: &bd_url postgresql+psycopg://${POSTGRES_USER:?falta en .env}:${POSTGRES_PASSWORD:?falta en .env}@postgres:5432/${POSTGRES_DB:?falta en .env}
 x-bd-url-api: &bd_url_api postgresql+psycopg://${API_BD_USUARIO:-api}:${API_BD_CLAVE:?falta en .env}@postgres:5432/${POSTGRES_DB}
+x-bd-url-admin: &bd_url_admin postgresql+psycopg://${ADMIN_BD_USUARIO:-panel_admin}:${ADMIN_BD_CLAVE:?falta en .env}@postgres:5432/${POSTGRES_DB}
 
 services:
   caddy:
@@ -78,10 +79,16 @@ services:
       GRAFANA_BD_CLAVE: ${GRAFANA_BD_CLAVE:?falta en .env}
       API_BD_USUARIO: ${API_BD_USUARIO:-api}
       API_BD_CLAVE: ${API_BD_CLAVE}
+      ADMIN_BD_USUARIO: ${ADMIN_BD_USUARIO:-panel_admin}
+      ADMIN_BD_CLAVE: ${ADMIN_BD_CLAVE}
+      # Solo para crear administradores por consola (plataforma.admin.consola).
+      ADMIN_CLAVE_CIFRADO: ${ADMIN_CLAVE_CIFRADO:?falta en .env}
     command:
       - sh
       - -c
-      - alembic upgrade head && python -m plataforma.usuario_api && python -m plataforma.lector
+      - >-
+        alembic upgrade head && python -m plataforma.usuario_api && python -m plataforma.lector
+        && python -m plataforma.usuario_admin
 
   api:
     <<: [*comun, *plataforma]
@@ -103,6 +110,50 @@ services:
         - -c
         - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/salud', timeout=3)"
       interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  # Panel de administración (A01, panel_admin.md). No pasa por Caddy: se publica solo en la
+  # interfaz local de la máquina y desde fuera se entra por túnel SSH:
+  #   ssh -N -L 8090:127.0.0.1:8090 tfg-vps   →   http://localhost:8090
+  admin:
+    <<: [*comun, *plataforma]
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    environment:
+      BD_URL: *bd_url_admin
+      ADMIN_CLAVE_CIFRADO: ${ADMIN_CLAVE_CIFRADO}
+      ADMIN_HOSTS: localhost,127.0.0.1
+      ADMIN_URL_API: http://api:8000
+      ADMIN_URL_GRAFANA: http://grafana:3000
+      ADMIN_CADDY: caddy:443
+      DOMINIO: ${DOMINIO}
+    command:
+      - uvicorn
+      - plataforma.admin.app:crear_app
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --no-access-log
+      - --no-server-header
+    ports:
+      - "127.0.0.1:${PUERTO_ADMIN:-8090}:8000"
+    mem_limit: 256m
+    networks:
+      - frontal
+      - datos
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud', timeout=3)"
+      interval: 15s
       timeout: 5s
       retries: 5
       start_period: 20s
@@ -175,7 +226,8 @@ services:
       start_interval: 2s
 
 networks:
-  # Caddy solo ve la API y Grafana; a PostgreSQL solo llegan la API, las migraciones y Grafana.
+  # Caddy solo ve la API y Grafana (y el panel, que no lo usa); a PostgreSQL solo llegan la API,
+  # las migraciones, Grafana y el panel.
   frontal:
   datos:
 

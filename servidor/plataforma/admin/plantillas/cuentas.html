@@ -1,0 +1,38 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import icono, paginacion %}
+{% block titulo %}Cuentas{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Cuentas</h1><p class="subtitulo">{{ total }} cuentas. Los emails se muestran tapados; verlos entero exige motivo y código, y queda auditado.</p></div>
+</header>
+<form class="tarjeta formulario fila" method="post" action="/cuentas/buscar">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Buscar por email exacto <span class="nota">(para atender una petición de acceso o supresión)</span>
+    <input type="email" name="email" required maxlength="254" autocomplete="off" spellcheck="false"></label>
+  <button class="boton boton-primario">{{ icono("busquedas") }}Buscar</button>
+</form>
+<section class="tarjeta">
+{% if filas %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Cuenta</th><th scope="col">Email</th><th scope="col">Alta</th><th scope="col">Sesiones abiertas</th><th scope="col">Última actividad</th><th scope="col">Mis objetos</th><th scope="col">Estado</th></tr></thead>
+    <tbody>
+    {% for c in filas %}
+      <tr>
+        <td><a href="/cuentas/{{ c.id }}"><code>{{ c.id | string | truncate(8, True, "") }}</code></a></td>
+        <td>{{ c.email_oculto }}</td>
+        <td>{{ c.creada | fecha("%d/%m/%Y") }}</td>
+        <td class="num">{{ c.sesiones_abiertas }}</td>
+        <td>{{ c.ultima_actividad | hace }}</td>
+        <td class="num">{{ c.objetos }}</td>
+        <td>{% if c.bloqueada_en %}<span class="pastilla coral">{{ icono("candado") }}Bloqueada</span>{% else %}<span class="pastilla menta">{{ icono("ok") }}Activa</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {{ paginacion(total, pagina_n, por_pagina, "/cuentas?") }}
+{% else %}<p class="vacio">No hay cuentas.</p>{% endif %}
+</section>
+{% endblock %}

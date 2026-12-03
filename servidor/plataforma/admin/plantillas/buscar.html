@@ -1,0 +1,17 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block titulo %}Buscar{% endblock %}
+{% block contenido %}
+<header class="cabecera"><h1>Resultados para «{{ q }}»</h1></header>
+<section class="tarjeta">
+{% if resultados %}
+  <ul class="lista">
+  {% for tipo, texto, enlace in resultados %}
+    <li><span class="pastilla gris">{{ tipo }}</span> <a href="{{ enlace }}"><code>{{ texto }}</code></a></li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="vacio">Nada coincide. Se busca por el principio de un identificador (al menos 4 caracteres) o por parte del nombre de un escenario. Los emails se buscan en <a href="/cuentas">Cuentas</a>.</p>
+{% endif %}
+</section>
+{% endblock %}

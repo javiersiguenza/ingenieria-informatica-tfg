@@ -35,6 +35,7 @@ from pydantic import (
 )
 from sqlalchemy import delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as insert_pg
+from sqlalchemy.orm import Session
 
 from plataforma import seguridad
 from plataforma.dependencias import (
@@ -46,7 +47,7 @@ from plataforma.dependencias import (
     limitar_por_ip,
 )
 from plataforma.errores import ErrorAPI
-from plataforma.modelos import Dispositivo, Escenario, Evento, SesionBusqueda
+from plataforma.modelos import Configuracion, Dispositivo, Escenario, Evento, SesionBusqueda
 
 # Tamaño máximo de un envío: 20 búsquedas de 500 eventos. La app resume las latencias por
 # búsqueda (D12) en vez de enviar un evento por fotograma.
@@ -156,11 +157,19 @@ class EscenarioDisponible(BaseModel):
 # -------------------------------------------------------------------------------- rutas
 
 
-def _exigir_recepcion_abierta(ajustes: Config) -> None:
+def recepcion_cerrada(ajustes: Config, bd: Session) -> bool:
+    """Cerrada por el entorno (METRICAS_CERRADAS=1, S09) o en caliente desde el panel (A07)."""
+    if ajustes.metricas_cerradas:
+        return True
+    valor = bd.scalar(select(Configuracion.valor).where(Configuracion.clave == "metricas_cerradas"))
+    return valor is True
+
+
+def _exigir_recepcion_abierta(ajustes: Config, bd: Session) -> None:
     """Al cerrar la evaluación (S09) se deja de recibir: si no, la app volvería a registrarse tras
     la purga y enviaría más. 503 y no 403: la app deja lo pendiente en el teléfono y no lo da por
     rechazado. La supresión de una instalación sigue disponible."""
-    if ajustes.metricas_cerradas:
+    if recepcion_cerrada(ajustes, bd):
         raise ErrorAPI(503, "metricas_cerradas", "La recepción de métricas está cerrada")
 
 
@@ -174,7 +183,7 @@ def registrar_dispositivo(
     limitador: Limite,
 ) -> DispositivoRegistrado:
     """Registro anónimo de una instalación. El token no caduca y solo se entrega aquí."""
-    _exigir_recepcion_abierta(ajustes)
+    _exigir_recepcion_abierta(ajustes, bd)
     limitar_por_ip(request, limitador, "dispositivo", ajustes.dispositivos_por_hora, 3600)
     token = secrets.token_urlsafe(32)  # 256 bits: no hay nada que adivinar
     dispositivo = Dispositivo(
@@ -202,7 +211,10 @@ def suprimir_dispositivo(dispositivo_id: DispositivoActual, bd: BD) -> None:
 def leer_escenarios(_: DispositivoActual, bd: BD) -> list[Escenario]:
     """Escenarios de las pruebas de evaluación, para etiquetar las búsquedas. Los da de alta
     el supervisor en el servidor (python -m plataforma.escenarios), no la app."""
-    return list(bd.scalars(select(Escenario).order_by(Escenario.id)))
+    # Los archivados desde el panel ya no se ofrecen (sus búsquedas se siguen aceptando).
+    return list(
+        bd.scalars(select(Escenario).where(Escenario.archivado.is_(False)).order_by(Escenario.id))
+    )
 
 
 @rutas.post("/metricas/lotes", response_model=LoteRecibido)
@@ -210,7 +222,7 @@ def recibir_lote(
     lote: Lote, dispositivo_id: DispositivoActual, bd: BD, ajustes: Config, limitador: Limite
 ) -> LoteRecibido:
     """Guarda las búsquedas del lote que aún no estuvieran guardadas, con sus eventos."""
-    _exigir_recepcion_abierta(ajustes)
+    _exigir_recepcion_abierta(ajustes, bd)
     exigir_hueco(limitador.consumir(f"lote:{dispositivo_id}", ajustes.lotes_por_minuto, 60))
 
     pedidos = {s.escenario_id for s in lote.sesiones if s.escenario_id is not None}

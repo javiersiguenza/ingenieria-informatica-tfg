@@ -17,7 +17,9 @@ from sqlalchemy.exc import DBAPIError
 from plataforma import usuario_api
 from tests.conftest import consulta
 
-PERMISOS = importlib.import_module("migraciones.versions.0003_rol_de_la_api").PERMISOS
+PERMISOS = importlib.import_module("migraciones.versions.0003_rol_de_la_api").PERMISOS | (
+    importlib.import_module("migraciones.versions.0005_panel_de_administracion").PERMISOS_API
+)
 ID = "00000000-0000-0000-0000-000000000001"
 
 
@@ -41,7 +43,7 @@ def _permisos_del_rol(motor) -> dict[str, set[str]]:
 
 
 def _esperados(tabla: str) -> set[str]:
-    return {p.split(" (")[0].strip() for p in PERMISOS[tabla].split(",")}
+    return {p.split(" (")[0].strip() for p in PERMISOS[tabla].split(",")} - {""}
 
 
 def test_el_usuario_no_tiene_atributos_de_administracion(motor, motor_api):

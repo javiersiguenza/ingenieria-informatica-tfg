@@ -1,0 +1,90 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import icono %}
+{% block titulo %}Evaluación{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Centro de control de la evaluación</h1>
+  <p class="subtitulo">Pruebas de escenarios (V05): progreso, búsquedas en directo y depuración de los datos.</p></div>
+  <a class="boton boton-primario" href="/evaluacion/exportar.csv">{{ icono("descargar") }}Exportar todo (CSV)</a>
+</header>
+
+<div class="rejilla tres">
+  <section class="tarjeta progreso-tarjeta">
+    <h2>Objetivo OE9</h2>
+    <div class="anillo-caja">
+      {{ graficos.anillo(progreso.validas / objetivo, "Búsquedas válidas frente al objetivo") }}
+      <div class="anillo-texto"><strong>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
+    </div>
+    <p class="nota">Búsquedas con escenario, sin las apartadas.</p>
+  </section>
+  <section class="tarjeta">
+    <h2>Calidad de los datos</h2>
+    <dl class="cifras">
+      <div><dt>Sospechosas</dt><dd class="{{ 'ambar' if kpis.sospechosas }}">{{ kpis.sospechosas }}</dd></div>
+      <div><dt>Apartadas</dt><dd>{{ kpis.excluidas }}</dd></div>
+      <div><dt>Recibidas</dt><dd>{{ kpis.busquedas_total }}</dd></div>
+    </dl>
+    <p class="nota">Sospechosa: dura más que el tiempo máximo (3 min), menos de 5 fotogramas/s o sin eventos.</p>
+    <a class="boton" href="/busquedas?estado=sospechosas">Revisar sospechosas →</a>
+  </section>
+  <section class="tarjeta">
+    <h2>Nuevo escenario</h2>
+    <form method="post" action="/escenarios" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Nombre <input name="nombre" required maxlength="120" placeholder="V05 · …" autocomplete="off"></label>
+      <button class="boton boton-primario">Crear</button>
+    </form>
+    <p class="nota">La app lo ofrece en Ajustes → Evaluación nada más crearlo.</p>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Escenarios</h2>
+  {% if escenarios %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Id</th><th scope="col">Nombre</th><th scope="col">Búsquedas</th><th scope="col">Éxito</th><th scope="col">Mediana (encontradas)</th><th scope="col">Última</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>
+    {% for e in escenarios %}
+      <tr class="{{ 'archivado' if e.archivado }}">
+        <td><code>{{ e.id }}</code></td>
+        <td>
+          {% if e.total == 0 %}
+          <form method="post" action="/escenarios/{{ e.id }}/renombrar" class="en-linea">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label class="oculto" for="n{{ e.id }}">Nombre del escenario {{ e.id }}</label>
+            <input id="n{{ e.id }}" name="nombre" value="{{ e.nombre }}" maxlength="120" required>
+            <button class="boton boton-pequeno">Renombrar</button>
+          </form>
+          {% else %}{{ e.nombre }}{% endif %}
+          {% if e.archivado %}<span class="pastilla gris">Archivado</span>{% endif %}
+        </td>
+        <td><a href="/busquedas?escenario={{ e.id }}">{{ e.busquedas }}</a>{% if e.excluidas %} <span class="tenue">(+{{ e.excluidas }} apartadas)</span>{% endif %}</td>
+        <td>{% if e.busquedas %}<meter min="0" max="100" value="{{ 100 * e.encontradas / e.busquedas }}" low="50" optimum="100">{{ (100 * e.encontradas / e.busquedas) | num }} %</meter> {{ (100 * e.encontradas / e.busquedas) | num }} %{% else %}—{% endif %}</td>
+        <td>{% if e.mediana_s is not none %}{{ e.mediana_s | num(1) }} s{% else %}—{% endif %}</td>
+        <td>{{ e.ultima | hace }}</td>
+        <td class="acciones">
+          <a class="boton boton-pequeno" href="/evaluacion/exportar.csv?escenario={{ e.id }}">{{ icono("descargar") }}CSV</a>
+          <form method="post" action="/escenarios/{{ e.id }}/archivar" class="en-linea">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="archivar" value="{{ '0' if e.archivado else '1' }}">
+            <button class="boton boton-pequeno boton-fantasma">{{ "Restaurar" if e.archivado else "Archivar" }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="vacio">Aún no hay escenarios. Crea uno por condición de la prueba.</p>{% endif %}
+</section>
+
+<section class="tarjeta">
+  <h2><span class="directo" aria-hidden="true"></span>Búsquedas en directo</h2>
+  <p class="nota">Se actualiza cada 5 s mientras la página está abierta.</p>
+  <div data-refrescar="/f/feed" data-cada="5" aria-live="polite">
+  {% include "_feed.html" %}
+  </div>
+</section>
+{% endblock %}

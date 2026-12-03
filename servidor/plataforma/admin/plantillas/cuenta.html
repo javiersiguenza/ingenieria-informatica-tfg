@@ -1,0 +1,59 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import icono, critica %}
+{% set corto = c.id | string | truncate(8, True, "") %}
+{% block titulo %}Cuenta {{ corto }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Cuenta <code>{{ corto }}</code></h1>
+  <p class="subtitulo">{% if email_visible %}<strong class="revelado">{{ email_visible }}</strong> <span class="nota">(visible solo en esta página; consulta auditada)</span>{% else %}{{ c.email_oculto }}{% endif %}</p></div>
+  <div class="cabecera-pastillas">{% if c.bloqueada_en %}<span class="pastilla coral">{{ icono("candado") }}Bloqueada {{ c.bloqueada_en | hace }}</span>{% else %}<span class="pastilla menta">{{ icono("ok") }}Activa</span>{% endif %}</div>
+</header>
+
+<div class="rejilla dos">
+  <section class="tarjeta">
+    <h2>Datos</h2>
+    <dl class="ficha">
+      <dt>Identificador</dt><dd><code>{{ c.id }}</code></dd>
+      <dt>Alta</dt><dd>{{ c.creada | fecha }}</dd>
+      <dt>Objetos personales</dt><dd>{{ c.objetos }} <span class="nota">(su texto no se muestra; está en la exportación)</span></dd>
+      <dt>Preferencias</dt>
+      <dd>{% if c.actualizada %}voz {{ c.velocidad_voz | num(2) }} · vibración {{ c.intensidad_haptica | num(2) }} · sonido {{ "sí" if c.guia_sonora else "no" }}{% else %}sin sincronizar{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="tarjeta">
+    <h2>Sesiones</h2>
+    {% if sesiones %}
+    <ul class="lista compacta">
+      {% for s in sesiones %}
+      <li><code>{{ s.sesion }}</code> · desde {{ s.inicio | fecha("%d/%m/%Y") }} · última actividad {{ s.ultima_actividad | hace }}
+        {% if s.abierta %}<span class="pastilla menta">abierta</span>{% else %}<span class="pastilla gris">cerrada</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="vacio">Sin sesiones.</p>{% endif %}
+    <details class="critica">
+      <summary>Cerrar todas las sesiones</summary>
+      <form method="post" action="/cuentas/{{ c.id }}/sesiones" class="formulario">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Motivo <input name="motivo" required minlength="5" maxlength="300" autocomplete="off"></label>
+        <button class="boton">Cerrar sesiones</button>
+      </form>
+    </details>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Acciones</h2>
+  <p class="nota">Todas piden un código de tu aplicación de autenticación y un motivo, y quedan en la auditoría.</p>
+  <div class="acciones-criticas">
+    {{ critica("/cuentas/" ~ c.id ~ "/email", "Ver el email completo", "Ver email", csrf) }}
+    {{ critica("/cuentas/" ~ c.id ~ "/exportar", "Exportar sus datos (RGPD, art. 15 y 20)", "Descargar JSON", csrf) }}
+    {% if c.bloqueada_en %}
+      {{ critica("/cuentas/" ~ c.id ~ "/bloqueo", "Desbloquear la cuenta", "Desbloquear", csrf, ocultos={"bloquear": "0"}) }}
+    {% else %}
+      {{ critica("/cuentas/" ~ c.id ~ "/bloqueo", "Bloquear la cuenta", "Bloquear", csrf, peligro=True, ocultos={"bloquear": "1"}) }}
+    {% endif %}
+    {{ critica("/cuentas/" ~ c.id ~ "/borrar", "Borrar la cuenta y todos sus datos", "Borrar para siempre", csrf, confirmacion=corto, peligro=True) }}
+  </div>
+</section>
+{% endblock %}

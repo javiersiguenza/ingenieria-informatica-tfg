@@ -42,6 +42,9 @@ API_BD_USUARIO=api
 API_BD_CLAVE=$(hex 24)
 GRAFANA_BD_USUARIO=grafana_lector
 GRAFANA_BD_CLAVE=$(hex 24)
+ADMIN_BD_USUARIO=panel_admin
+ADMIN_BD_CLAVE=$(hex 24)
+ADMIN_CLAVE_CIFRADO=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '\n')
 GRAFANA_ADMIN_USUARIO=supervisor
 GRAFANA_ADMIN_CLAVE=$CLAVE_GRAFANA_WEB
 EOF
@@ -52,3 +55,6 @@ echo "Paneles: https://$DOMINIO/paneles/"
 echo "  usuario:    supervisor"
 echo "  contraseña: $CLAVE_GRAFANA_WEB"
 echo "Guárdala ahora en tu gestor de contraseñas: no se vuelve a mostrar (está en $DESTINO)."
+echo
+echo "Panel de administración: crea tu usuario tras el primer despliegue con"
+echo "  docker compose --env-file .env run --rm migraciones python -m plataforma.admin.consola crear <usuario>"

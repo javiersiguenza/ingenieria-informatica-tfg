@@ -1,0 +1,61 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% from "_macros.html" import logo, icono %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}{% endblock %} · Rastro Admin</title>
+  <link rel="icon" href="{{ estatico('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ estatico('admin.css') }}">
+  <script src="{{ estatico('admin.js') }}" defer></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+{% set modulos = [
+  ("/", "inicio", "Inicio"),
+  ("/evaluacion", "evaluacion", "Evaluación"),
+  ("/busquedas", "busquedas", "Búsquedas"),
+  ("/cuentas", "cuentas", "Cuentas"),
+  ("/instalaciones", "instalaciones", "Instalaciones"),
+  ("/auditoria", "auditoria", "Auditoría"),
+] %}
+<div class="marco">
+  <aside class="lateral">
+    <a class="marca" href="/">{{ logo() }}<span>Rastro <em>Admin</em></span></a>
+    <nav aria-label="Módulos">
+      <ul>
+      {% for href, ic, texto in modulos %}
+        {% set activo = (ruta == href) or (href != "/" and ruta.startswith(href)) %}
+        <li><a href="{{ href }}" {% if activo %}aria-current="page" class="activo"{% endif %}>{{ icono(ic) }}<span>{{ texto }}</span></a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+    <div class="lateral-pie">
+      <p class="quien">{{ icono("candado") }}<span>{{ admin.usuario }}</span></p>
+      <form method="post" action="/salir">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="boton boton-fantasma">{{ icono("salir") }}Salir</button>
+      </form>
+    </div>
+  </aside>
+  <div class="principal">
+    <header class="superior">
+      <form class="buscador" method="get" action="/buscar" role="search">
+        <label class="oculto" for="q">Buscar por identificador o escenario</label>
+        {{ icono("busquedas") }}
+        <input id="q" name="q" placeholder="Buscar id de búsqueda, cuenta, instalación o escenario…" autocomplete="off" maxlength="60">
+        <kbd>⌘K</kbd>
+      </form>
+    </header>
+    <main id="contenido" tabindex="-1">
+      {% if aviso %}<p class="aviso ok" role="status">{{ icono("ok") }}{{ aviso }}</p>{% endif %}
+      {% if error %}<p class="aviso mal" role="alert">{{ icono("peligro") }}{{ error }}</p>{% endif %}
+      {% block contenido %}{% endblock %}
+    </main>
+    <footer class="pie">Rastro · TFG del Grado en Ingeniería Informática (UNIR) · AGPL-3.0</footer>
+  </div>
+</div>
+</body>
+</html>

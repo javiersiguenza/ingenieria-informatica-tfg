@@ -1,0 +1,72 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import resultado, estado_busqueda %}
+{% block titulo %}Búsqueda {{ b.id | string | truncate(8, True, "") }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>{{ b.objeto_en or "Objeto descrito (" ~ b.origen_vector ~ ")" }}</h1>
+  <p class="subtitulo"><code>{{ b.id }}</code></p></div>
+  <div class="cabecera-pastillas">{{ resultado(b.resultado) }} {{ estado_busqueda(b) }}</div>
+</header>
+
+<div class="rejilla dos">
+  <section class="tarjeta">
+    <h2>Datos</h2>
+    <dl class="ficha">
+      <dt>Escenario</dt><dd>{{ b.escenario or "sin escenario" }}</dd>
+      <dt>Inicio</dt><dd>{{ b.inicio | fecha("%d/%m/%Y %H:%M:%S") }}</dd>
+      <dt>Recibida</dt><dd>{{ b.recibida | fecha("%d/%m/%Y %H:%M:%S") }}</dd>
+      <dt>Duración</dt><dd>{{ (b.duracion_ms / 1000) | num(1) }} s</dd>
+      <dt>Fotogramas/s</dt><dd>{{ b.fps_medio | num(1) }}</dd>
+      <dt>Origen del vector</dt><dd>{{ b.origen_vector }}</dd>
+      <dt>Instalación</dt><dd><code>{{ b.instalacion }}</code> · {{ b.modelo }} · {{ b.version_app }}</dd>
+      <dt>Eventos</dt><dd>{{ b.eventos }}</dd>
+    </dl>
+  </section>
+  <section class="tarjeta">
+    <h2>Análisis</h2>
+    {% if b.motivo_exclusion %}
+      <p>Apartada del análisis: <strong>{{ motivos[b.motivo_exclusion] }}</strong>. No cuenta en los paneles ni en las exportaciones.</p>
+    {% elif b.sospechosa %}
+      <p class="alerta atencion">Parece anómala: revísala antes de analizar.</p>
+    {% else %}
+      <p>Cuenta en los paneles y en las exportaciones.</p>
+    {% endif %}
+    <form method="post" action="/busquedas/{{ b.id }}/exclusion" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if b.motivo_exclusion %}
+        <button class="boton boton-primario" name="motivo_exclusion" value="">Volver a incluir</button>
+      {% else %}
+        <label>Motivo para apartarla
+          <select name="motivo_exclusion">
+            {% for clave, texto in motivos.items() %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}
+          </select></label>
+        <button class="boton">Apartar del análisis</button>
+      {% endif %}
+    </form>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Línea de tiempo</h2>
+  <p class="leyenda"><span class="punto-l ev-deteccion"></span>detección <span class="punto-l ev-verificacion"></span>verificación <span class="punto-l ev-aviso"></span>aviso <span class="punto-l ev-latencia"></span>latencia</p>
+  {{ graficos.linea_de_tiempo(eventos, b.duracion_ms, "Eventos de la búsqueda en el tiempo") }}
+</section>
+
+<section class="tarjeta">
+  <h2>Eventos</h2>
+  {% if eventos %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">t</th><th scope="col">Tipo</th><th scope="col">Datos</th></tr></thead>
+    <tbody>
+    {% for e in eventos %}
+      <tr><td class="num">{{ (e.t_ms / 1000) | num(2) }} s</td><td><span class="pastilla ev-{{ e.tipo }}">{{ e.tipo }}</span></td>
+        <td><code class="datos">{% for k, v in (e.datos or {}).items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="vacio">Esta búsqueda no tiene eventos.</p>{% endif %}
+</section>
+{% endblock %}
