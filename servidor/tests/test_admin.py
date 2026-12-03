@@ -707,3 +707,19 @@ def test_los_fallos_de_codigo_tambien_bloquean(panel, administrador):
         panel.post("/entrar/codigo", data={"codigo": "000000"})
     r = panel.post("/entrar/codigo", data={"codigo": administrador["codigo"]()})
     assert r.status_code == 401 and "Espera unos minutos" in r.text
+
+
+def test_las_horas_se_muestran_en_hora_de_espana():
+    """El contenedor está en UTC; el panel enseña la hora de Madrid (con su cambio de verano)."""
+    from datetime import UTC, datetime
+
+    from plataforma.admin import web
+    assert web._fecha(datetime(2026, 12, 3, 9, 55, tzinfo=UTC), "%H:%M") == "10:55"
+    assert web._fecha(datetime(2026, 7, 1, 9, 55, tzinfo=UTC), "%H:%M") == "11:55"
+
+
+def test_zona_no_valida():
+    from zoneinfo import ZoneInfoNotFoundError
+
+    with pytest.raises(ZoneInfoNotFoundError):
+        AjustesAdmin(bd_url="", clave_cifrado=CLAVE_CIFRADO, zona="Marte/Olympus")

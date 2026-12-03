@@ -8,6 +8,7 @@ Cloudflare, como Grafana). Todas las respuestas llevan cabeceras de seguridad es
 """
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -15,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine, create_engine, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from plataforma.admin import acceso, consultas, rutas, seguridad, sistema
+from plataforma.admin import acceso, consultas, rutas, seguridad, sistema, web
 from plataforma.admin.configuracion import AjustesAdmin
 from plataforma.admin.web import (
     BD,
@@ -78,7 +79,12 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     ajustes = ajustes or AjustesAdmin.del_entorno()
     app = FastAPI(title="Rastro Admin", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.ajustes = ajustes
-    app.state.motor = motor or create_engine(ajustes.bd_url, pool_pre_ping=True, pool_size=3)
+    # Las consultas cuentan los días («hoy», búsquedas por día) en la zona del panel, no en UTC.
+    app.state.motor = motor or create_engine(
+        ajustes.bd_url, pool_pre_ping=True, pool_size=3,
+        connect_args={"options": f"-c timezone={ajustes.zona}"},
+    )
+    web.zona_horaria["actual"] = ZoneInfo(ajustes.zona)
     app.state.limitador = Limitador()
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ajustes.hosts))
 

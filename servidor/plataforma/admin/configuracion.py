@@ -4,6 +4,7 @@
 
 import os
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 from plataforma.admin import seguridad
 from plataforma.configuracion import url_bd
@@ -35,6 +36,8 @@ class AjustesAdmin:
     objetivo_busquedas: int = 60  # OE9
     # Ruta bajo la que se publica detrás de Caddy («/admin»); vacío = en la raíz.
     prefijo: str = ""
+    # Zona horaria en que se muestran las horas y se cuentan los días («hoy», barras por día).
+    zona: str = "Europe/Madrid"
 
     def __post_init__(self) -> None:
         seguridad.cifrar(self.clave_cifrado, "comprobación")  # ClaveNoValida si no sirve
@@ -42,6 +45,7 @@ class AjustesAdmin:
         if prefijo and (not prefijo.startswith("/") or not prefijo[1:].replace("-", "").isalnum()):
             raise ValueError("ADMIN_PREFIJO debe ser del tipo «/admin»")
         object.__setattr__(self, "prefijo", prefijo)
+        ZoneInfo(self.zona)  # ZoneInfoNotFoundError si no existe
 
     @property
     def nombre_cookie(self) -> str:
@@ -67,4 +71,5 @@ class AjustesAdmin:
             dominio=e("DOMINIO", ""),
             dir_copias=e("ADMIN_DIR_COPIAS", ""),
             prefijo=e("ADMIN_PREFIJO", ""),
+            zona=e("ADMIN_ZONA", "Europe/Madrid"),
         )

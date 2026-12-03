@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import parse_qs, urlencode
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -54,11 +55,19 @@ ERRORES = {
 }
 
 
+# Zona en que se muestran las horas. El contenedor está en UTC: sin esto el panel enseñaba las
+# horas con una (o dos, en verano) de menos. La fija crear_app con AjustesAdmin.zona (un único
+# panel por proceso).
+zona_horaria: dict[str, ZoneInfo] = {"actual": ZoneInfo("Europe/Madrid")}
+
+
 def _fecha(valor, formato: str = "%d/%m/%Y %H:%M") -> str:
     if valor is None:
         return "—"
     if isinstance(valor, datetime):
-        return valor.astimezone().strftime(formato)
+        if valor.tzinfo is None:
+            valor = valor.replace(tzinfo=UTC)
+        return valor.astimezone(zona_horaria["actual"]).strftime(formato)
     return valor.strftime(formato)
 
 
