@@ -548,8 +548,11 @@ CDN) y gráficos SVG generados en el servidor.
 - Sesión en cookie `__Host-` (Secure, HttpOnly, SameSite=Strict); el servidor guarda su SHA-256;
   caduca a los 30 min sin actividad y a las 8 h.
 - CSRF con token HMAC y comprobación del origen; CSP sin código en línea; solo `localhost`.
-- Acciones críticas: motivo, código TOTP nuevo y, para borrar, teclear los 8 primeros caracteres
-  del identificador. Cinco códigos fallidos cierran todas las sesiones del administrador.
+- Acciones críticas: motivo, código TOTP y, para borrar, teclear los 8 primeros caracteres del
+  identificador. Tras entrar o dar un código, esa sesión no vuelve a pedirlo durante 15 minutos
+  (como el «modo sudo» de GitHub; columna `sesion_admin.verificada_hasta`, migración 0006): un
+  código no se puede reutilizar, y sin la ventana dos acciones seguidas obligaban a esperar al
+  siguiente (cambio del 2026-12-03). Cinco códigos fallidos cierran todas las sesiones del administrador.
 - Usuario de PostgreSQL propio (`panel_admin`, rol `admin_gestion`, migración 0005) con permisos
   por tabla y columna: puede leer la auditoría e insertar en ella, nunca modificarla.
 

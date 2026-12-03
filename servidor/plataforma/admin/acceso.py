@@ -26,6 +26,11 @@ class AdminEnSesion:
     id: int
     usuario: str
     hash_sesion: str
+    verificada_hasta: datetime | None = None
+
+    def verificada(self) -> bool:
+        """Verificado hace poco: las acciones críticas no piden otro código."""
+        return self.verificada_hasta is not None and self.verificada_hasta > seguridad_api.ahora()
 
 
 class AccesoDenegado(Exception):
@@ -105,6 +110,7 @@ def entrar(
             creada=momento,
             ultimo_uso=momento,
             caduca=momento + timedelta(hours=ajustes.horas_maximas),
+            verificada_hasta=_verificada_hasta(ajustes, momento),
         )
     )
     # De paso se limpian las sesiones caducadas de cualquier administrador.
@@ -123,7 +129,8 @@ def sesion_actual(
     momento = seguridad_api.ahora()
     resumen = seguridad.hash_de_sesion(identificador)
     fila = bd.execute(
-        select(SesionAdmin.ultimo_uso, SesionAdmin.caduca, Administrador.id,
+        select(SesionAdmin.ultimo_uso, SesionAdmin.caduca, SesionAdmin.verificada_hasta,
+               Administrador.id,
                Administrador.usuario, Administrador.activo)
         .join(Administrador, Administrador.id == SesionAdmin.administrador_id)
         .where(SesionAdmin.hash_id == resumen)
@@ -140,7 +147,7 @@ def sesion_actual(
             update(SesionAdmin).where(SesionAdmin.hash_id == resumen).values(ultimo_uso=momento)
         )
         bd.commit()
-    return AdminEnSesion(fila.id, fila.usuario, resumen)
+    return AdminEnSesion(fila.id, fila.usuario, resumen, fila.verificada_hasta)
 
 
 def salir(bd: Session, admin: AdminEnSesion, ip: str | None) -> None:
@@ -152,16 +159,24 @@ def salir(bd: Session, admin: AdminEnSesion, ip: str | None) -> None:
 def reautenticar(bd: Session, ajustes: AjustesAdmin, admin: AdminEnSesion, codigo: str) -> bool:
     """Código TOTP para una acción crítica (borrar, bloquear, ver un email…).
 
-    Si es correcto no hace commit: el paso usado se guarda con la acción. Si no, cuenta como un
-    fallo más (commit): tras 5 se cierran todas las sesiones del administrador y queda
+    Si la sesión se verificó hace menos de `minutos_verificado` (al entrar o con el código de
+    otra acción), no hace falta: como el «modo sudo» de GitHub. Un código correcto renueva el
+    plazo. Si es correcto no hace commit: el paso usado se guarda con la acción. Si no, cuenta
+    como un fallo más (commit): tras 5 se cierran todas las sesiones del administrador y queda
     bloqueado 15 minutos, así una sesión robada no sirve para adivinar códigos."""
     fila = bd.scalar(
         select(Administrador).where(Administrador.id == admin.id).with_for_update()
     )
     if fila is None:
         return False
+    if admin.verificada():
+        return True
     if comprobar_segundo_factor(bd, ajustes, fila, codigo):
         fila.fallos = 0
+        bd.execute(
+            update(SesionAdmin).where(SesionAdmin.hash_id == admin.hash_sesion)
+            .values(verificada_hasta=_verificada_hasta(ajustes, seguridad_api.ahora()))
+        )
         return True
     fila.fallos += 1
     if fila.fallos >= ajustes.fallos_hasta_bloqueo:
@@ -170,6 +185,12 @@ def reautenticar(bd: Session, ajustes: AjustesAdmin, admin: AdminEnSesion, codig
         bd.execute(delete(SesionAdmin).where(SesionAdmin.administrador_id == fila.id))
     bd.commit()
     return False
+
+
+def _verificada_hasta(ajustes: AjustesAdmin, momento: datetime) -> datetime | None:
+    if ajustes.minutos_verificado <= 0:
+        return None
+    return momento + timedelta(minutes=ajustes.minutos_verificado)
 
 
 def ahora() -> datetime:

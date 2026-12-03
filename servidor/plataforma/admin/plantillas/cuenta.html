@@ -1,6 +1,6 @@
 {# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
 {% extends "base.html" %}
-{% from "_macros.html" import icono, critica %}
+{% from "_macros.html" import icono, critica with context %}
 {% set corto = c.id | string | truncate(8, True, "") %}
 {% block titulo %}Cuenta {{ corto }}{% endblock %}
 {% block contenido %}

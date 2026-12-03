@@ -24,6 +24,8 @@ class AjustesAdmin:
     intentos_por_minuto: int = 10  # por IP, en /entrar
     fallos_hasta_bloqueo: int = 5  # por administrador
     minutos_bloqueo: int = 15
+    # Tras entrar o dar un código, minutos en que las acciones críticas no piden otro (0 = siempre).
+    minutos_verificado: int = 15
     # Servicios que se vigilan desde Inicio (vacío = sin vigilar, p. ej. en las pruebas).
     url_api: str = ""
     url_grafana: str = ""

@@ -338,6 +338,8 @@ class SesionAdmin(Base):
     creada: Mapped[datetime] = _ahora()
     ultimo_uso: Mapped[datetime] = _ahora()
     caduca: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+    # Hasta cuándo las acciones críticas no piden otro código (migración 0006).
+    verificada_hasta: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
 
     __table_args__ = (
         CheckConstraint("hash_id ~ '^[0-9a-f]{64}$'", name="hash_sha256"),

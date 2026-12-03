@@ -54,8 +54,12 @@
     <label>Escribe <code>{{ confirmacion }}</code> para confirmar
       <input name="confirmacion" required autocomplete="off" spellcheck="false"></label>
     {% endif %}
-    <label>Código de verificación
+    {% if verificado %}
+    <p class="nota">{{ icono("ok") }}Verificado: no hace falta código hasta las {{ verificado_hasta | fecha("%H:%M") }}.</p>
+    {% else %}
+    <label>Código de verificación <span class="nota">(sirve para las acciones de los próximos minutos)</span>
       <input name="codigo" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+    {% endif %}
     <button class="boton {{ 'boton-peligro' if peligro else 'boton-primario' }}">{{ icono("candado") }}{{ boton }}</button>
   </form>
 </details>

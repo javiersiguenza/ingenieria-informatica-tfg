@@ -186,6 +186,8 @@ def pagina(request: Request, plantilla: str, **contexto) -> HTMLResponse:
         csrf=token_csrf(ajustes.clave_cifrado, admin.hash_sesion) if admin else "",
         ruta=request.url.path,
         P=prefijo_actual.get(),
+        verificado=bool(admin and admin.verificada()),
+        verificado_hasta=admin.verificada_hasta if admin else None,
         **contexto,
     )
     return HTMLResponse(html)

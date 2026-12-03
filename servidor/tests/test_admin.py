@@ -61,8 +61,9 @@ def reloj(monkeypatch):
 
 @pytest.fixture
 def ajustes_admin(url_temporal):
+    # Sin la ventana de verificación: cada acción crítica pide su código (se prueba aparte).
     return AjustesAdmin(bd_url=url_temporal, clave_cifrado=CLAVE_CIFRADO,
-                        hosts=("testserver", "localhost"))
+                        hosts=("testserver", "localhost"), minutos_verificado=0)
 
 
 @pytest.fixture
@@ -595,3 +596,64 @@ def test_publicado_bajo_un_prefijo(motor, motor_admin, url_temporal, administrad
 def test_prefijo_no_valido(prefijo):
     with pytest.raises(ValueError):
         AjustesAdmin(bd_url="", clave_cifrado=CLAVE_CIFRADO, prefijo=prefijo)
+
+
+# ---------------------------------------------------------- ventana de verificación (modo sudo)
+
+
+def test_tras_entrar_las_acciones_no_piden_otro_codigo(motor, motor_admin, url_temporal,
+                                                         administrador):
+    """Tras entrar, durante 15 minutos basta el motivo; pasado el plazo vuelve a pedirse el
+    código, y uno correcto abre otra ventana."""
+    ajustes = AjustesAdmin(bd_url=url_temporal, clave_cifrado=CLAVE_CIFRADO,
+                           hosts=("testserver",))
+    try:
+        with TestClient(crear_app(ajustes, motor_admin), base_url="https://testserver",
+                        follow_redirects=False) as c:
+            assert entrar(c, administrador).status_code == 303
+            html = c.get("/").text
+            assert 'name="codigo"' not in html and "no hace falta código hasta las" in html
+            token = csrf(c)
+            for cerrar in ("1", "0", "1"):  # tres acciones seguidas sin código
+                r = c.post("/recepcion", data={"csrf": token, "motivo": "prueba de la ventana",
+                                               "cerrar": cerrar})
+                assert "aviso=metricas_" in r.headers["location"], r.headers["location"]
+            # Pasado el plazo, hace falta el código otra vez.
+            with motor.begin() as conexion:
+                conexion.execute(text("UPDATE sesion_admin SET verificada_hasta = now() "
+                                      "- interval '1 second'"))
+            assert 'name="codigo"' in c.get("/").text
+            r = c.post("/recepcion", data={"csrf": token, "motivo": "prueba de la ventana"})
+            assert r.headers["location"] == "/?error=codigo"
+            r = c.post("/recepcion", data={"csrf": token, "motivo": "prueba de la ventana",
+                                           "codigo": administrador["codigo"]()})
+            assert r.headers["location"] == "/?aviso=metricas_abiertas"
+            r = c.post("/recepcion", data={"csrf": token, "motivo": "prueba de la ventana",
+                                           "cerrar": "1"})
+            assert r.headers["location"] == "/?aviso=metricas_cerradas"
+    finally:
+        with motor.begin() as conexion:
+            conexion.execute(text("DELETE FROM sesion_admin"))
+            conexion.execute(text("UPDATE configuracion SET valor = 'false'"))
+
+
+def test_la_ventana_es_de_la_sesion(motor, motor_admin, url_temporal, administrador):
+    """Otra sesión del mismo administrador no hereda la verificación."""
+    ajustes = AjustesAdmin(bd_url=url_temporal, clave_cifrado=CLAVE_CIFRADO,
+                           hosts=("testserver",))
+    try:
+        with TestClient(crear_app(ajustes, motor_admin), base_url="https://testserver",
+                        follow_redirects=False) as c:
+            assert entrar(c, administrador).status_code == 303
+        with motor.begin() as conexion:
+            conexion.execute(text("UPDATE sesion_admin SET verificada_hasta = NULL"))
+        with TestClient(crear_app(ajustes, motor_admin), base_url="https://testserver",
+                        follow_redirects=False) as c2:
+            assert entrar(c2, administrador).status_code == 303
+            assert "no hace falta código" in c2.get("/").text
+        with motor.connect() as conexion:
+            assert conexion.execute(text(
+                "SELECT count(*) FROM sesion_admin WHERE verificada_hasta IS NULL")).scalar() == 1
+    finally:
+        with motor.begin() as conexion:
+            conexion.execute(text("DELETE FROM sesion_admin"))
