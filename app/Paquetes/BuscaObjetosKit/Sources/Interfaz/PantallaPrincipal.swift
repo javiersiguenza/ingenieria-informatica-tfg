@@ -61,8 +61,8 @@ public struct PantallaPrincipal: View {
         Group {
             if necesitaBienvenida {
                 Bienvenida(coordinador: coordinador, cuenta: cuenta, ajustes: ajustes, rutaLentaDisponible: rutaLenta.disponible)
-                    // Al perder la sesión la bienvenida aparece antes de que se marque como no
-                    // completada: con esto se crea de nuevo y empieza en el paso 1.
+                    // La bienvenida se desmarca al aparecer (o al perder la sesión): con esto se crea
+                    // de nuevo, desde el paso 1, cuando cambia la marca.
                     .id(ajustes.bienvenidaCompletada)
             } else {
                 pantallaDeBusqueda

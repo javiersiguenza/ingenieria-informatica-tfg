@@ -46,9 +46,9 @@ struct Bienvenida: View {
         self.cuenta = cuenta
         self.ajustes = ajustes
         self.rutaLentaDisponible = rutaLentaDisponible
-        // Si ya se completó y solo falta la sesión, directo a la cuenta. Al cerrar sesión o borrar la
-        // cuenta PantallaPrincipal la marca como no completada y se repite entera (2026-12-02).
-        _paso = State(initialValue: ajustes.bienvenidaCompletada ? .cuenta : .presentacion)
+        // Siempre desde el principio (2026-12-03): sin sesión se repite
+        // entera, también al abrir la app días después de cerrar sesión.
+        _paso = State(initialValue: .presentacion)
     }
 
     private var voiceOver: Bool { UIAccessibility.isVoiceOverRunning }
@@ -71,6 +71,13 @@ struct Bienvenida: View {
         .foregroundStyle(Estilo.texto)
         .animation(.easeOut(duration: 0.3), value: paso)
         .onAppear {
+            // Si llega marcada como completada (sesión cerrada en un arranque anterior o rechazada por
+            // el servidor), se desmarca: «Empezar» solo la vuelve a marcar al final. PantallaPrincipal
+            // recrea la vista al cambiar la marca, así que la firma suena una sola vez.
+            if ajustes.bienvenidaCompletada {
+                ajustes.bienvenidaCompletada = false
+                return
+            }
             if paso == .presentacion { FirmaHaptica.reproducir() }
             presentar()
         }
@@ -96,7 +103,7 @@ struct Bienvenida: View {
 
     private var cabecera: some View {
         HStack(spacing: 16) {
-            if paso != .presentacion && !(ajustes.bienvenidaCompletada && paso == .cuenta) {
+            if paso != .presentacion {
                 Button { retroceder() } label: {
                     Image(systemName: "chevron.left")
                 }
