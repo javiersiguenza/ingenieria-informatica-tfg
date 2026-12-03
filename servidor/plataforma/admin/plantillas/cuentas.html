@@ -6,7 +6,7 @@
 <header class="cabecera">
   <div><h1>Cuentas</h1><p class="subtitulo">{{ total }} cuentas. Los emails se muestran tapados; verlos entero exige motivo y código, y queda auditado.</p></div>
 </header>
-<form class="tarjeta formulario fila" method="post" action="/cuentas/buscar">
+<form class="tarjeta formulario fila" method="post" action="{{ P }}/cuentas/buscar">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Buscar por email exacto <span class="nota">(para atender una petición de acceso o supresión)</span>
     <input type="email" name="email" required maxlength="254" autocomplete="off" spellcheck="false"></label>
@@ -20,7 +20,7 @@
     <tbody>
     {% for c in filas %}
       <tr>
-        <td><a href="/cuentas/{{ c.id }}"><code>{{ c.id | string | truncate(8, True, "") }}</code></a></td>
+        <td><a href="{{ P }}/cuentas/{{ c.id }}"><code>{{ c.id | string | truncate(8, True, "") }}</code></a></td>
         <td>{{ c.email_oculto }}</td>
         <td>{{ c.creada | fecha("%d/%m/%Y") }}</td>
         <td class="num">{{ c.sesiones_abiertas }}</td>
@@ -32,7 +32,7 @@
     </tbody>
   </table>
   </div>
-  {{ paginacion(total, pagina_n, por_pagina, "/cuentas?") }}
+  {{ paginacion(total, pagina_n, por_pagina, P ~ "/cuentas?") }}
 {% else %}<p class="vacio">No hay cuentas.</p>{% endif %}
 </section>
 {% endblock %}

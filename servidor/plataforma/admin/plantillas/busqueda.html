@@ -32,7 +32,7 @@
     {% else %}
       <p>Cuenta en los paneles y en las exportaciones.</p>
     {% endif %}
-    <form method="post" action="/busquedas/{{ b.id }}/exclusion" class="formulario">
+    <form method="post" action="{{ P }}/busquedas/{{ b.id }}/exclusion" class="formulario">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       {% if b.motivo_exclusion %}
         <button class="boton boton-primario" name="motivo_exclusion" value="">Volver a incluir</button>

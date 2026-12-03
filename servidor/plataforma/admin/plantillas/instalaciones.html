@@ -17,7 +17,7 @@
       <tr id="i-{{ i.id }}">
         <td><code>{{ i.corto }}</code></td><td>{{ i.modelo }}</td><td>{{ i.version_app }}</td>
         <td>{{ i.registrado | fecha("%d/%m/%Y") }}</td><td class="num">{{ i.busquedas }}</td><td>{{ i.ultima_recepcion | hace }}</td>
-        <td>{{ critica("/instalaciones/" ~ i.id ~ "/borrar", "Borrar", "Borrar con sus búsquedas", csrf, confirmacion=i.corto, peligro=True) }}</td>
+        <td>{{ critica(P ~ "/instalaciones/" ~ i.id ~ "/borrar", "Borrar", "Borrar con sus búsquedas", csrf, confirmacion=i.corto, peligro=True) }}</td>
       </tr>
     {% endfor %}
     </tbody>

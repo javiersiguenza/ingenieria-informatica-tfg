@@ -32,7 +32,7 @@ PUERTOS_INTERNOS = {
     5432: "PostgreSQL",
     8000: "API (Uvicorn)",
     3000: "Grafana",
-    8090: "panel de administración (solo por túnel SSH)",
+    8090: "panel de administración (antes por túnel SSH)",
 }
 
 
@@ -163,6 +163,33 @@ def comprobar(
     for ruta in ("/paneles/api/health", "/paneles/metrics"):
         estado, _, _ = c.pedir("GET", ruta)
         anotar(estado == 404, f"GET {ruta} no se publica (404)", estado)
+
+    estado, cab, _ = c.pedir("GET", "/admin/")
+    anotar(
+        estado == 303 and cab.get("location") == "/admin/entrar",
+        "El panel de administración pide iniciar sesión",
+        (estado, cab.get("location")),
+    )
+    estado, cab, cuerpo = c.pedir("GET", "/admin/entrar")
+    anotar(estado == 200 and b"Rastro Admin" in cuerpo, "El panel responde bajo /admin/", estado)
+    anotar(
+        "default-src 'none'" in cab.get("content-security-policy", "")
+        and cab.get("x-frame-options") == "DENY",
+        "El panel lleva su política de seguridad de contenidos",
+        cab,
+    )
+    # Con «no-referrer» los navegadores mandarían «Origin: null» y no se podría entrar.
+    anotar(
+        cab.get("referrer-policy") == "same-origin",
+        "El panel lleva Referrer-Policy same-origin",
+        cab.get("referrer-policy"),
+    )
+    formulario = {"Content-Type": "application/x-www-form-urlencoded"}
+    estado, _, _ = c.pedir("POST", "/admin/entrar", b"usuario=x", formulario
+                           | {"Origin": "https://otro.example"})
+    anotar(estado == 403, "El panel rechaza formularios de otro origen", estado)
+    estado, _, _ = c.pedir("GET", "/admin/cuentas")
+    anotar(estado == 303, "Sin sesión, las páginas del panel no se ven", estado)
 
     destino, cerrados = c.ip, PUERTOS_INTERNOS if puertos else {}
     if origen:  # con el proxy, el servidor no debe responder a quien entra sin pasar por él

@@ -24,7 +24,6 @@
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
 		-Server
 		-Via
 	}
@@ -32,6 +31,11 @@
 
 {$DOMINIO} {
 	import cabeceras
+	# Sin referente hacia ningún sitio, salvo en el panel de administración, que pone la suya
+	# (same-origin): con «no-referrer» los navegadores envían «Origin: null» en sus formularios y
+	# el panel los rechazaría por su protección contra CSRF.
+	@no_admin not path /admin /admin/*
+	header @no_admin Referrer-Policy no-referrer
 
 	# API. Sin compresión: las respuestas llevan tokens.
 	handle /v1/* {
@@ -64,6 +68,19 @@
 		}
 	}
 
+	# Panel de administración (A01). Lo atiende con su prefijo (ADMIN_PREFIJO=/admin): enlaces y
+	# redirecciones ya salen con él; sus cabeceras de seguridad (CSP incluida) las pone el panel.
+	redir /admin /admin/ 308
+	handle /admin/* {
+		request_body {
+			max_size 64KB
+		}
+		encode zstd gzip
+		reverse_proxy admin:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
 	# Nada más: ni la raíz ni rutas de otras versiones.
 	handle {
 		error 404
@@ -72,6 +89,7 @@
 	# Errores que genera el propio Caddy, con el formato de la API ({"codigo", "mensaje"}).
 	handle_errors {
 		import cabeceras
+		header Referrer-Policy no-referrer
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control no-store
 		@grande expression `{err.status_code} == 413`

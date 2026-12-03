@@ -8,7 +8,7 @@
   <p class="subtitulo">Estado de Rastro y de su plataforma de un vistazo.</p></div>
 </header>
 
-<div data-refrescar="/f/estado" data-cada="15" aria-live="polite">
+<div data-refrescar="{{ P }}/f/estado" data-cada="15" aria-live="polite">
 {% include "_estado.html" %}
 </div>
 
@@ -25,7 +25,7 @@
       <div class="anillo-texto"><strong>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
     </div>
     <p>Búsquedas válidas con escenario. {{ progreso.encontradas }} encontradas.</p>
-    <a class="boton" href="/evaluacion">Abrir el centro de control →</a>
+    <a class="boton" href="{{ P }}/evaluacion">Abrir el centro de control →</a>
   </section>
 </div>
 
@@ -34,10 +34,10 @@
     <h2>Recepción de métricas</h2>
     {% if cerrada %}
       <p><span class="pastilla coral">{{ icono("caido") }}Cerrada</span> La API responde 503 a la app y no registra instalaciones nuevas.</p>
-      {{ critica("/recepcion", "Abrir la recepción", "Abrir", csrf) }}
+      {{ critica(P ~ "/recepcion", "Abrir la recepción", "Abrir", csrf) }}
     {% else %}
       <p><span class="pastilla menta">{{ icono("ok") }}Abierta</span> La app puede enviar lotes de métricas.</p>
-      {{ critica("/recepcion", "Cerrar la recepción (fin de la evaluación)", "Cerrar", csrf, peligro=True, ocultos={"cerrar": "1"}) }}
+      {{ critica(P ~ "/recepcion", "Cerrar la recepción (fin de la evaluación)", "Cerrar", csrf, peligro=True, ocultos={"cerrar": "1"}) }}
     {% endif %}
   </section>
   <section class="tarjeta">
@@ -48,7 +48,7 @@
       <li><span class="tenue">{{ a.momento | hace }}</span> · <strong>{{ a.administrador or "desconocido" }}</strong> · {{ a.accion | replace("_", " ") }}{% if a.resultado != "ok" %} <span class="pastilla coral">{{ a.resultado }}</span>{% endif %}</li>
       {% endfor %}
     </ul>
-    <a class="enlace" href="/auditoria">Ver toda la auditoría →</a>
+    <a class="enlace" href="{{ P }}/auditoria">Ver toda la auditoría →</a>
     {% else %}<p class="vacio">Aún no hay acciones.</p>{% endif %}
   </section>
 </div>

@@ -3,8 +3,8 @@
 """Aplicación del panel de administración. Arranque:
     uvicorn plataforma.admin.app:crear_app --factory
 
-Escucha solo en la red interna; en el VPS se publica en 127.0.0.1 y se entra por túnel SSH
-(panel_admin.md §4). Todas las respuestas llevan cabeceras de seguridad estrictas.
+Escucha solo en la red interna; en el VPS Caddy lo publica en https://<dominio>/admin/ (detrás de
+Cloudflare, como Grafana). Todas las respuestas llevan cabeceras de seguridad estrictas.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -28,6 +28,8 @@ from plataforma.admin.web import (
     formulario,
     ip_de,
     pagina,
+    prefijo_actual,
+    url,
     volver,
 )
 from plataforma.limitador import Limitador
@@ -49,6 +51,27 @@ CABECERAS = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
     "Cache-Control": "no-store",
 }
+
+
+class QuitarPrefijo:
+    """Middleware ASGI: «/admin/cuentas» → «/cuentas» y recuerda el prefijo para generar enlaces.
+    Una ruta sin el prefijo también se atiende (comprobación de salud del contenedor)."""
+
+    def __init__(self, app, prefijo: str):
+        self.app, self.prefijo = app, prefijo
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and self.prefijo:
+            ruta: str = scope["path"]
+            if ruta == self.prefijo or ruta.startswith(self.prefijo + "/"):
+                resto = ruta[len(self.prefijo):] or "/"
+                scope = dict(scope, path=resto, raw_path=resto.encode())
+                token = prefijo_actual.set(self.prefijo)
+                try:
+                    return await self.app(scope, receive, send)
+                finally:
+                    prefijo_actual.reset(token)
+        return await self.app(scope, receive, send)
 
 
 def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) -> FastAPI:
@@ -79,7 +102,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     async def sin_sesion(request: Request, _: NoAutenticado):
         if request.headers.get("x-fragmento") == "1":
             return PlainTextResponse("Sesión caducada", status_code=401)
-        return RedirectResponse("/entrar", status_code=303)
+        return RedirectResponse(url("/entrar"), status_code=303)
 
     @app.exception_handler(CSRFIncorrecto)
     async def sin_csrf(_: Request, __: CSRFIncorrecto):
@@ -87,6 +110,8 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             "El formulario ha caducado. Vuelve atrás y recarga la página.", status_code=403
         )
 
+    # El último añadido es el más externo: el prefijo se quita antes que nada.
+    app.add_middleware(QuitarPrefijo, prefijo=ajustes.prefijo)
     app.mount("/estaticos", StaticFiles(directory=CARPETA / "estaticos"), name="estaticos")
     app.include_router(rutas.rutas)
 
@@ -95,7 +120,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     @app.get("/entrar", response_class=HTMLResponse)
     def ver_entrar(request: Request, bd: BD, ajustes: Ajustes):
         if acceso.sesion_actual(bd, ajustes, request.cookies.get(ajustes.nombre_cookie)):
-            return RedirectResponse("/", status_code=303)
+            return RedirectResponse(url("/"), status_code=303)
         return pagina(request, "entrar.html")
 
     @app.post("/entrar")
@@ -120,7 +145,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
                                usuario=datos.get("usuario", "")[:32])
             respuesta.status_code = 401
             return respuesta
-        respuesta = RedirectResponse("/", status_code=303)
+        respuesta = RedirectResponse(url("/"), status_code=303)
         respuesta.set_cookie(
             ajustes.nombre_cookie,
             identificador,
@@ -135,7 +160,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     @app.post("/salir")
     def hacer_salir(request: Request, admin: Admin, _: Formulario, bd: BD, ajustes: Ajustes):
         acceso.salir(bd, admin, ip_de(request))
-        respuesta = RedirectResponse("/entrar", status_code=303)
+        respuesta = RedirectResponse(url("/entrar"), status_code=303)
         respuesta.delete_cookie(ajustes.nombre_cookie, path="/", secure=ajustes.cookie_segura,
                                 httponly=True, samesite="strict")
         return respuesta
@@ -200,7 +225,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     def buscar(request: Request, admin: Admin, bd: BD, q: str = ""):
         resultados = consultas.buscar(bd, q)
         if len(resultados) == 1:
-            return RedirectResponse(resultados[0][2], status_code=303)
+            return RedirectResponse(url(resultados[0][2]), status_code=303)
         return pagina(request, "buscar.html", q=q[:60], resultados=resultados)
 
     @app.get("/salud", include_in_schema=False)

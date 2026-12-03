@@ -543,3 +543,55 @@ def test_consola_nuevo_factor_cierra_sesiones(dentro, motor, administrador):
         consola.crear(motor, CLAVE_CIFRADO, administrador["usuario"], CONTRASENA)
     with pytest.raises(ValueError):
         consola.crear(motor, CLAVE_CIFRADO, "otro", "corta")
+
+
+# --------------------------------------------------------------- publicado bajo /admin (Caddy)
+
+
+def test_publicado_bajo_un_prefijo(motor, motor_admin, url_temporal, administrador):
+    """Detrás de Caddy el panel vive en /admin/: todo enlace, formulario, fichero estático y
+    redirección debe llevar el prefijo, o la navegación acabaría en el 404 de Caddy."""
+    ajustes = AjustesAdmin(bd_url=url_temporal, clave_cifrado=CLAVE_CIFRADO,
+                           hosts=("testserver",), prefijo="/admin/")
+    assert ajustes.prefijo == "/admin"
+    try:
+        with TestClient(crear_app(ajustes, motor_admin), base_url="https://testserver",
+                        follow_redirects=False) as c:
+            assert c.get("/admin/").headers["location"] == "/admin/entrar"
+            assert c.get("/admin").headers["location"] == "/admin/entrar"
+            html = c.get("/admin/entrar").text
+            assert 'action="/admin/entrar"' in html and '"/admin/estaticos/admin.css?v=' in html
+            assert c.get("/admin/estaticos/admin.css").status_code == 200
+            r = c.post("/admin/entrar", data={"usuario": administrador["usuario"],
+                                              "contrasena": CONTRASENA,
+                                              "codigo": administrador["codigo"]()})
+            assert r.status_code == 303 and r.headers["location"] == "/admin/"
+            enlaces = set()
+            for pagina in ("/admin/", "/admin/evaluacion", "/admin/busquedas", "/admin/cuentas",
+                           "/admin/instalaciones", "/admin/auditoria"):
+                r = c.get(pagina)
+                assert r.status_code == 200, pagina
+                enlaces |= set(re.findall(r'(?:href|action|src|data-refrescar)="([^"#]+)"',
+                                          r.text))
+            sin_prefijo = {e for e in enlaces if e.startswith("/") and
+                           not e.startswith("/admin/") and e != "/admin"}
+            assert not sin_prefijo
+            assert '<a href="/admin/evaluacion" aria-current="page"' in c.get(
+                "/admin/evaluacion").text
+            assert c.get("/admin/f/estado", headers={"x-fragmento": "1"}).status_code == 200
+            token = re.search(r'name="csrf" value="([0-9a-f]{64})"',
+                              c.get("/admin/evaluacion").text).group(1)
+            r = c.post("/admin/escenarios", data={"csrf": token, "nombre": "Con prefijo"})
+            assert r.headers["location"] == "/admin/evaluacion?aviso=escenario_creado"
+            # La comprobación de salud del contenedor entra sin el prefijo.
+            assert c.get("/salud").text == "ok"
+    finally:
+        with motor.begin() as conexion:
+            conexion.execute(text("TRUNCATE escenario RESTART IDENTITY CASCADE"))
+            conexion.execute(text("DELETE FROM sesion_admin"))
+
+
+@pytest.mark.parametrize("prefijo", ["admin", "/ad min", "/../x"])
+def test_prefijo_no_valido(prefijo):
+    with pytest.raises(ValueError):
+        AjustesAdmin(bd_url="", clave_cifrado=CLAVE_CIFRADO, prefijo=prefijo)

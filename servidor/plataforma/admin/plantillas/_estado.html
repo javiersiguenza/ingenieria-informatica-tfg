@@ -15,7 +15,7 @@
   <article class="kpi"><h3>Éxito en 7 días</h3><p class="valor">{% if kpis.exito_7d is not none %}{{ (kpis.exito_7d * 100) | num }} %{% else %}—{% endif %}</p><p class="nota">{{ kpis.busquedas_total }} recibidas en total</p></article>
   <article class="kpi"><h3>Cuentas</h3><p class="valor">{{ kpis.cuentas }}</p><p class="nota">{{ kpis.sesiones_abiertas }} sesiones abiertas · {{ kpis.sesiones_en_uso }} en uso</p></article>
   <article class="kpi"><h3>Instalaciones</h3><p class="valor">{{ kpis.instalaciones }}</p><p class="nota">Último lote {{ kpis.ultimo_lote | hace }}</p></article>
-  <article class="kpi {{ 'kpi-aviso' if kpis.sospechosas }}"><h3>Por revisar</h3><p class="valor">{{ kpis.sospechosas }}</p><p class="nota"><a href="/busquedas?estado=sospechosas">sospechosas</a> · {{ kpis.excluidas }} apartadas</p></article>
+  <article class="kpi {{ 'kpi-aviso' if kpis.sospechosas }}"><h3>Por revisar</h3><p class="valor">{{ kpis.sospechosas }}</p><p class="nota"><a href="{{ P }}/busquedas?estado=sospechosas">sospechosas</a> · {{ kpis.excluidas }} apartadas</p></article>
 </section>
 
 <div class="rejilla dos">

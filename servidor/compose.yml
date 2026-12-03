@@ -115,9 +115,8 @@ services:
       start_period: 20s
       start_interval: 1s
 
-  # Panel de administración (A01, panel_admin.md). No pasa por Caddy: se publica solo en la
-  # interfaz local de la máquina y desde fuera se entra por túnel SSH:
-  #   ssh -N -L 8090:127.0.0.1:8090 tfg-vps   →   http://localhost:8090
+  # Panel de administración (A01, panel_admin.md). Como la API, solo es alcanzable a través de
+  # Caddy, en https://${DOMINIO}/admin/ (detrás de Cloudflare en el VPS). No publica puertos.
   admin:
     <<: [*comun, *plataforma]
     depends_on:
@@ -126,7 +125,8 @@ services:
     environment:
       BD_URL: *bd_url_admin
       ADMIN_CLAVE_CIFRADO: ${ADMIN_CLAVE_CIFRADO}
-      ADMIN_HOSTS: localhost,127.0.0.1
+      ADMIN_HOSTS: ${DOMINIO},localhost,127.0.0.1
+      ADMIN_PREFIJO: /admin
       ADMIN_URL_API: http://api:8000
       ADMIN_URL_GRAFANA: http://grafana:3000
       ADMIN_CADDY: caddy:443
@@ -139,10 +139,13 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
+      # Como la API (ver Dockerfile): la IP del cliente sale de X-Forwarded-For, que Caddy
+      # sobrescribe; el puerto solo es alcanzable desde la red interna de Docker.
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
       - --no-access-log
       - --no-server-header
-    ports:
-      - "127.0.0.1:${PUERTO_ADMIN:-8090}:8000"
     mem_limit: 256m
     networks:
       - frontal

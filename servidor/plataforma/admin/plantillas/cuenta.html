@@ -33,7 +33,7 @@
     {% else %}<p class="vacio">Sin sesiones.</p>{% endif %}
     <details class="critica">
       <summary>Cerrar todas las sesiones</summary>
-      <form method="post" action="/cuentas/{{ c.id }}/sesiones" class="formulario">
+      <form method="post" action="{{ P }}/cuentas/{{ c.id }}/sesiones" class="formulario">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Motivo <input name="motivo" required minlength="5" maxlength="300" autocomplete="off"></label>
         <button class="boton">Cerrar sesiones</button>
@@ -46,14 +46,14 @@
   <h2>Acciones</h2>
   <p class="nota">Todas piden un código de tu aplicación de autenticación y un motivo, y quedan en la auditoría.</p>
   <div class="acciones-criticas">
-    {{ critica("/cuentas/" ~ c.id ~ "/email", "Ver el email completo", "Ver email", csrf) }}
-    {{ critica("/cuentas/" ~ c.id ~ "/exportar", "Exportar sus datos (RGPD, art. 15 y 20)", "Descargar JSON", csrf) }}
+    {{ critica(P ~ "/cuentas/" ~ c.id ~ "/email", "Ver el email completo", "Ver email", csrf) }}
+    {{ critica(P ~ "/cuentas/" ~ c.id ~ "/exportar", "Exportar sus datos (RGPD, art. 15 y 20)", "Descargar JSON", csrf) }}
     {% if c.bloqueada_en %}
-      {{ critica("/cuentas/" ~ c.id ~ "/bloqueo", "Desbloquear la cuenta", "Desbloquear", csrf, ocultos={"bloquear": "0"}) }}
+      {{ critica(P ~ "/cuentas/" ~ c.id ~ "/bloqueo", "Desbloquear la cuenta", "Desbloquear", csrf, ocultos={"bloquear": "0"}) }}
     {% else %}
-      {{ critica("/cuentas/" ~ c.id ~ "/bloqueo", "Bloquear la cuenta", "Bloquear", csrf, peligro=True, ocultos={"bloquear": "1"}) }}
+      {{ critica(P ~ "/cuentas/" ~ c.id ~ "/bloqueo", "Bloquear la cuenta", "Bloquear", csrf, peligro=True, ocultos={"bloquear": "1"}) }}
     {% endif %}
-    {{ critica("/cuentas/" ~ c.id ~ "/borrar", "Borrar la cuenta y todos sus datos", "Borrar para siempre", csrf, confirmacion=corto, peligro=True) }}
+    {{ critica(P ~ "/cuentas/" ~ c.id ~ "/borrar", "Borrar la cuenta y todos sus datos", "Borrar para siempre", csrf, confirmacion=corto, peligro=True) }}
   </div>
 </section>
 {% endblock %}

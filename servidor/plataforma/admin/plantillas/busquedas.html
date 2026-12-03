@@ -6,7 +6,7 @@
 <header class="cabecera">
   <div><h1>Búsquedas</h1><p class="subtitulo">{{ total }} con estos filtros.</p></div>
 </header>
-<form class="filtros tarjeta" method="get" action="/busquedas">
+<form class="filtros tarjeta" method="get" action="{{ P }}/busquedas">
   <label>Estado
     <select name="estado">
       {% for e in estados %}<option value="{{ e }}" {{ 'selected' if filtro.estado == e }}>{{ e | capitalize }}</option>{% endfor %}
@@ -32,7 +32,7 @@
     <tbody>
     {% for f in filas %}
       <tr>
-        <td><a href="/busquedas/{{ f.id }}">{{ f.inicio | fecha }}</a></td>
+        <td><a href="{{ P }}/busquedas/{{ f.id }}">{{ f.inicio | fecha }}</a></td>
         <td>{{ f.objeto_en or "(" ~ f.origen_vector ~ ")" }}</td>
         <td>{{ f.escenario or "—" }}</td>
         <td>{{ resultado(f.resultado) }}</td>
@@ -41,7 +41,7 @@
         <td class="num">{{ f.eventos }}</td>
         <td>{{ estado_busqueda(f) }}{% if f.motivo_exclusion %} <span class="tenue">{{ motivos[f.motivo_exclusion] }}</span>{% endif %}</td>
         <td>
-          <form method="post" action="/busquedas/{{ f.id }}/exclusion" class="en-linea">
+          <form method="post" action="{{ P }}/busquedas/{{ f.id }}/exclusion" class="en-linea">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="volver" value="/busquedas">
             {% if f.motivo_exclusion %}
@@ -60,7 +60,7 @@
     </tbody>
   </table>
   </div>
-  {{ paginacion(total, filtro.pagina, por_pagina, "/busquedas?estado=" ~ filtro.estado ~ "&escenario=" ~ (filtro.escenario or "") ~ "&resultado=" ~ (filtro.resultado or "") ~ "&") }}
+  {{ paginacion(total, filtro.pagina, por_pagina, P ~ "/busquedas?estado=" ~ filtro.estado ~ "&escenario=" ~ (filtro.escenario or "") ~ "&resultado=" ~ (filtro.resultado or "") ~ "&") }}
 {% else %}<p class="vacio">No hay búsquedas con estos filtros.</p>{% endif %}
 </section>
 {% endblock %}

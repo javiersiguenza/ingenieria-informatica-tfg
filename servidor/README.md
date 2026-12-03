@@ -535,9 +535,13 @@ CDN) y gráficos SVG generados en el servidor.
 
 ### Seguridad
 
-- Acceso solo por túnel SSH: el puerto se publica en `127.0.0.1:8090` del VPS
-  (`ssh -N -L 8090:127.0.0.1:8090 tfg-vps` y abrir `http://localhost:8090`). Desde fuera está
-  cerrado y `comprobar_despliegue.py` lo comprueba.
+- Dirección: `https://<dominio>/admin/` (en el VPS, https://tfg.javiersiguenza.com/admin/).
+  Caddy lo publica como a Grafana, detrás de Cloudflare; el contenedor no publica puertos. El
+  panel atiende con el prefijo `ADMIN_PREFIJO=/admin` y lo pone en enlaces y redirecciones.
+  Caddy no le aplica su `Referrer-Policy: no-referrer` (el navegador mandaría `Origin: null` y el
+  panel rechazaría los formularios); el panel pone `same-origin`. `comprobar_despliegue.py` lo
+  comprueba en cada despliegue (inicio de sesión exigido, CSP, referente, origen ajeno → 403).
+  *Cambio del 2026-12-03:* al principio solo se entraba por túnel SSH.
 - Administradores en la tabla `administrador`, separada de las cuentas de la app. Contraseña con
   Argon2id y segundo factor TOTP obligatorio (RFC 6238, secreto cifrado con Fernet), 8 códigos de
   recuperación de un solo uso. Bloqueo de 15 min tras 5 fallos y 10 intentos por minuto por IP.
@@ -568,6 +572,9 @@ autenticación y los códigos de recuperación, que solo se muestran una vez. Ot
 - En macOS no hay `/proc`: CPU y memoria salen como «—» en local.
 - La caducidad del certificado se lee conectando a Caddy; si Caddy no responde, se muestra «—».
 - Un único administrador previsto; no hay roles distintos entre administradores.
+- Publicado en internet: lo protegen la contraseña, el segundo factor, los límites de intentos y
+  Cloudflare. Quien conozca el usuario puede provocar el bloqueo de 15 min con 5 fallos (se
+  deshace con `consola desbloquear`).
 
 ## Modelo de datos
 

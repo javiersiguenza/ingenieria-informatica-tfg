@@ -4,6 +4,7 @@
 
 import hashlib
 from collections.abc import Iterator
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -100,8 +101,17 @@ _HUELLAS = {
 }
 
 
+# Prefijo público de la petición en curso («/admin» detrás de Caddy). Lo fija el middleware que
+# lo quita de la ruta al entrar; aquí se vuelve a poner en los enlaces y redirecciones.
+prefijo_actual: ContextVar[str] = ContextVar("prefijo_actual", default="")
+
+
+def url(ruta: str) -> str:
+    return prefijo_actual.get() + ruta
+
+
 def estatico(nombre: str) -> str:
-    return f"/estaticos/{nombre}?v={_HUELLAS.get(nombre, '0')}"
+    return url(f"/estaticos/{nombre}?v={_HUELLAS.get(nombre, '0')}")
 
 
 plantillas.globals.update(graficos=graficos, estatico=estatico)
@@ -175,6 +185,7 @@ def pagina(request: Request, plantilla: str, **contexto) -> HTMLResponse:
         admin=admin,
         csrf=token_csrf(ajustes.clave_cifrado, admin.hash_sesion) if admin else "",
         ruta=request.url.path,
+        P=prefijo_actual.get(),
         **contexto,
     )
     return HTMLResponse(html)
@@ -182,5 +193,5 @@ def pagina(request: Request, plantilla: str, **contexto) -> HTMLResponse:
 
 def volver(ruta: str, **parametros) -> RedirectResponse:
     """Redirección tras un POST (patrón POST/redirección/GET) con un aviso o un error."""
-    destino = ruta + ("?" + urlencode(parametros) if parametros else "")
+    destino = url(ruta) + ("?" + urlencode(parametros) if parametros else "")
     return RedirectResponse(destino, status_code=303)

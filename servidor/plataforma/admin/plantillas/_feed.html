@@ -4,7 +4,7 @@
 <ol class="feed">
 {% for f in feed %}
   <li>
-    <a href="/busquedas/{{ f.id }}" class="feed-fila">
+    <a href="{{ P }}/busquedas/{{ f.id }}" class="feed-fila">
       <span class="feed-objeto">{{ f.objeto_en or "objeto descrito (" ~ f.origen_vector ~ ")" }}</span>
       <span class="tenue">{{ f.escenario or "sin escenario" }}</span>
       {{ resultado(f.resultado) }}

@@ -23,18 +23,18 @@
 ] %}
 <div class="marco">
   <aside class="lateral">
-    <a class="marca" href="/">{{ logo() }}<span>Rastro <em>Admin</em></span></a>
+    <a class="marca" href="{{ P }}/">{{ logo() }}<span>Rastro <em>Admin</em></span></a>
     <nav aria-label="Módulos">
       <ul>
       {% for href, ic, texto in modulos %}
         {% set activo = (ruta == href) or (href != "/" and ruta.startswith(href)) %}
-        <li><a href="{{ href }}" {% if activo %}aria-current="page" class="activo"{% endif %}>{{ icono(ic) }}<span>{{ texto }}</span></a></li>
+        <li><a href="{{ P }}{{ href }}" {% if activo %}aria-current="page" class="activo"{% endif %}>{{ icono(ic) }}<span>{{ texto }}</span></a></li>
       {% endfor %}
       </ul>
     </nav>
     <div class="lateral-pie">
       <p class="quien">{{ icono("candado") }}<span>{{ admin.usuario }}</span></p>
-      <form method="post" action="/salir">
+      <form method="post" action="{{ P }}/salir">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="boton boton-fantasma">{{ icono("salir") }}Salir</button>
       </form>
@@ -42,7 +42,7 @@
   </aside>
   <div class="principal">
     <header class="superior">
-      <form class="buscador" method="get" action="/buscar" role="search">
+      <form class="buscador" method="get" action="{{ P }}/buscar" role="search">
         <label class="oculto" for="q">Buscar por identificador o escenario</label>
         {{ icono("busquedas") }}
         <input id="q" name="q" placeholder="Buscar id de búsqueda, cuenta, instalación o escenario…" autocomplete="off" maxlength="60">

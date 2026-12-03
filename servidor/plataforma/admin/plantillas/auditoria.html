@@ -7,7 +7,7 @@
   <div><h1>Auditoría</h1>
   <p class="subtitulo">Todo lo que se hace en el panel. Solo se pueden añadir entradas: la base de datos rechaza cambiarlas o borrarlas.</p></div>
 </header>
-<form class="filtros tarjeta" method="get" action="/auditoria">
+<form class="filtros tarjeta" method="get" action="{{ P }}/auditoria">
   <label>Acción
     <select name="accion">
       <option value="">Todas</option>
@@ -30,7 +30,7 @@
     </tbody>
   </table>
   </div>
-  {{ paginacion(total, pagina_n, por_pagina, "/auditoria?accion=" ~ accion ~ "&") }}
+  {{ paginacion(total, pagina_n, por_pagina, P ~ "/auditoria?accion=" ~ accion ~ "&") }}
 {% else %}<p class="vacio">Sin entradas.</p>{% endif %}
 </section>
 {% endblock %}

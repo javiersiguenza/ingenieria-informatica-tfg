@@ -71,15 +71,11 @@ def test_servicios(composicion):
 
 
 def test_solo_caddy_publica_puertos(composicion):
-    """Hacia fuera solo Caddy. El panel de administración, solo en la interfaz local de la
-    máquina (127.0.0.1): desde fuera únicamente por túnel SSH."""
+    """Hacia fuera solo Caddy; el panel de administración también se publica a través de él."""
     con_puertos = {n: s["ports"] for n, s in composicion["services"].items() if s.get("ports")}
-    assert set(con_puertos) == {"caddy", "admin"}
+    assert set(con_puertos) == {"caddy"}
     publicados = {(p["target"], p["published"], p["protocol"]) for p in con_puertos["caddy"]}
     assert publicados == {(80, "80", "tcp"), (443, "443", "tcp")}
-    assert [(p["host_ip"], p["published"], p["target"]) for p in con_puertos["admin"]] == [
-        ("127.0.0.1", "8090", 8000)
-    ]
 
 
 def test_entorno_del_panel(composicion):
@@ -91,7 +87,10 @@ def test_entorno_del_panel(composicion):
     )
     for secreto in ("POSTGRES_PASSWORD", "JWT_SECRETO", "API_BD_CLAVE", "GRAFANA_BD_CLAVE"):
         assert secreto not in entorno
-    assert entorno["ADMIN_HOSTS"] == "localhost,127.0.0.1"
+    assert entorno["ADMIN_HOSTS"] == f"{ENTORNO['DOMINIO']},localhost,127.0.0.1"
+    assert entorno["ADMIN_PREFIJO"] == "/admin"
+    # La IP del cliente, de la cabecera que pone Caddy (límite de intentos por IP).
+    assert "--proxy-headers" in servicio["command"]
     assert servicio["read_only"] is True and servicio["cap_drop"] == ["ALL"]
     assert servicio["depends_on"]["migraciones"]["condition"] == "service_completed_successfully"
     assert "plataforma.usuario_admin" in " ".join(composicion["services"]["migraciones"]["command"])
@@ -230,7 +229,8 @@ def test_caddy_acepta_su_configuracion(docker):
     redes = servidor["trusted_proxies"]["ranges"]
     assert len(redes) == 22 and not {"0.0.0.0/0", "::/0"} & set(redes)
     texto = json.dumps(servidor)
-    assert texto.count("http.vars.client_ip") == 2  # X-Forwarded-For hacia la API y Grafana
+    # X-Forwarded-For hacia la API, Grafana y el panel de administración
+    assert texto.count("http.vars.client_ip") == 3
     assert '"max_size": 2000000' in texto  # tope del cuerpo de las peticiones a la API
     assert '"dial": "api:8000"' in texto and '"dial": "grafana:3000"' in texto
     assert "postgres" not in texto

@@ -14,8 +14,8 @@ class AjustesAdmin:
     bd_url: str
     # Clave Fernet que cifra los secretos TOTP y firma los tokens CSRF.
     clave_cifrado: str
-    # Nombres de servidor admitidos (cabecera Host): frena el «DNS rebinding». Por defecto,
-    # solo el túnel SSH (localhost).
+    # Nombres de servidor admitidos (cabecera Host): frena el «DNS rebinding». En el VPS, el
+    # dominio de la plataforma; por defecto, solo localhost.
     hosts: tuple[str, ...] = ("localhost", "127.0.0.1")
     # Cookie __Host- con Secure. Chrome, Edge y Firefox la aceptan en http://localhost.
     cookie_segura: bool = True
@@ -31,9 +31,15 @@ class AjustesAdmin:
     dominio: str = ""
     dir_copias: str = ""
     objetivo_busquedas: int = 60  # OE9
+    # Ruta bajo la que se publica detrás de Caddy («/admin»); vacío = en la raíz.
+    prefijo: str = ""
 
     def __post_init__(self) -> None:
         seguridad.cifrar(self.clave_cifrado, "comprobación")  # ClaveNoValida si no sirve
+        prefijo = self.prefijo.strip().rstrip("/")
+        if prefijo and (not prefijo.startswith("/") or not prefijo[1:].replace("-", "").isalnum()):
+            raise ValueError("ADMIN_PREFIJO debe ser del tipo «/admin»")
+        object.__setattr__(self, "prefijo", prefijo)
 
     @property
     def nombre_cookie(self) -> str:
@@ -53,4 +59,5 @@ class AjustesAdmin:
             caddy=e("ADMIN_CADDY", ""),
             dominio=e("DOMINIO", ""),
             dir_copias=e("ADMIN_DIR_COPIAS", ""),
+            prefijo=e("ADMIN_PREFIJO", ""),
         )

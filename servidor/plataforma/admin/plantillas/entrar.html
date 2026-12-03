@@ -16,7 +16,7 @@
     <h1>Rastro <em>Admin</em></h1>
     <p>Panel de administración de la plataforma</p>
   </div>
-  <form method="post" action="/entrar" class="formulario tarjeta">
+  <form method="post" action="{{ P }}/entrar" class="formulario tarjeta">
     {% if error %}<p class="aviso mal" role="alert">{{ icono("peligro") }}{{ error }}</p>{% endif %}
     <label>Usuario
       <input name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ usuario or '' }}" maxlength="32" autofocus></label>
@@ -25,7 +25,7 @@
     <label>Código de verificación <span class="nota">(aplicación de autenticación o código de recuperación)</span>
       <input name="codigo" required autocomplete="one-time-code" inputmode="text" maxlength="11" spellcheck="false"></label>
     <button class="boton boton-primario boton-ancho">{{ icono("candado") }}Entrar</button>
-    <p class="nota centro">Acceso solo por túnel SSH. Cada entrada queda en la auditoría.</p>
+    <p class="nota centro">Acceso restringido a la administración de Rastro. Cada entrada queda en la auditoría.</p>
   </form>
 </main>
 </body>

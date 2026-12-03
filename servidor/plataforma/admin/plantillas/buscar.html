@@ -7,11 +7,11 @@
 {% if resultados %}
   <ul class="lista">
   {% for tipo, texto, enlace in resultados %}
-    <li><span class="pastilla gris">{{ tipo }}</span> <a href="{{ enlace }}"><code>{{ texto }}</code></a></li>
+    <li><span class="pastilla gris">{{ tipo }}</span> <a href="{{ P }}{{ enlace }}"><code>{{ texto }}</code></a></li>
   {% endfor %}
   </ul>
 {% else %}
-  <p class="vacio">Nada coincide. Se busca por el principio de un identificador (al menos 4 caracteres) o por parte del nombre de un escenario. Los emails se buscan en <a href="/cuentas">Cuentas</a>.</p>
+  <p class="vacio">Nada coincide. Se busca por el principio de un identificador (al menos 4 caracteres) o por parte del nombre de un escenario. Los emails se buscan en <a href="{{ P }}/cuentas">Cuentas</a>.</p>
 {% endif %}
 </section>
 {% endblock %}
