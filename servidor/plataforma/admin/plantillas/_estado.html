@@ -1,4 +1,5 @@
 {# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{# Lo que cambia poco: se vuelve a pedir cada minuto. Las cifras y los servicios van por el canal en directo. #}
 {% from "_macros.html" import icono %}
 {% if alertas %}
 <section class="alertas" aria-label="Alertas">
@@ -9,38 +10,3 @@
 {% else %}
 <p class="alerta todo-bien">{{ icono("ok") }}Todo en orden: sin alertas.</p>
 {% endif %}
-
-<section class="rejilla kpis" aria-label="Indicadores">
-  <article class="kpi"><h3>Búsquedas hoy</h3><p class="valor">{{ kpis.busquedas_hoy }}</p><p class="nota">{{ kpis.busquedas_7d }} en 7 días</p></article>
-  <article class="kpi"><h3>Éxito en 7 días</h3><p class="valor">{% if kpis.exito_7d is not none %}{{ (kpis.exito_7d * 100) | num }} %{% else %}—{% endif %}</p><p class="nota">{{ kpis.busquedas_total }} recibidas en total</p></article>
-  <article class="kpi"><h3>Cuentas</h3><p class="valor">{{ kpis.cuentas }}</p><p class="nota">{{ kpis.sesiones_abiertas }} sesiones abiertas · {{ kpis.sesiones_en_uso }} en uso</p></article>
-  <article class="kpi"><h3>Instalaciones</h3><p class="valor">{{ kpis.instalaciones }}</p><p class="nota">Último lote {{ kpis.ultimo_lote | hace }}</p></article>
-  <article class="kpi {{ 'kpi-aviso' if kpis.sospechosas }}"><h3>Por revisar</h3><p class="valor">{{ kpis.sospechosas }}</p><p class="nota"><a href="{{ P }}/busquedas?estado=sospechosas">sospechosas</a> · {{ kpis.excluidas }} apartadas</p></article>
-</section>
-
-<div class="rejilla dos">
-  <section class="tarjeta">
-    <h2>Servicios</h2>
-    <ul class="servicios">
-    {% for s in servicios %}
-      <li class="servicio {{ s.estado }}">{{ icono(s.estado) }}<strong>{{ s.nombre }}</strong>
-        <span class="tenue">{{ s.detalle }}{% if s.ms is not none %} · {{ s.ms }} ms{% endif %}</span></li>
-    {% endfor %}
-    </ul>
-    <p class="nota">Certificado HTTPS: {% if caducidad %}caduca el {{ caducidad | fecha("%d/%m/%Y") }}{% else %}sin datos{% endif %}
-      · Panel arrancado {{ arranque | hace }}</p>
-  </section>
-  <section class="tarjeta">
-    <h2>Servidor</h2>
-    <dl class="medidores">
-      <dt>Procesador <span class="tenue">{{ recursos.cpus }} núcleos{% if recursos.carga %} · carga {{ recursos.carga[0] | num(2) }}{% endif %}</span></dt>
-      <dd><meter min="0" max="100" low="70" high="90" optimum="10" value="{{ recursos.carga_pct or 0 }}">{{ (recursos.carga_pct or 0) | num }} %</meter></dd>
-      <dt>Memoria <span class="tenue">{{ (recursos.memoria_total - recursos.memoria_libre) | bytes if recursos.memoria_total else "—" }} de {{ recursos.memoria_total | bytes }}</span></dt>
-      <dd><meter min="0" max="100" low="75" high="90" optimum="10" value="{{ recursos.memoria_pct or 0 }}">{{ (recursos.memoria_pct or 0) | num }} %</meter></dd>
-      <dt>Disco <span class="tenue">{{ recursos.disco_usado | bytes }} de {{ recursos.disco_total | bytes }} · base de datos {{ kpis.bd_bytes | bytes }}</span></dt>
-      <dd><meter min="0" max="100" low="70" high="80" optimum="10" value="{{ recursos.disco_pct }}">{{ recursos.disco_pct | num }} %</meter></dd>
-    </dl>
-    <p class="nota">Encendido {% if recursos.encendido_s %}hace {{ (recursos.encendido_s / 86400) | num(1) }} días{% else %}—{% endif %}
-      · Copias: {% if copias is none %}sin acceso{% elif copias %}última {{ copias[0].fecha | hace }} ({{ copias[0].bytes | bytes }}), {{ copias | length }} guardadas{% else %}ninguna{% endif %}</p>
-  </section>
-</div>

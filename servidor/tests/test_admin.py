@@ -723,3 +723,92 @@ def test_zona_no_valida():
 
     with pytest.raises(ZoneInfoNotFoundError):
         AjustesAdmin(bd_url="", clave_cifrado=CLAVE_CIFRADO, zona="Marte/Olympus")
+
+
+# ----------------------------------------------------------- canal en directo (SSE, /f/vivo)
+
+
+def _eventos(texto: str) -> list[tuple[str, object]]:
+    salida = []
+    for bloque in texto.split("\n\n"):
+        nombre = re.search(r"^event: (\w+)$", bloque, re.M)
+        datos = re.search(r"^data: (.*)$", bloque, re.M)
+        if nombre and datos:
+            salida.append((nombre.group(1), json.loads(datos.group(1))))
+    return salida
+
+
+def test_canal_en_directo(dentro, motor):
+    """Pulsos con las cifras, actividad nueva (una búsqueda que llega mientras se escucha no
+    hace falta: la entrada del administrador de hace un instante ya es actividad), estado de los
+    servicios y cierre ordenado para que el navegador reconecte."""
+    dentro.app.state.intervalo_vivo = 0.01
+    crear_metricas(motor, n=2)
+    with dentro.stream("GET", "/f/vivo?n=6") as r:
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("text/event-stream")
+        assert "no-transform" in r.headers["cache-control"]
+        eventos = _eventos("".join(r.iter_text()))
+    nombres = [n for n, _ in eventos]
+    assert nombres[0] == "hola" and nombres[-1] == "fin"
+    assert eventos[-1][1] == {"motivo": "renovar"}
+    pulsos = [d for n, d in eventos if n == "pulso"]
+    assert len(pulsos) == 6
+    assert pulsos[-1]["k"]["busquedas_total"] == 2
+    assert {"cpu", "mem_pct", "disco_pct", "hora"} <= set(pulsos[-1])
+    actividad = [a for n, d in eventos if n == "actividad" for a in d]
+    tipos = {a["tipo"] for a in actividad}
+    assert {"busqueda", "panel"} <= tipos
+    assert all("@" not in a["texto"] for a in actividad)  # nunca un email
+    assert len({a["clave"] for a in actividad}) == len(actividad)  # sin repetir
+    assert any(a["enlace"] and a["enlace"].startswith("/busquedas/") for a in actividad)
+    assert "servicios" in nombres
+
+
+def test_el_canal_no_renueva_la_sesion_y_se_cierra_si_caduca(dentro, motor):
+    dentro.app.state.intervalo_vivo = 0.01
+    with motor.begin() as conexion:
+        conexion.execute(text("UPDATE sesion_admin SET ultimo_uso = now() - interval '29 minutes'"))
+    with dentro.stream("GET", "/f/vivo?n=3") as r:
+        "".join(r.iter_text())
+    with motor.connect() as conexion:
+        viejo = conexion.execute(text(
+            "SELECT ultimo_uso < now() - interval '28 minutes' FROM sesion_admin")).scalar()
+    assert viejo  # escuchar no cuenta como actividad
+    with motor.begin() as conexion:
+        conexion.execute(text("UPDATE sesion_admin SET ultimo_uso = now() - interval '31 minutes'"))
+    r = dentro.get("/f/vivo?n=3")
+    assert r.status_code == 303  # la dependencia ya la rechaza al conectar
+
+
+def test_el_canal_avisa_si_la_sesion_caduca_mientras_escucha(dentro, motor, monkeypatch):
+    from plataforma.admin import acceso
+    dentro.app.state.intervalo_vivo = 0.01
+    monkeypatch.setattr(acceso, "sesion_viva", lambda *a: False)
+    with dentro.stream("GET", "/f/vivo?n=5") as r:
+        eventos = _eventos("".join(r.iter_text()))
+    assert eventos[-1] == ("fin", {"motivo": "sesion"})
+    assert not [n for n, _ in eventos if n == "pulso"]
+
+
+def test_latido_renueva_la_sesion(dentro, motor):
+    with motor.begin() as conexion:
+        conexion.execute(text("UPDATE sesion_admin SET ultimo_uso = now() - interval '10 minutes'"))
+    assert dentro.get("/f/latido").status_code == 204
+    with motor.connect() as conexion:
+        assert conexion.execute(text(
+            "SELECT ultimo_uso > now() - interval '1 minute' FROM sesion_admin")).scalar()
+
+
+def test_canal_y_latido_sin_sesion(panel):
+    assert panel.get("/f/vivo").status_code == 303
+    assert panel.get("/f/latido").status_code == 303
+
+
+def test_inicio_en_directo(dentro, motor):
+    crear_metricas(motor, n=1)
+    html = dentro.get("/").text
+    assert 'data-vivo="/f/vivo"' in html and "data-en-vivo" in html
+    assert 'data-grafica="cpu"' in html and 'data-v="k.busquedas_hoy"' in html
+    assert 'data-anillo="k.validas"' in html and "data-servicio=" in html
+    assert 'class="act act-busqueda"' in html  # actividad de las últimas 24 h

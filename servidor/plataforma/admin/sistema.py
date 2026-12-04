@@ -92,6 +92,24 @@ def recursos() -> Recursos:
     )
 
 
+def muestra_cpu() -> tuple[int, int] | None:
+    """(tiempo total, tiempo ocioso) de todos los núcleos, de /proc/stat. El uso de CPU es la
+    diferencia entre dos muestras."""
+    linea = (_leer("/proc/stat") or "").partition("\n")[0].split()
+    if len(linea) < 5 or linea[0] != "cpu":
+        return None
+    valores = [int(v) for v in linea[1:]]
+    ocioso = valores[3] + (valores[4] if len(valores) > 4 else 0)  # idle + iowait
+    return sum(valores), ocioso
+
+
+def uso_cpu(antes: tuple[int, int] | None, ahora: tuple[int, int] | None) -> float | None:
+    if not antes or not ahora or ahora[0] <= antes[0]:
+        return None
+    total, ocioso = ahora[0] - antes[0], ahora[1] - antes[1]
+    return max(0.0, min(100.0, 100 * (1 - ocioso / total)))
+
+
 def _cronometro(funcion) -> Servicio:
     inicio = time.perf_counter()
     nombre = getattr(funcion, "nombre", funcion.__name__)

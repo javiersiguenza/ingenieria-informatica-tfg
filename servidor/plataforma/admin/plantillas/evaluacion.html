@@ -13,17 +13,17 @@
   <section class="tarjeta progreso-tarjeta">
     <h2>Objetivo OE9</h2>
     <div class="anillo-caja">
-      {{ graficos.anillo(progreso.validas / objetivo, "Búsquedas válidas frente al objetivo") }}
-      <div class="anillo-texto"><strong>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
+      {{ graficos.anillo(progreso.validas / objetivo, "Búsquedas válidas frente al objetivo", "k.validas", objetivo) }}
+      <div class="anillo-texto"><strong data-v="k.validas" data-destello>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
     </div>
     <p class="nota">Búsquedas con escenario, sin las apartadas.</p>
   </section>
   <section class="tarjeta">
     <h2>Calidad de los datos</h2>
     <dl class="cifras">
-      <div><dt>Sospechosas</dt><dd class="{{ 'ambar' if kpis.sospechosas }}">{{ kpis.sospechosas }}</dd></div>
-      <div><dt>Apartadas</dt><dd>{{ kpis.excluidas }}</dd></div>
-      <div><dt>Recibidas</dt><dd>{{ kpis.busquedas_total }}</dd></div>
+      <div><dt>Sospechosas</dt><dd class="{{ 'ambar' if kpis.sospechosas }}" data-v="k.sospechosas" data-destello>{{ kpis.sospechosas }}</dd></div>
+      <div><dt>Apartadas</dt><dd data-v="k.excluidas" data-destello>{{ kpis.excluidas }}</dd></div>
+      <div><dt>Recibidas</dt><dd data-v="k.busquedas_total" data-destello>{{ kpis.busquedas_total }}</dd></div>
     </dl>
     <p class="nota">Sospechosa: dura más que el tiempo máximo (3 min), menos de 5 fotogramas/s o sin eventos.</p>
     <a class="boton" href="{{ P }}/busquedas?estado=sospechosas">Revisar sospechosas →</a>
@@ -82,8 +82,8 @@
 
 <section class="tarjeta">
   <h2><span class="directo" aria-hidden="true"></span>Búsquedas en directo</h2>
-  <p class="nota">Se actualiza cada 5 s mientras la página está abierta.</p>
-  <div data-refrescar="{{ P }}/f/feed" data-cada="5" aria-live="polite">
+  <p class="nota">Cada búsqueda aparece en cuanto llega a la plataforma.</p>
+  <div data-refrescar="{{ P }}/f/feed" data-cada="30" data-al="busqueda panel" aria-live="polite">
   {% include "_feed.html" %}
   </div>
 </section>

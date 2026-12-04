@@ -72,18 +72,37 @@ def barras_por_dia(filas: list, titulo: str) -> Markup:
     return _svg(ancho, alto, titulo, "".join(partes), "barras")
 
 
-def anillo(fraccion: float | None, titulo: str) -> Markup:
-    """Indicador circular de 0 a 1 (p. ej. progreso de la evaluación)."""
+def anillo(fraccion: float | None, titulo: str, dato: str = "", objetivo: int = 1) -> Markup:
+    """Indicador circular de 0 a 1 (p. ej. progreso de la evaluación). Con `dato`, el script lo
+    mueve con el canal en directo (data-anillo)."""
     f = 0.0 if fraccion is None else max(0.0, min(fraccion, 1.0))
     r, c = 42, 2 * 3.14159265 * 42
+    vivo = f' data-anillo="{escape(dato)}" data-objetivo="{objetivo}"' if dato else ""
     return _svg(
         100,
         100,
         titulo,
         f'<circle class="anillo-fondo" cx="50" cy="50" r="{r}"/>'
-        f'<circle class="anillo-valor" cx="50" cy="50" r="{r}" '
+        f'<circle class="anillo-valor" cx="50" cy="50" r="{r}"{vivo} '
         f'stroke-dasharray="{c * f:.1f} {c:.1f}" transform="rotate(-90 50 50)"/>',
         "anillo",
+    )
+
+
+def vivo(dato: str, titulo: str, maximo: float = 100) -> Markup:
+    """Gráfica que dibuja el script con los datos del canal en directo (los últimos 3 minutos).
+    Se sirve vacía, con la rejilla; las proporciones las fija el CSS (aspect-ratio)."""
+    rejilla = "".join(
+        f'<line class="vivo-rejilla" x1="0" y1="{y}" x2="300" y2="{y}"/>' for y in (8, 42, 76)
+    )
+    return Markup(
+        f'<svg class="grafico vivo" viewBox="0 0 300 80" role="img" '
+        f'aria-label="{escape(titulo)}" data-grafica="{escape(dato)}" data-max="{maximo}">'
+        f"<title>{escape(titulo)}</title>{rejilla}"
+        '<polygon class="vivo-area" points=""/>'
+        '<polyline class="vivo-linea" points=""/>'
+        '<circle class="vivo-halo" cx="-10" cy="-10" r="6"/>'
+        '<circle class="vivo-punto" cx="-10" cy="-10" r="3"/></svg>'
     )
 
 

@@ -160,9 +160,10 @@ def entrar(
 
 
 def sesion_actual(
-    bd: Session, ajustes: AjustesAdmin, identificador: str | None
+    bd: Session, ajustes: AjustesAdmin, identificador: str | None, renovar: bool = True
 ) -> AdminEnSesion | None:
-    """La sesión de la cookie, si sigue viva. Renueva el plazo de inactividad."""
+    """La sesión de la cookie, si sigue viva. Renueva el plazo de inactividad salvo con
+    renovar=False (canal en directo: tener la pestaña abierta no es actividad)."""
     if not identificador or len(identificador) > 100:
         return None
     momento = seguridad_api.ahora()
@@ -181,12 +182,27 @@ def sesion_actual(
         bd.execute(delete(SesionAdmin).where(SesionAdmin.hash_id == resumen))
         bd.commit()
         return None
-    if momento - fila.ultimo_uso > timedelta(seconds=30):  # sin escribir en cada petición
+    if renovar and momento - fila.ultimo_uso > timedelta(seconds=30):  # no en cada petición
         bd.execute(
             update(SesionAdmin).where(SesionAdmin.hash_id == resumen).values(ultimo_uso=momento)
         )
         bd.commit()
     return AdminEnSesion(fila.id, fila.usuario, resumen, fila.verificada_hasta)
+
+
+def sesion_viva(bd: Session, ajustes: AjustesAdmin, hash_sesion: str) -> bool:
+    """¿Sigue valiendo la sesión? Sin renovar el plazo de inactividad: lo usa el canal en
+    directo, que no debe mantener abierta una sesión por tener una pestaña abierta."""
+    momento = seguridad_api.ahora()
+    fila = bd.execute(
+        select(SesionAdmin.ultimo_uso, SesionAdmin.caduca, Administrador.activo)
+        .join(Administrador, Administrador.id == SesionAdmin.administrador_id)
+        .where(SesionAdmin.hash_id == hash_sesion)
+    ).one_or_none()
+    return bool(
+        fila and fila.activo and fila.caduca > momento
+        and fila.ultimo_uso + timedelta(minutes=ajustes.minutos_inactividad) > momento
+    )
 
 
 def salir(bd: Session, admin: AdminEnSesion, ip: str | None) -> None:

@@ -91,6 +91,7 @@ def test_entorno_del_panel(composicion):
     assert entorno["ADMIN_PREFIJO"] == "/admin"
     # La IP del cliente, de la cabecera que pone Caddy (límite de intentos por IP).
     assert "--proxy-headers" in servicio["command"]
+    assert "--timeout-graceful-shutdown" in servicio["command"]
     assert servicio["read_only"] is True and servicio["cap_drop"] == ["ALL"]
     assert servicio["depends_on"]["migraciones"]["condition"] == "service_completed_successfully"
     assert "plataforma.usuario_admin" in " ".join(composicion["services"]["migraciones"]["command"])
@@ -230,7 +231,9 @@ def test_caddy_acepta_su_configuracion(docker):
     assert len(redes) == 22 and not {"0.0.0.0/0", "::/0"} & set(redes)
     texto = json.dumps(servidor)
     # X-Forwarded-For hacia la API, Grafana y el panel de administración
-    assert texto.count("http.vars.client_ip") == 3
+    assert texto.count("http.vars.client_ip") == 4
+    # El canal en directo del panel no pasa por la compresión y se envía sin retener
+    assert '"flush_interval": -1' in texto
     assert '"max_size": 2000000' in texto  # tope del cuerpo de las peticiones a la API
     assert '"dial": "api:8000"' in texto and '"dial": "grafana:3000"' in texto
     assert "postgres" not in texto

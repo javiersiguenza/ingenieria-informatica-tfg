@@ -141,6 +141,10 @@ services:
       - "8000"
       # Como la API (ver Dockerfile): la IP del cliente sale de X-Forwarded-For, que Caddy
       # sobrescribe; el puerto solo es alcanzable desde la red interna de Docker.
+      # El canal en directo deja conexiones abiertas: sin un tope, un despliegue esperaría a que
+      # el navegador las cerrase. Los clientes se reconectan solos al nuevo contenedor.
+      - --timeout-graceful-shutdown
+      - "3"
       - --proxy-headers
       - --forwarded-allow-ips
       - "*"

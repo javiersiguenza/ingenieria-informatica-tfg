@@ -114,6 +114,82 @@ def ultimas_acciones(bd: Session, n: int = 6) -> list:
     )
 
 
+ACCIONES_LEGIBLES = {
+    "entrar": "entró en el panel",
+    "entrar_fallido": "intento de entrada fallido",
+    "salir": "salió del panel",
+    "escenario_crear": "creó un escenario",
+    "escenario_renombrar": "renombró un escenario",
+    "escenario_archivar": "archivó un escenario",
+    "escenario_restaurar": "restauró un escenario",
+    "busqueda_excluir": "apartó una búsqueda",
+    "busqueda_incluir": "incluyó una búsqueda",
+    "cuenta_cerrar_sesiones": "cerró las sesiones de una cuenta",
+    "cuenta_bloquear": "bloqueó una cuenta",
+    "cuenta_desbloquear": "desbloqueó una cuenta",
+    "cuenta_ver_email": "vio un email",
+    "cuenta_exportar": "exportó los datos de una cuenta",
+    "cuenta_borrar": "borró una cuenta",
+    "instalacion_borrar": "borró una instalación",
+    "evaluacion_exportar": "exportó la evaluación",
+    "metricas_cerrar": "cerró la recepción de métricas",
+    "metricas_abrir": "abrió la recepción de métricas",
+}
+RESULTADOS_LEGIBLES = {"encontrado": "encontrada", "tiempo": "tiempo agotado",
+                       "cancelado": "cancelada"}
+
+
+def actividad(bd: Session, desde, limite: int = 20) -> list[dict]:
+    """Lo que ha pasado en la plataforma después de `desde`, del más antiguo al más reciente:
+    búsquedas recibidas, cuentas e instalaciones nuevas, sesiones de la app renovadas y acciones
+    del panel. Sin emails ni nada que relacione cuentas con métricas."""
+    filas = _filas(
+        bd,
+        """
+        SELECT * FROM (
+          SELECT recibida AS momento, 'busqueda' AS tipo, s.id::text AS clave,
+                 coalesce(s.objeto_en, 'objeto descrito') AS a, s.resultado AS b,
+                 round(s.duracion_ms / 1000.0, 1)::text AS c
+          FROM sesion_busqueda s WHERE recibida > :desde
+          UNION ALL
+          SELECT creada, 'cuenta', id::text, left(id::text, 8), NULL, NULL
+          FROM cuenta WHERE creada > :desde
+          UNION ALL
+          SELECT registrado, 'instalacion', id::text, left(id::text, 8), modelo, version_app
+          FROM dispositivo WHERE registrado > :desde
+          UNION ALL
+          SELECT creado, 'sesion', id::text, left(cuenta_id::text, 8), NULL, NULL
+          FROM token_refresco WHERE creado > :desde
+          UNION ALL
+          SELECT momento, 'panel', id::text, coalesce(administrador, '—'), accion, resultado
+          FROM auditoria WHERE momento > :desde
+        ) a ORDER BY momento DESC LIMIT :limite
+        """,
+        desde=desde,
+        limite=limite,
+    )
+    salida = []
+    for f in reversed(filas):
+        tipo, enlace = f["tipo"], None
+        if tipo == "busqueda":
+            texto = f"Búsqueda de «{f['a']}»: {RESULTADOS_LEGIBLES.get(f['b'], f['b'])}, {f['c']} s"
+            enlace = f"/busquedas/{f['clave']}"
+        elif tipo == "cuenta":
+            texto, enlace = f"Cuenta nueva {f['a']}", f"/cuentas/{f['clave']}"
+        elif tipo == "instalacion":
+            texto = f"Instalación nueva {f['a']} · {f['b']} · {f['c']}"
+            enlace = f"/instalaciones#i-{f['clave']}"
+        elif tipo == "sesion":
+            texto = f"La app de la cuenta {f['a']} renovó su sesión"
+        else:
+            texto = f"{f['a']} {ACCIONES_LEGIBLES.get(f['b'], f['b'].replace('_', ' '))}"
+            if f["c"] != "ok":
+                texto += f" ({f['c']})"
+        salida.append({"clave": f"{tipo}:{f['clave']}", "tipo": tipo, "texto": texto,
+                       "enlace": enlace, "momento": f["momento"]})
+    return salida
+
+
 # ----------------------------------------------------------------------------- evaluación
 
 

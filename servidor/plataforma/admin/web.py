@@ -164,6 +164,17 @@ def admin_actual(request: Request, bd: BD, ajustes: Ajustes) -> acceso.AdminEnSe
 Admin = Annotated[acceso.AdminEnSesion, Depends(admin_actual)]
 
 
+def admin_sin_renovar(request: Request, bd: BD, ajustes: Ajustes) -> acceso.AdminEnSesion:
+    admin = acceso.sesion_actual(bd, ajustes, request.cookies.get(ajustes.nombre_cookie),
+                                 renovar=False)
+    if admin is None:
+        raise NoAutenticado
+    return admin
+
+
+AdminSinRenovar = Annotated[acceso.AdminEnSesion, Depends(admin_sin_renovar)]
+
+
 async def formulario(request: Request) -> dict[str, str]:
     """Cuerpo application/x-www-form-urlencoded, con tope de tamaño. Un valor por campo."""
     cuerpo = await request.body()

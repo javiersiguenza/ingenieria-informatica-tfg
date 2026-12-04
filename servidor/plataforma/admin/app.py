@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine, create_engine, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from plataforma.admin import acceso, consultas, rutas, seguridad, sistema, web
+from plataforma.admin import acceso, consultas, rutas, seguridad, sistema, vivo, web
 from plataforma.admin.configuracion import AjustesAdmin
 from plataforma.admin.web import (
     BD,
@@ -75,6 +75,10 @@ class QuitarPrefijo:
         return await self.app(scope, receive, send)
 
 
+ETIQUETAS_ACTIVIDAD = {"busqueda": "Búsqueda", "cuenta": "Cuenta", "instalacion": "Instalación",
+                       "sesion": "Sesión", "panel": "Panel"}
+
+
 def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) -> FastAPI:
     ajustes = ajustes or AjustesAdmin.del_entorno()
     app = FastAPI(title="Rastro Admin", docs_url=None, redoc_url=None, openapi_url=None)
@@ -120,6 +124,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     app.add_middleware(QuitarPrefijo, prefijo=ajustes.prefijo)
     app.mount("/estaticos", StaticFiles(directory=CARPETA / "estaticos"), name="estaticos")
     app.include_router(rutas.rutas)
+    app.include_router(vivo.vivo)
 
     # ------------------------------------------------------------------------- acceso
 
@@ -261,6 +266,9 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             acciones=consultas.ultimas_acciones(bd),
             progreso=consultas.progreso_evaluacion(bd),
             objetivo=ajustes.objetivo_busquedas,
+            actividad=list(reversed(consultas.actividad(
+                bd, datetime.now(UTC) - timedelta(hours=24), 12))),
+            etiquetas=ETIQUETAS_ACTIVIDAD,
         )
 
     @app.get("/f/estado", response_class=HTMLResponse)

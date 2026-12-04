@@ -71,6 +71,14 @@
 	# Panel de administración (A01). Lo atiende con su prefijo (ADMIN_PREFIJO=/admin): enlaces y
 	# redirecciones ya salen con él; sus cabeceras de seguridad (CSP incluida) las pone el panel.
 	redir /admin /admin/ 308
+	# Canal en directo del panel (Server-Sent Events): sin compresión, que retendría los
+	# mensajes hasta llenar su búfer, y con cada mensaje enviado en cuanto llega.
+	handle /admin/f/vivo {
+		reverse_proxy admin:8000 {
+			flush_interval -1
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
 	handle /admin/* {
 		request_body {
 			max_size 64KB

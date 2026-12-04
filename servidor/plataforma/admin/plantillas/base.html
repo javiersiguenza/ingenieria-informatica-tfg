@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ estatico('admin.css') }}">
   <script src="{{ estatico('admin.js') }}" defer></script>
 </head>
-<body>
+<body data-prefijo="{{ P }}" data-vivo="{{ P }}/f/vivo">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 {% set modulos = [
   ("/", "inicio", "Inicio"),
@@ -48,6 +48,10 @@
         <input id="q" name="q" placeholder="Buscar id de búsqueda, cuenta, instalación o escenario…" autocomplete="off" maxlength="60">
         <kbd>⌘K</kbd>
       </form>
+      <div class="superior-vivo">
+        <p class="en-vivo" data-en-vivo data-estado="conectando" role="status"><i aria-hidden="true"></i><span data-en-vivo-texto>Conectando…</span></p>
+        <time class="reloj" data-reloj aria-hidden="true"></time>
+      </div>
     </header>
     <main id="contenido" tabindex="-1">
       {% if aviso %}<p class="aviso ok" role="status">{{ icono("ok") }}{{ aviso }}</p>{% endif %}
@@ -57,5 +61,6 @@
     <footer class="pie">Rastro · TFG del Grado en Ingeniería Informática (UNIR) · AGPL-3.0</footer>
   </div>
 </div>
+<div class="avisos-vivos" data-avisos aria-live="polite"></div>
 </body>
 </html>

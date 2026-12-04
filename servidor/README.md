@@ -533,6 +533,25 @@ CDN) y gráficos SVG generados en el servidor.
 | Instalaciones | Instalaciones de la app y borrado con sus métricas |
 | Auditoría | Todo lo que se hace en el panel; la tabla solo admite inserciones (un disparador rechaza UPDATE, DELETE y TRUNCATE) |
 
+### En directo
+
+Las páginas se actualizan solas sin recargar (desde el 2026-12-04). El navegador
+abre un canal de *Server-Sent Events* (`/f/vivo`, `plataforma/admin/vivo.py`) por el que el
+servidor manda cada 2 s las cifras de la portada, CPU, memoria y disco, y lo nuevo desde el
+último mensaje (búsquedas recibidas, altas de cuentas, instalaciones, inicios de sesión de la app
+y acciones del panel, sin emails); el estado de los servicios, cada 10 s. En pantalla: indicador
+«En directo», contadores que se animan al cambiar, gráficas de CPU y memoria de los últimos
+3 minutos, lista de actividad y avisos emergentes. Sin bibliotecas: JavaScript propio, sin código
+en línea (la CSP no cambia). Con «Reducir movimiento» del sistema no hay animaciones.
+
+- El canal **no renueva la sesión**: una pestaña abierta no la mantiene viva sola. Solo se renueva
+  con un `/f/latido` por minuto si el administrador ha tocado la página; al caducar, el canal
+  avisa y la página vuelve a pedir la entrada.
+- Cada conexión dura como mucho 15 min y el navegador abre otra; Caddy la pasa sin comprimir y
+  sin retener (`flush_interval -1`), y el contenedor se apaga en 3 s aunque haya canales abiertos
+  (`--timeout-graceful-shutdown`).
+- Coste: una consulta ligera por pestaña abierta cada 2 s.
+
 ### Seguridad
 
 - Dirección: `https://<dominio>/admin/` (en el VPS, https://tfg.javiersiguenza.com/admin/).

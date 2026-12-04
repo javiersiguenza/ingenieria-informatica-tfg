@@ -5,29 +5,82 @@
 {% block contenido %}
 <header class="cabecera">
   <div><h1>Buenas, {{ admin.usuario }}</h1>
-  <p class="subtitulo">Estado de Rastro y de su plataforma de un vistazo.</p></div>
+  <p class="subtitulo">Rastro y su plataforma, en directo.</p></div>
 </header>
 
-<div data-refrescar="{{ P }}/f/estado" data-cada="15" aria-live="polite">
+<div data-refrescar="{{ P }}/f/estado" data-cada="60" aria-live="polite">
 {% include "_estado.html" %}
+</div>
+
+<section class="rejilla kpis" aria-label="Indicadores">
+  <article class="kpi"><h3>Búsquedas hoy</h3><p class="valor" data-v="k.busquedas_hoy" data-destello>{{ kpis.busquedas_hoy }}</p><p class="nota"><span data-v="k.busquedas_7d">{{ kpis.busquedas_7d }}</span> en 7 días</p></article>
+  <article class="kpi"><h3>Éxito en 7 días</h3><p class="valor" data-v="k.exito_7d" data-formato="pct" data-destello>{% if kpis.exito_7d is not none %}{{ (kpis.exito_7d * 100) | num(1) }} %{% else %}—{% endif %}</p><p class="nota"><span data-v="k.busquedas_total">{{ kpis.busquedas_total }}</span> recibidas en total</p></article>
+  <article class="kpi"><h3>App en uso</h3><p class="valor" data-v="k.sesiones_en_uso" data-destello>{{ kpis.sesiones_en_uso }}</p><p class="nota"><span data-v="k.sesiones_abiertas">{{ kpis.sesiones_abiertas }}</span> sesiones abiertas · <span data-v="k.cuentas">{{ kpis.cuentas }}</span> cuentas</p></article>
+  <article class="kpi"><h3>Instalaciones</h3><p class="valor" data-v="k.instalaciones" data-destello>{{ kpis.instalaciones }}</p><p class="nota">Último lote <span data-v="k.ultimo_lote" data-formato="hace">{{ kpis.ultimo_lote | hace }}</span></p></article>
+  <article class="kpi {{ 'kpi-aviso' if kpis.sospechosas }}"><h3>Por revisar</h3><p class="valor" data-v="k.sospechosas" data-destello>{{ kpis.sospechosas }}</p><p class="nota"><a href="{{ P }}/busquedas?estado=sospechosas">sospechosas</a> · <span data-v="k.excluidas">{{ kpis.excluidas }}</span> apartadas</p></article>
+</section>
+
+<div class="rejilla dos">
+  <section class="tarjeta">
+    <h2>Servidor en directo <span class="nota">· últimos 3 minutos</span></h2>
+    <div class="vivos">
+      <figure class="vivo-caja">
+        <figcaption>Procesador <strong data-v="cpu" data-formato="pct">—</strong></figcaption>
+        {{ graficos.vivo("cpu", "Uso del procesador en los últimos 3 minutos") }}
+      </figure>
+      <figure class="vivo-caja memoria">
+        <figcaption>Memoria <strong data-v="mem_pct" data-formato="pct">{{ (recursos.memoria_pct or 0) | num(1) }} %</strong></figcaption>
+        {{ graficos.vivo("mem_pct", "Uso de la memoria en los últimos 3 minutos") }}
+      </figure>
+    </div>
+    <p class="medidor-texto">Disco <span class="tenue">{{ recursos.disco_usado | bytes }} de {{ recursos.disco_total | bytes }} · base de datos <span data-v="k.bd_bytes" data-formato="bytes">{{ kpis.bd_bytes | bytes }}</span></span></p>
+    <div class="barra-caja" aria-hidden="true"><span class="barra-valor" data-barra="disco_pct" data-medio="70" data-alto="80"></span></div>
+    <p class="nota">{{ recursos.cpus }} núcleos · carga <span data-v="carga">{{ recursos.carga[0] | num(2) if recursos.carga else "—" }}</span>
+      · encendido {% if recursos.encendido_s %}hace {{ (recursos.encendido_s / 86400) | num(1) }} días{% else %}—{% endif %}
+      · copias: {% if copias is none %}sin acceso{% elif copias %}última {{ copias[0].fecha | hace }} ({{ copias[0].bytes | bytes }}), {{ copias | length }} guardadas{% else %}ninguna{% endif %}</p>
+  </section>
+  <section class="tarjeta">
+    <h2>Servicios</h2>
+    <ul class="servicios">
+    {% for s in servicios %}
+      <li class="servicio {{ s.estado }}" data-servicio="{{ s.nombre }}"><span class="latido" aria-hidden="true"></span><strong>{{ s.nombre }}</strong>
+        <span class="tenue">{{ s.detalle }}</span><span class="ms" data-ms>{% if s.ms is not none %}{{ s.ms }} ms{% endif %}</span></li>
+    {% endfor %}
+    </ul>
+    <p class="nota">Se comprueban cada 10 s. Certificado HTTPS: {% if caducidad %}caduca el {{ caducidad | fecha("%d/%m/%Y") }}{% else %}sin datos{% endif %}
+      · panel arrancado {{ arranque | hace }}</p>
+  </section>
 </div>
 
 <div class="rejilla dos">
   <section class="tarjeta">
-    <h2>Búsquedas de los últimos 14 días</h2>
-    <p class="nota">Barra completa: recibidas · parte verde: encontradas. Sin las apartadas del análisis.</p>
-    {{ graficos.barras_por_dia(dias, "Búsquedas por día en los últimos 14 días") }}
+    <h2><span class="directo" aria-hidden="true"></span>Actividad en directo</h2>
+    <ol class="actividad" data-actividad data-max="12" aria-live="polite">
+    {% for a in actividad %}
+      <li class="act act-{{ a.tipo }}" data-clave="{{ a.clave }}"><span class="act-marca">{{ etiquetas[a.tipo] }}</span>
+        {% if a.enlace %}<a class="act-texto" href="{{ P }}{{ a.enlace }}">{{ a.texto }}</a>{% else %}<span class="act-texto">{{ a.texto }}</span>{% endif %}
+        <time class="act-cuando" datetime="{{ a.momento.isoformat() }}">{{ a.momento | hace }}</time></li>
+    {% else %}
+      <li class="vacio">Sin actividad en las últimas 24 horas. Lo nuevo aparecerá aquí al momento.</li>
+    {% endfor %}
+    </ol>
   </section>
   <section class="tarjeta progreso-tarjeta">
     <h2>Evaluación (OE9)</h2>
     <div class="anillo-caja">
-      {{ graficos.anillo(progreso.validas / objetivo, "Progreso de la evaluación") }}
-      <div class="anillo-texto"><strong>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
+      {{ graficos.anillo(progreso.validas / objetivo, "Progreso de la evaluación", "k.validas", objetivo) }}
+      <div class="anillo-texto"><strong data-v="k.validas" data-destello>{{ progreso.validas }}</strong><span>de {{ objetivo }}</span></div>
     </div>
-    <p>Búsquedas válidas con escenario. {{ progreso.encontradas }} encontradas.</p>
+    <p>Búsquedas válidas con escenario. <span data-v="k.encontradas">{{ progreso.encontradas }}</span> encontradas.</p>
     <a class="boton" href="{{ P }}/evaluacion">Abrir el centro de control →</a>
   </section>
 </div>
+
+<section class="tarjeta">
+  <h2>Búsquedas de los últimos 14 días</h2>
+  <p class="nota">Barra completa: recibidas · parte verde: encontradas. Sin las apartadas del análisis.</p>
+  {{ graficos.barras_por_dia(dias, "Búsquedas por día en los últimos 14 días") }}
+</section>
 
 <div class="rejilla dos">
   <section class="tarjeta">

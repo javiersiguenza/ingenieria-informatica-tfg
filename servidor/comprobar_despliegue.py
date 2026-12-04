@@ -190,6 +190,8 @@ def comprobar(
     anotar(estado == 403, "El panel rechaza formularios de otro origen", estado)
     estado, _, _ = c.pedir("GET", "/admin/cuentas")
     anotar(estado == 303, "Sin sesión, las páginas del panel no se ven", estado)
+    estado, _, _ = c.pedir("GET", "/admin/f/vivo")
+    anotar(estado == 303, "Sin sesión, el canal en directo del panel no se abre", estado)
 
     destino, cerrados = c.ip, PUERTOS_INTERNOS if puertos else {}
     if origen:  # con el proxy, el servidor no debe responder a quien entra sin pasar por él
