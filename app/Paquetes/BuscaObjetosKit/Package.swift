@@ -55,6 +55,8 @@ let package = Package(
         // Métricas: grabación, almacén, cola de envío y cliente (D12). El lote de contrato se compara
         // con el fichero que usan las pruebas del servidor.
         .testTarget(name: "DatosTests", dependencies: ["Datos", "Nucleo"]),
+        // Ajustes de la app: lo que se guarda en el teléfono y lo que mueve la configuración remota.
+        .testTarget(name: "InterfazTests", dependencies: ["Interfaz", "Datos"]),
         // Cadena completa con los modelos Core ML y fotos reales (no versionados): se omite si faltan.
         .testTarget(name: "IntegracionTests", dependencies: ["Consulta", "Percepcion", "Nucleo"]),
     ],

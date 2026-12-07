@@ -20,6 +20,7 @@ public final class AjustesDeLaApp {
         static let pruebas = "ajustes.modoDePruebas"
         static let bienvenida = "ajustes.bienvenidaCompletada"
         static let comprobacion = "ajustes.comprobacionAutomatica"
+        static let comprobacionElegida = "ajustes.comprobacionAutomatica.elegida"
     }
 
     public var velocidadVoz: Double { didSet { guardarYAplicar(sincronizable: true) } }
@@ -27,7 +28,13 @@ public final class AjustesDeLaApp {
     public var guiaSonora: Bool { didSet { guardarYAplicar(sincronizable: true) } }
     public var vozActiva: Bool { didSet { guardarYAplicar(sincronizable: false) } }
     /// Comprobar con el modelo de visión cada sitio donde se localiza el objeto (solo este teléfono).
-    public var comprobacionAutomatica: Bool { didSet { guardarYAplicar(sincronizable: false) } }
+    public var comprobacionAutomatica: Bool {
+        didSet {
+            // Cambiarla en Ajustes la fija: el valor por defecto del servidor ya no la mueve (A08).
+            if !aplicandoPorDefecto { preferencias.set(true, forKey: Clave.comprobacionElegida) }
+            guardarYAplicar(sincronizable: false)
+        }
+    }
     /// Panel de diagnóstico, selector de objetos y caja del detector (para el desarrollador).
     public var modoDePruebas: Bool { didSet { preferencias.set(modoDePruebas, forKey: Clave.pruebas) } }
     /// La bienvenida por pasos ya se completó una vez (después solo vuelve el paso de la cuenta).
@@ -38,6 +45,8 @@ public final class AjustesDeLaApp {
     @ObservationIgnored private weak var cuenta: GestorDeCuenta?
     /// Mientras se aplican las preferencias que llegan de la cuenta no se vuelven a subir.
     @ObservationIgnored private var aplicandoRemotas = false
+    /// Mientras se aplica el valor por defecto de la configuración remota no cuenta como elección.
+    @ObservationIgnored private var aplicandoPorDefecto = false
 
     public init(preferencias: UserDefaults = .standard) {
         self.preferencias = preferencias
@@ -46,7 +55,13 @@ public final class AjustesDeLaApp {
         intensidadHaptica = preferencias.object(forKey: Clave.intensidad) as? Double ?? fabrica.intensidadHaptica
         guiaSonora = preferencias.object(forKey: Clave.sonido) as? Bool ?? fabrica.guiaSonora
         vozActiva = preferencias.object(forKey: Clave.voz) as? Bool ?? true
-        comprobacionAutomatica = preferencias.object(forKey: Clave.comprobacion) as? Bool ?? true
+        let comprobacionGuardada = preferencias.object(forKey: Clave.comprobacion) as? Bool
+        comprobacionAutomatica = comprobacionGuardada ?? true
+        // Versiones anteriores no anotaban la elección: tenerla desactivada solo pudo ser decisión
+        // de quien usa la app (el valor de fábrica es activada).
+        if comprobacionGuardada == false, preferencias.object(forKey: Clave.comprobacionElegida) == nil {
+            preferencias.set(true, forKey: Clave.comprobacionElegida)
+        }
         modoDePruebas = preferencias.bool(forKey: Clave.pruebas)
         bienvenidaCompletada = preferencias.bool(forKey: Clave.bienvenida)
     }
@@ -71,6 +86,20 @@ public final class AjustesDeLaApp {
         velocidadVoz = p.velocidadVoz
         intensidadHaptica = p.intensidadHaptica
         guiaSonora = p.guiaSonora
+    }
+
+    /// La comprobación automática se ha elegido en Ajustes (y no la mueve la configuración remota).
+    public var comprobacionElegida: Bool { preferencias.bool(forKey: Clave.comprobacionElegida) }
+
+    /// Valor por defecto que llega con la configuración remota (A08): solo se aplica mientras no
+    /// se haya elegido en Ajustes.
+    public func aplicarPorDefecto(comprobacion: Bool) {
+        guard !comprobacionElegida, comprobacionAutomatica != comprobacion else { return }
+        // Se anota que no es una elección: en el siguiente arranque no se confunde con una.
+        preferencias.set(false, forKey: Clave.comprobacionElegida)
+        aplicandoPorDefecto = true
+        defer { aplicandoPorDefecto = false }
+        comprobacionAutomatica = comprobacion
     }
 
     private func guardarYAplicar(sincronizable: Bool) {

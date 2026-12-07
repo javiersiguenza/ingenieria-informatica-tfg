@@ -25,6 +25,7 @@ public struct PantallaPrincipal: View {
     @State private var ajustes: AjustesDeLaApp
     @State private var cuenta: GestorDeCuenta
     @State private var vocabulario: GestorDeVocabulario
+    @State private var configuracion: GestorDeConfiguracion
     @State private var mostrandoAjustes = false
     @Environment(\.scenePhase) private var fase
 
@@ -49,6 +50,10 @@ public struct PantallaPrincipal: View {
         let vocabulario = GestorDeVocabulario.deLaApp(cuenta: cuenta)
         voz.vocabulario = vocabulario
         _vocabulario = State(initialValue: vocabulario)
+        // Configuración remota (A08): se arranca con la última recibida y se refresca al abrirse.
+        let configuracion = GestorDeConfiguracion.deLaApp()
+        if configuracion.recibida { ajustes.aplicarPorDefecto(comprobacion: configuracion.actual.comprobacionPorDefecto) }
+        _configuracion = State(initialValue: configuracion)
     }
 
     /// La app no se usa sin haber pasado la bienvenida y con la sesión iniciada
@@ -108,6 +113,10 @@ public struct PantallaPrincipal: View {
                     .accessibilitySortPriority(1)
                 }
                 .padding(.horizontal, 16)
+                // Avisos de la configuración remota (A08): mantenimiento y versión recomendada.
+                ForEach(configuracion.avisos, id: \.self) { aviso in
+                    AvisoDeLaPlataforma(texto: aviso)
+                }
                 Spacer()
             }
         }
@@ -129,11 +138,13 @@ public struct PantallaPrincipal: View {
             // Baja lo guardado en otro teléfono y sube lo que quedó pendiente sin conexión (RF-19).
             if nueva == .active { Task { await vocabulario.sincronizar() } }
             if nueva == .active { coordinador.metricasLocales?.enviarPendientes() }
+            if nueva == .active { Task { await refrescarConfiguracion() } }
             // El modelo de la ruta lenta ocupa cientos de MB: fuera de primer plano se suelta (D14).
             if nueva == .background { rutaLenta.liberar() }
         }
         // Medición de la ruta lenta en el iPhone sin intervención (D14): -MedirRutaLenta 10
         .task { await vocabulario.sincronizar() }
+        .task { await refrescarConfiguracion() }
         .task {
             let argumentos = ProcessInfo.processInfo.arguments
             if let i = argumentos.firstIndex(of: "-MedirRutaLenta") {
@@ -161,6 +172,16 @@ public struct PantallaPrincipal: View {
                 voz.descargaDeIdiomaTerminada(false)
             }
         }
+    }
+
+    /// Pide la configuración remota, aplica el valor por defecto de la comprobación y dice una vez
+    /// los avisos nuevos. Sin red no cambia nada: sigue la última recibida.
+    private func refrescarConfiguracion() async {
+        await configuracion.actualizar()
+        if configuracion.recibida { ajustes.aplicarPorDefecto(comprobacion: configuracion.actual.comprobacionPorDefecto) }
+        // Con una búsqueda en marcha no se interrumpe el guiado: se dirá al volver a abrir la app.
+        guard coordinador.estado == .reposo else { return }
+        for aviso in configuracion.avisosPorDecir() { coordinador.decir(aviso, encolar: true) }
     }
 
     /// Solo hay configuración (y por tanto tarea) cuando el controlador de voz pide la descarga.
@@ -230,6 +251,33 @@ extension CoordinadorDeBusqueda {
 }
 
 /// Vista de cámara de RealityKit; su ARSession la gestiona SesionAR a través del coordinador.
+/// Aviso de la plataforma sobre la pantalla de búsqueda: el icono acompaña al texto, el color no
+/// es la única pista y la letra crece con Dynamic Type.
+struct AvisoDeLaPlataforma: View {
+    let texto: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "info.circle.fill")
+                .foregroundStyle(Estilo.ambar)
+                .accessibilityHidden(true)
+            Text(texto)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Estilo.texto)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Estilo.superficie, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Estilo.borde))
+        .padding(.horizontal, 16)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Aviso: \(texto)")
+        .accessibilitySortPriority(1)
+    }
+}
+
 struct VistaAR: UIViewRepresentable {
     let coordinador: CoordinadorDeBusqueda
 
