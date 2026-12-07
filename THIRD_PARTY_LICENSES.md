@@ -11,8 +11,9 @@ se descargan o generan con los scripts de `poc/scripts/` y `datos/` y quedan exc
 
 | Componente | Uso | Licencia | Origen |
 |---|---|---|---|
-| Ultralytics | Exportación de YOLO-World a Core ML | AGPL-3.0 (código y pesos) | https://github.com/ultralytics/ultralytics |
-| YOLO-World (AILab-CVC) | Arquitectura y pesos del detector de vocabulario abierto (`yolov8s-worldv2`) | GPL-3.0 | https://github.com/AILab-CVC/YOLO-World |
+| Ultralytics | Exportación de los detectores a Core ML | AGPL-3.0 (código y pesos) | https://github.com/ultralytics/ultralytics |
+| YOLOE-26 L (Ultralytics; YOLOE: Wang et al., 2025) | **Detector de la app** (`modelos/exportar_detector.py`), comprimido a 8 bits; también YOLOE-11 y YOLOE-26 S/M en la comparativa de `benchmark/` | AGPL-3.0 (código y pesos de Ultralytics) | https://github.com/ultralytics/ultralytics · https://github.com/THU-MIG/yoloe |
+| YOLO-World (AILab-CVC) | Detector de la prueba de concepto (`yolov8s-worldv2`) y de la comparativa de `benchmark/`; la app ya no lo usa | GPL-3.0 | https://github.com/AILab-CVC/YOLO-World |
 | CLIP (OpenAI) | Codificador de texto ViT-B/32 y tokenizador | MIT — Copyright (c) 2021 OpenAI | https://github.com/openai/CLIP |
 | CLIP (OpenAI) — tabla BPE | `app/Paquetes/BuscaObjetosKit/Sources/Consulta/Recursos/clip_fusiones_bpe.txt`: las 48 894 fusiones de `bpe_simple_vocab_16e6.txt`, copiadas sin cambios por `modelos/generar_tokenizador.py`. `TokenizadorCLIP.swift` es una reimplementación propia del algoritmo de `simple_tokenizer.py` | MIT — Copyright (c) 2021 OpenAI | https://github.com/openai/CLIP |
 | coremltools (Apple) | Conversión a Core ML | BSD-3-Clause | https://github.com/apple/coremltools |

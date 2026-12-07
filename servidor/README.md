@@ -2,12 +2,13 @@
 
 Trabajo de Fin de Estudios del Grado en Ingeniería Informática de UNIR. Licencia AGPL-3.0-only.
 
-Parte de servidor del TFG: cuenta opcional (preferencias y vocabulario personal) y métricas
-seudónimas de las búsquedas para los paneles de la evaluación. La app funciona entera sin él.
+Parte de servidor del TFG: cuentas (obligatorias para empezar a usar la app; después funciona sin
+conexión), sincronización de preferencias y vocabulario personal, métricas seudónimas de las
+búsquedas, paneles de Grafana y panel de administración propio.
 
-Estado: **modelo de datos y migraciones (S01), API de autenticación (S02), API de sincronización
-y de métricas (S03), supresión de las métricas de una instalación (S08) y paneles de Grafana
-(S04) y composición completa con HTTPS (S05)**. El despliegue en el VPS es la tarea S06.
+Estado: completa y desplegada en un VPS detrás de Cloudflare, con despliegue automático desde la rama
+principal (`despliegue/README.md`). La misma composición se levanta en un ordenador personal con una
+orden («Composición completa», más abajo).
 
 ## Contenido
 
