@@ -31,9 +31,22 @@ sincronizar() { rsync -rlt --checksum --delete --exclude='/.env' --exclude='/VER
 compose() { (cd "$PLATAFORMA" && docker compose --env-file .env "$@"); }
 # Caddy y Grafana leen su configuración al arrancar, y un fichero montado sigue apuntando al
 # antiguo aunque se sustituya: hay que reiniciarlos para que lean el nuevo.
+# Un servicio sin comprobación de salud que se cae al arrancar pasa la espera de Compose (Docker lo
+# reinicia sin parar): se mira durante medio minuto que ninguno esté reiniciándose.
+estable() {
+	local i reiniciando
+	for i in 1 2 3 4 5 6; do
+		sleep 5
+		reiniciando="$(compose ps --status restarting --format '{{.Service}}')"
+		if [[ -n "$reiniciando" ]]; then
+			echo "No se mantiene en marcha: $reiniciando" >&2
+			return 1
+		fi
+	done
+}
 arrancar() {
 	compose up -d --build --wait --wait-timeout 180 --remove-orphans \
-		&& compose restart caddy grafana && compose up -d --wait --wait-timeout 120
+		&& compose restart caddy grafana && compose up -d --wait --wait-timeout 120 && estable
 }
 
 if [[ -n "$(compose ps --status running -q postgres 2>/dev/null)" ]]; then

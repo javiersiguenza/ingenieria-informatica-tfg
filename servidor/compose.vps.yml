@@ -35,10 +35,13 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
-    # root sin capacidades: los ficheros de journald son de root y los lee como propietario.
+    # root con una sola capacidad: los ficheros de journald son de root y los lee como
+    # propietario; DAC_OVERRIDE le deja escribir en su volumen, que la imagen crea para otro usuario.
     user: "0:0"
     cap_drop:
       - ALL
+    cap_add:
+      - DAC_OVERRIDE
     read_only: true
     mem_limit: 256m
     command:

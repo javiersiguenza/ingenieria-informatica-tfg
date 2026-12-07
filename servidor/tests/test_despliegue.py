@@ -119,6 +119,8 @@ def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_los_registros_y_las_copi
     assert alloy["image"].startswith("grafana/alloy:v") and "ports" not in alloy
     assert set(alloy["networks"]) == {"registros"} and alloy["read_only"] is True
     assert alloy["cap_drop"] == ["ALL"] and "--disable-reporting" in alloy["command"]
+    # La única capacidad es la que necesita para escribir en su volumen.
+    assert alloy["cap_add"] == ["DAC_OVERRIDE"]
     montajes = {m["target"]: m for m in alloy["volumes"]}
     for ruta in ("/var/log/journal", "/etc/machine-id", "/etc/alloy/config.alloy"):
         assert montajes[ruta]["read_only"] is True, ruta
