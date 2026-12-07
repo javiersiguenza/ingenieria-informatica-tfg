@@ -131,3 +131,27 @@ def linea_de_tiempo(eventos: list, duracion_ms: int, titulo: str) -> Markup:
         partes.append(f'<text class="t-eje" x="{x:.1f}" y="{alto - 4}">'
                       f"{total * s / 5 / 1000:.0f} s</text>")
     return _svg(ancho, alto, titulo, "".join(partes), "tiempo")
+
+
+def barras_de_clases(clases: dict[str, int]) -> Markup:
+    """Respuestas por tipo (2xx, 3xx, 4xx, 5xx) en barras horizontales."""
+    total = sum(clases.values())
+    if not total:
+        return Markup('<p class="vacio">Sin peticiones en el intervalo.</p>')
+    ancho, fila, margen = 700, 34, 60
+    color = {"2xx": "b-ok", "3xx": "b-total", "4xx": "b-aviso", "5xx": "b-mal"}
+    maximo = max(clases.values())
+    partes = []
+    for i, (clase, n) in enumerate(clases.items()):
+        y = i * fila + 6
+        largo = (n / maximo) * (ancho - margen - 90)
+        partes.append(
+            f'<g><title>{clase}: {n}</title>'
+            f'<text class="b-eje h" x="0" y="{y + 15}">{clase}</text>'
+            f'<rect class="{color.get(clase, "b-total")}" x="{margen}" y="{y}" '
+            f'width="{max(largo, 1.5):.1f}" height="20" rx="4"/>'
+            f'<text class="b-valor h" x="{margen + largo + 8:.1f}" y="{y + 15}">{n} '
+            f"({n * 100 / total:.0f} %)</text></g>"
+        )
+    titulo = "Respuestas de la API por tipo: " + ", ".join(f"{c} {n}" for c, n in clases.items())
+    return _svg(ancho, fila * len(clases) + 8, titulo, "".join(partes), "barras clases")

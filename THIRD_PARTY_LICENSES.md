@@ -79,6 +79,8 @@ Modelos evaluados (los pesos no están en el repositorio; los descarga `modelos/
 | PostgreSQL (imagen oficial) | PostgreSQL License |
 | Grafana (imagen oficial sin modificar) | AGPL-3.0 |
 | Caddy (imagen oficial sin modificar) | Apache-2.0 |
+| Loki (imagen oficial sin modificar) | AGPL-3.0 |
+| Grafana Alloy (imagen oficial sin modificar) | Apache-2.0 |
 | Python (imagen oficial `python:3.13-slim`) | PSF-2.0 |
 | uv (solo para construir la imagen; no queda en ella) | MIT o Apache-2.0 |
 

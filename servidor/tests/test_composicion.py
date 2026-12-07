@@ -66,7 +66,7 @@ def composicion(docker, tmp_path_factory) -> dict:
 
 def test_servicios(composicion):
     assert set(composicion["services"]) == {
-        "caddy", "api", "migraciones", "postgres", "grafana", "admin"
+        "caddy", "api", "migraciones", "postgres", "grafana", "admin", "loki"
     }
 
 
@@ -101,7 +101,11 @@ def test_caddy_no_llega_a_la_base_de_datos(composicion):
     redes = {n: set(s["networks"]) for n, s in composicion["services"].items()}
     assert redes["caddy"] == {"frontal"}
     assert redes["postgres"] == redes["migraciones"] == {"datos"}
-    assert redes["api"] == redes["grafana"] == redes["admin"] == {"frontal", "datos"}
+    assert redes["api"] == redes["grafana"] == {"frontal", "datos"}
+    # El almacén de registros solo es alcanzable desde el panel (y, en el VPS, el recolector).
+    assert redes["admin"] == {"frontal", "datos", "registros"}
+    assert redes["loki"] == {"registros"}
+    assert "ports" not in composicion["services"]["loki"]
 
 
 def test_imagenes_con_version_fija(composicion):
@@ -168,6 +172,7 @@ def test_los_datos_viven_en_volumenes(composicion):
         "datos_grafana",
         "datos_caddy",
         "config_caddy",
+        "datos_loki",
     }
     montajes = {v["target"]: v for v in composicion["services"]["caddy"]["volumes"]}
     assert montajes["/data"]["source"] == "datos_caddy"  # certificados

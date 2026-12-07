@@ -22,7 +22,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from plataforma import seguridad
+from plataforma import registro, seguridad
 from plataforma.configuracion import Ajustes
 from plataforma.dependencias import (
     BD,
@@ -165,12 +165,16 @@ def iniciar_sesion(
 ) -> Tokens:
     limitar_por_ip(request, limitador, "sesion", ajustes.intentos_por_minuto, 60)
     clave_fallos = f"fallos:{datos.email}"
+    resumen = registro.resumen_de_email(ajustes.jwt_secreto, datos.email)
+    if limitador.espera(clave_fallos, ajustes.fallos_por_email, _VENTANA_FALLOS_S):
+        registro.anotar(request, suceso="cuenta_limitada", email_hash=resumen)
     exigir_hueco(limitador.espera(clave_fallos, ajustes.fallos_por_email, _VENTANA_FALLOS_S))
 
     cuenta = bd.scalar(select(Cuenta).where(Cuenta.email == datos.email))
     hash_guardado = cuenta.hash_contrasena if cuenta else None
     if not seguridad.contrasena_correcta(hash_guardado, datos.contrasena):
         limitador.anotar(clave_fallos, _VENTANA_FALLOS_S)
+        registro.anotar(request, suceso="inicio_fallido", email_hash=resumen)
         # Mismo error si el email no existe o si la contraseña es incorrecta.
         raise ErrorAPI(401, "credenciales_invalidas", "Email o contraseña incorrectos")
     limitador.olvidar(clave_fallos)
@@ -209,6 +213,7 @@ def refrescar_sesion(
         raise invalido
     if token.revocado is not None:
         # Token ya usado o de una sesión cerrada: posible robo. Se cierra la sesión entera.
+        registro.anotar(request, suceso="refresco_reutilizado")
         _revocar_familia(bd, token.familia_id)
         bd.commit()
         raise invalido

@@ -16,7 +16,16 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine, create_engine, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from plataforma.admin import acceso, consultas, rutas, seguridad, sistema, vivo, web
+from plataforma.admin import (
+    acceso,
+    consultas,
+    observabilidad,
+    rutas,
+    seguridad,
+    sistema,
+    vivo,
+    web,
+)
 from plataforma.admin.configuracion import AjustesAdmin
 from plataforma.admin.web import (
     BD,
@@ -34,6 +43,7 @@ from plataforma.admin.web import (
     volver,
 )
 from plataforma.limitador import Limitador
+from plataforma.registro import RegistroDePeticiones
 
 CABECERAS = {
     "Content-Security-Policy": (
@@ -120,11 +130,13 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             "El formulario ha caducado. Vuelve atrás y recarga la página.", status_code=403
         )
 
+    app.add_middleware(RegistroDePeticiones, servicio="admin")
     # El último añadido es el más externo: el prefijo se quita antes que nada.
     app.add_middleware(QuitarPrefijo, prefijo=ajustes.prefijo)
     app.mount("/estaticos", StaticFiles(directory=CARPETA / "estaticos"), name="estaticos")
     app.include_router(rutas.rutas)
     app.include_router(vivo.vivo)
+    app.include_router(observabilidad.rutas)
 
     # ------------------------------------------------------------------------- acceso
 

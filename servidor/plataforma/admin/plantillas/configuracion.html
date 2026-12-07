@@ -1,0 +1,30 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import icono %}
+{% block titulo %}Configuración de la app{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Configuración de la app</h1>
+  <p class="subtitulo">Lo que Rastro lee al abrirse (<code>GET /v1/configuracion</code>). La app lo guarda: sin conexión sigue con lo último recibido, y nada de esto le impide buscar.</p></div>
+</header>
+<section class="tarjeta">
+  <form method="post" action="{{ P }}/configuracion" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Aviso de mantenimiento <span class="nota">(vacío = sin aviso; la app lo muestra y lo lee en voz alta una vez al abrirse)</span>
+      <input name="mantenimiento" value="{{ c.mantenimiento or '' }}" maxlength="{{ maximo }}" autocomplete="off"></label>
+    <label>Versión mínima recomendada <span class="nota">(vacío = ninguna; por debajo, la app recomienda actualizarse)</span>
+      <input name="version_minima" value="{{ c.version_minima or '' }}" maxlength="14" pattern="[0-9]{1,4}(\.[0-9]{1,4}){0,2}" placeholder="1.2" autocomplete="off" spellcheck="false"></label>
+    <label class="casilla"><input type="checkbox" name="comprobacion" value="1" {{ 'checked' if c.comprobacion_por_defecto }}> Comprobar con el modelo de visión al localizar, por defecto <span class="nota">(solo para quien no lo haya cambiado en Ajustes)</span></label>
+    <label>Motivo <span class="nota">(queda en la auditoría)</span>
+      <input name="motivo" required minlength="5" maxlength="300" autocomplete="off"></label>
+    {% if verificado %}
+    <p class="nota">{{ icono("ok") }}Verificado: no hace falta código hasta las {{ verificado_hasta | fecha("%H:%M") }}.</p>
+    {% else %}
+    <label>Código de verificación
+      <input name="codigo" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+    {% endif %}
+    <button class="boton boton-primario">{{ icono("candado") }}Guardar</button>
+  </form>
+  {% if cambio.momento %}<p class="nota">Último cambio: {{ cambio.momento | fecha }} por {{ cambio.quien }}.</p>{% endif %}
+</section>
+{% endblock %}

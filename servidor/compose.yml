@@ -130,6 +130,7 @@ services:
       ADMIN_URL_API: http://api:8000
       ADMIN_URL_GRAFANA: http://grafana:3000
       ADMIN_CADDY: caddy:443
+      ADMIN_URL_LOKI: http://loki:3100
       DOMINIO: ${DOMINIO}
     command:
       - uvicorn
@@ -154,6 +155,7 @@ services:
     networks:
       - frontal
       - datos
+      - registros
     healthcheck:
       test:
         - CMD
@@ -232,14 +234,36 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Almacén de registros (A05): guarda 28 días las líneas que le envía el recolector (en el VPS,
+  # Alloy desde journald; ver compose.vps.yml) y solo el panel de administración lo consulta.
+  # Imagen oficial sin modificar (AGPL-3.0). No publica puertos ni está en la red de Caddy.
+  loki:
+    <<: *comun
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yml"]
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    volumes:
+      - ./loki/config.yml:/etc/loki/config.yml:ro
+      - datos_loki:/loki
+    tmpfs:
+      - /tmp
+    networks:
+      - registros
+
 networks:
   # Caddy solo ve la API y Grafana (y el panel, que no lo usa); a PostgreSQL solo llegan la API,
   # las migraciones, Grafana y el panel.
   frontal:
   datos:
+  # Loki solo habla con el panel (que lo consulta) y con el recolector (que le escribe).
+  registros:
 
 volumes:
   datos_postgres:
   datos_grafana:
+  datos_loki:
   datos_caddy:
   config_caddy:

@@ -113,6 +113,16 @@ def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_los_registros_y_las_copi
         return json.loads(r.stdout)
 
     base, vps = resolver("compose.yml"), resolver("compose.yml:compose.vps.yml")
+    # El recolector de registros solo existe en el VPS, donde los registros van a journald (A05):
+    # lee el diario del sistema en solo lectura, no publica puertos y solo ve a Loki.
+    alloy = vps["services"].pop("alloy")
+    assert alloy["image"].startswith("grafana/alloy:v") and "ports" not in alloy
+    assert set(alloy["networks"]) == {"registros"} and alloy["read_only"] is True
+    assert alloy["cap_drop"] == ["ALL"] and "--disable-reporting" in alloy["command"]
+    montajes = {m["target"]: m for m in alloy["volumes"]}
+    for ruta in ("/var/log/journal", "/etc/machine-id", "/etc/alloy/config.alloy"):
+        assert montajes[ruta]["read_only"] is True, ruta
+    assert vps["volumes"].pop("datos_alloy")
     assert vps["services"].keys() == base["services"].keys()
     for nombre, servicio in vps["services"].items():
         # Todos en journald y sin las opciones de json-file, que Docker rechazaría (S09).

@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as HTTPExceptionStarlette
 
+from plataforma.registro import anotar
+
 
 class ErrorAPI(Exception):
     def __init__(
@@ -28,7 +30,8 @@ def no_autenticado(mensaje: str = "Hace falta un token de acceso válido") -> Er
 
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorAPI)
-    def _error_api(_: Request, error: ErrorAPI) -> JSONResponse:
+    def _error_api(request: Request, error: ErrorAPI) -> JSONResponse:
+        anotar(request, codigo=error.codigo)
         return JSONResponse(
             {"codigo": error.codigo, "mensaje": error.mensaje},
             status_code=error.estado,
@@ -36,7 +39,8 @@ def registrar_manejadores(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    def _datos_invalidos(_: Request, error: RequestValidationError) -> JSONResponse:
+    def _datos_invalidos(request: Request, error: RequestValidationError) -> JSONResponse:
+        anotar(request, codigo="datos_invalidos")
         # La respuesta de FastAPI por defecto devuelve el valor recibido («input»), que aquí
         # puede ser una contraseña: solo se indica qué campo falla y por qué tipo de motivo.
         campos = [

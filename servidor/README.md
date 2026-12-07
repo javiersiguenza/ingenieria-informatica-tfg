@@ -596,14 +596,84 @@ autenticación y los códigos de recuperación, que solo se muestran una vez. Ot
 
 ### Limitaciones conocidas del panel
 
-- No muestra registros de los contenedores (siguen en journald); Loki y el visor de registros son
-  la fase siguiente (A05–A06).
+- Los registros se consultan, no se exportan, y Loki solo existe con datos en el VPS (ver
+  «Registros, seguridad y configuración remota»).
 - En macOS no hay `/proc`: CPU y memoria salen como «—» en local.
 - La caducidad del certificado se lee conectando a Caddy; si Caddy no responde, se muestra «—».
 - Un único administrador previsto; no hay roles distintos entre administradores.
 - Publicado en internet: lo protegen la contraseña, el segundo factor, los límites de intentos y
   Cloudflare. Quien conozca el usuario puede provocar el bloqueo de 15 min con 5 fallos (se
   deshace con `consola desbloquear`).
+
+## Registros, seguridad y configuración remota (A05, A06, A08)
+
+### Registro estructurado
+
+La API y el panel escriben una línea JSON por petición (`plataforma/registro.py`): fecha, nivel,
+servicio, identificador de la petición, método, ruta **como plantilla** (`/v1/cuentas/yo/vocabulario/{id}`,
+nunca la dirección con sus valores), estado, milisegundos e IP. A esa línea se añade el código del
+error cuando lo hay y un `suceso` en tres casos: `inicio_fallido`, `cuenta_limitada` y
+`refresco_reutilizado`. Nunca se escribe el cuerpo de la petición, una cabecera, un token ni un
+email: en los inicios fallidos la cuenta aparece como `email_hash`, los 16 primeros caracteres de un
+HMAC-SHA256 del email con el secreto de la API, que permite ver que alguien insiste contra la
+misma cuenta sin saber cuál es. Las comprobaciones de salud y los ficheros estáticos correctos no
+se registran.
+
+Caddy pone el identificador de la petición (`X-Request-ID`) y lo anota en su propio registro de
+accesos, de modo que la línea de Caddy y la de la API de una misma petición se encuentran con el
+mismo identificador.
+
+### Loki y Alloy
+
+| Servicio | Imagen | Qué hace |
+|----------|--------|----------|
+| `loki` | `grafana/loki:3.7.11` (AGPL-3.0, sin modificar) | Guarda los registros 28 días (672 h) en un volumen; un solo proceso, sin puertos publicados, en una red a la que solo llegan el panel y el recolector |
+| `alloy` | `grafana/alloy:v1.22.0` (Apache-2.0, sin modificar) | Solo en el VPS (`compose.vps.yml`): lee journald y envía a Loki las líneas de los contenedores `tfg-plataforma-*`, con la etiqueta `servicio`; el resto del diario del sistema no sale de journald |
+
+Los dos arrancan con el envío de estadísticas a Grafana Labs desactivado. El plazo de Loki es el
+mismo que el de journald (S09), porque las líneas llevan direcciones IP. En el Mac los contenedores
+no registran en journald, así que Loki arranca vacío y las páginas del panel lo dicen.
+
+### Páginas del panel
+
+- **Registros** (`/admin/registros`): filtro por servicio, nivel, intervalo y texto, cinco consultas
+  guardadas, seguimiento en vivo y enlace por identificador de petición. Como mucho 300 líneas por
+  consulta. No hay exportación.
+- **Seguridad y errores** (`/admin/seguridad`): peticiones, 4xx, 5xx y latencias de la API,
+  errores por ruta, peticiones limitadas (429) por ruta e IP, inicios fallidos por IP y por
+  resumen de email, cuentas limitadas, refrescos reutilizados, lo que rechaza Caddy y los accesos
+  al propio panel (estos últimos salen de la auditoría, no de Loki).
+- **Configuración de la app** (`/admin/configuracion`): los tres valores de la configuración
+  remota. Guardar exige motivo y verificación reciente, y queda en la auditoría
+  (`configuracion_app`).
+
+### Configuración remota de la app
+
+`GET /v1/configuracion` es pública, no lleva credenciales y está limitada a 60 peticiones por
+minuto e IP. Devuelve:
+
+| Campo | Significado |
+|-------|-------------|
+| `mantenimiento` | Texto que la app muestra y lee una vez al abrirse, o `null` |
+| `version_minima` | Versión por debajo de la cual la app recomienda actualizarse, o `null` |
+| `comprobacion_por_defecto` | Valor inicial de la comprobación con el modelo de visión, mientras no se haya cambiado en Ajustes |
+
+Los valores viven en la tabla `configuracion` (migración 0007: claves `app_mantenimiento`,
+`app_version_minima` y `app_comprobacion_vlm`). La app guarda lo último recibido y sigue con ello
+sin conexión; nada de esto impide buscar.
+
+### Limitaciones conocidas
+
+- El recolector solo se ha podido probar en el VPS: en el Mac no hay journald.
+- Los registros de antes de arrancar Alloy solo se recuperan de las últimas 12 horas; lo anterior
+  sigue en journald.
+- Loki guarda otra copia, en el mismo disco, de líneas con IP que ya estaban en journald. El plazo
+  es el mismo, pero la purga de Loki la hace su compactador cada cierto tiempo, no al minuto.
+- El resumen del email es un seudónimo, no un dato anónimo: quien tenga el secreto de la API y un
+  email puede comprobar si coincide.
+- Un aviso de mantenimiento solo llega a quien abre la app con conexión.
+- La versión mínima solo recomienda: sin tienda de aplicaciones no hay forma de actualizar desde
+  la app.
 
 ## Modelo de datos
 

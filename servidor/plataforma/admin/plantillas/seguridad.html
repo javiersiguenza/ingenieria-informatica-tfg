@@ -1,0 +1,58 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block titulo %}Seguridad y errores{% endblock %}
+{% macro tabla(titulo, filas, columna, vacio, enlace=None) %}
+<section class="tarjeta">
+  <h2>{{ titulo }}</h2>
+  {% if filas %}
+  <div class="tabla-caja"><table>
+    <thead><tr><th scope="col">{{ columna }}</th><th scope="col" class="num">Veces</th></tr></thead>
+    <tbody>{% for valor, n in filas %}<tr><td>{% if enlace %}<a class="enlace" href="{{ P }}/registros?{{ {"servicio": enlace, "q": valor, "minutos": minutos} | urlencode }}"><code>{{ valor }}</code></a>{% else %}<code>{{ valor }}</code>{% endif %}</td><td class="num">{{ n | num }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="vacio">{{ vacio }}</p>{% endif %}
+</section>
+{% endmacro %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Seguridad y errores</h1>
+  <p class="subtitulo">Qué ha rechazado la plataforma y a quién. Las cuentas aparecen como un resumen de su email, nunca con el email.</p></div>
+  <p class="cabecera-pastillas">
+    {% for clave, nombre in intervalos.items() %}<a class="pastilla {{ 'ambar' if minutos == clave else 'gris' }}" href="{{ P }}/seguridad?minutos={{ clave }}" {% if minutos == clave %}aria-current="true"{% endif %}>{{ nombre }}</a>{% endfor %}
+  </p>
+</header>
+{% if sin_loki %}<p class="aviso mal" role="alert">{{ sin_loki }} Solo se muestran los accesos al panel, que salen de la auditoría.</p>{% endif %}
+{% if r %}
+<div class="rejilla kpis">
+  <div class="kpi"><p class="etiqueta">Peticiones a la API</p><p class="valor">{{ r.total | num }}</p></div>
+  <div class="kpi {{ 'kpi-aviso' if r.clases["5xx"] }}"><p class="etiqueta">Errores del servidor (5xx)</p><p class="valor">{{ r.clases["5xx"] | num }}</p></div>
+  <div class="kpi"><p class="etiqueta">Rechazadas (4xx)</p><p class="valor">{{ r.clases["4xx"] | num }}</p></div>
+  <div class="kpi"><p class="etiqueta">Latencia mediana</p><p class="valor">{{ r.latencia.p50 | num(1) if r.latencia.p50 is not none else "—" }}<small> ms</small></p></div>
+  <div class="kpi"><p class="etiqueta">Latencia p95</p><p class="valor">{{ r.latencia.p95 | num(1) if r.latencia.p95 is not none else "—" }}<small> ms</small></p></div>
+</div>
+<section class="tarjeta">
+  <h2>Respuestas de la API por tipo</h2>
+  {{ graficos.barras_de_clases(r.clases) }}
+</section>
+<div class="rejilla dos">
+  {{ tabla("Errores del servidor por ruta", r.errores_por_ruta, "Ruta", "Ningún error 5xx.", "api") }}
+  {{ tabla("Peticiones limitadas (429) por ruta", r.limites_por_ruta, "Ruta", "Ningún límite alcanzado.", "api") }}
+  {{ tabla("Peticiones limitadas (429) por IP", r.limites_por_ip, "IP", "Ningún límite alcanzado.", "api") }}
+  {{ tabla("Inicios de sesión fallidos por IP", r.fallidos_por_ip, "IP", "Ningún inicio de sesión fallido.", "api") }}
+  {{ tabla("Inicios de sesión fallidos por cuenta", r.fallidos_por_cuenta, "Resumen del email", "Ningún inicio de sesión fallido.", "api") }}
+  {{ tabla("Cuentas que alcanzaron el límite de fallos", r.cuentas_limitadas, "Resumen del email", "Ninguna cuenta limitada.", "api") }}
+  {{ tabla("Tokens de refresco reutilizados (posible robo)", r.refrescos_reutilizados, "IP", "Ninguna reutilización.", "api") }}
+  {{ tabla("Respuestas 4xx y 5xx vistas por Caddy", r.caddy_rechazos, "Estado", "Ninguna.") }}
+</div>
+{% endif %}
+<section class="tarjeta">
+  <h2>Accesos al panel</h2>
+  <p>{{ accesos.get("entrar", 0) | num }} correctos y {{ accesos.get("entrar_fallido", 0) | num }} fallidos en el intervalo.</p>
+  {% if fallidos %}
+  <div class="tabla-caja"><table>
+    <thead><tr><th scope="col">Cuándo</th><th scope="col">Usuario</th><th scope="col">Motivo</th><th scope="col">IP</th></tr></thead>
+    <tbody>{% for f in fallidos %}<tr><td>{{ f.momento | fecha("%d/%m/%Y %H:%M:%S") }}</td><td>{{ f.administrador or "—" }}</td><td><span class="pastilla coral">{{ f.resultado }}</span></td><td class="tenue">{{ f.ip or "" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="vacio">Ningún acceso fallido.</p>{% endif %}
+  <a class="enlace" href="{{ P }}/auditoria?accion=entrar_fallido">Ver en la auditoría →</a>
+</section>
+{% endblock %}

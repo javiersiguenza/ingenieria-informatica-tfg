@@ -43,6 +43,7 @@ MENSAJES = {
     "instalacion_borrada": "Instalación borrada con sus búsquedas y eventos.",
     "metricas_cerradas": "Recepción de métricas cerrada.",
     "metricas_abiertas": "Recepción de métricas abierta.",
+    "configuracion_guardada": "Configuración de la app guardada.",
 }
 ERRORES = {
     "codigo": "Código de verificación incorrecto o ya usado. Espera al siguiente.",
@@ -52,6 +53,8 @@ ERRORES = {
     "con_busquedas": "No se puede renombrar un escenario que ya tiene búsquedas.",
     "no_encontrada": "No hay ninguna cuenta con ese email.",
     "motivo_exclusion": "Elige un motivo de la lista.",
+    "mensaje_largo": "El aviso de mantenimiento no puede pasar de 200 caracteres.",
+    "version": "La versión debe ser del tipo 1.2 o 1.2.3.",
 }
 
 

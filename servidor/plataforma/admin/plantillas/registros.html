@@ -1,0 +1,39 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% block titulo %}Registros{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Registros</h1>
+  <p class="subtitulo">Lo que escriben los contenedores de la plataforma. Se guardan 28 días y llevan direcciones IP: se consultan aquí y no se exportan.</p></div>
+</header>
+<form class="filtros tarjeta" method="get" action="{{ P }}/registros">
+  <label>Servicio
+    <select name="servicio">
+      <option value="">Todos</option>
+      {% for s in servicios %}<option value="{{ s }}" {{ 'selected' if servicio == s }}>{{ s }}</option>{% endfor %}
+    </select></label>
+  <label>Nivel
+    <select name="nivel">
+      {% for clave, nombre in niveles.items() %}<option value="{{ clave }}" {{ 'selected' if nivel == clave }}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+  <label>Intervalo
+    <select name="minutos">
+      {% for clave, nombre in intervalos.items() %}<option value="{{ clave }}" {{ 'selected' if minutos == clave }}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+  <label>Contiene
+    <input name="q" value="{{ q }}" maxlength="120" autocomplete="off" spellcheck="false" placeholder="texto, ruta o id de petición"></label>
+  <label class="casilla"><input type="checkbox" name="vivo" value="1" {{ 'checked' if vivo }}> Seguir en vivo</label>
+  <button class="boton">Filtrar</button>
+</form>
+<section class="tarjeta">
+  <h2>Consultas guardadas</h2>
+  <p class="cabecera-pastillas">
+    {% for nombre, parametros in guardadas %}<a class="pastilla gris" href="{{ P }}/registros?{{ parametros }}">{{ nombre }}</a>{% endfor %}
+  </p>
+</section>
+<section class="tarjeta">
+  <div {% if vivo %}data-refrescar="{{ P }}/f/registros?{{ consulta }}" data-cada="5" aria-live="off"{% endif %}>
+    {% include "_registros.html" %}
+  </div>
+</section>
+{% endblock %}

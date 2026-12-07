@@ -87,7 +87,8 @@ def panel(motor, motor_admin, ajustes_admin):
     with motor.begin() as conexion:
         conexion.execute(text("TRUNCATE cuenta, dispositivo, escenario RESTART IDENTITY CASCADE"))
         conexion.execute(text("DELETE FROM sesion_admin"))
-        conexion.execute(text("UPDATE configuracion SET valor = 'false'"))
+        conexion.execute(text("UPDATE configuracion SET valor = 'false' "
+                 "WHERE clave = 'metricas_cerradas'"))
 
 
 def entrar(panel, administrador, **cambios):
@@ -634,7 +635,8 @@ def test_tras_entrar_las_acciones_no_piden_otro_codigo(motor, motor_admin, url_t
     finally:
         with motor.begin() as conexion:
             conexion.execute(text("DELETE FROM sesion_admin"))
-            conexion.execute(text("UPDATE configuracion SET valor = 'false'"))
+            conexion.execute(text("UPDATE configuracion SET valor = 'false' "
+                 "WHERE clave = 'metricas_cerradas'"))
 
 
 def test_la_ventana_es_de_la_sesion(motor, motor_admin, url_temporal, administrador):

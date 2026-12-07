@@ -25,6 +25,40 @@ services:
   api: *registro
   postgres: *registro
   grafana: *registro
+  loki: *registro
+  # Recolector de registros (A05): lee de journald las líneas de los contenedores de la plataforma
+  # y las envía a Loki. Imagen oficial sin modificar (Apache-2.0). Solo existe en el VPS, que es
+  # donde los registros van a journald; no publica puertos ni llama a servidores de Grafana Labs.
+  alloy:
+    <<: *registro
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # root sin capacidades: los ficheros de journald son de root y los lee como propietario.
+    user: "0:0"
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 256m
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - --server.http.listen-addr=127.0.0.1:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - datos_alloy:/var/lib/alloy/data
+    tmpfs:
+      - /tmp
+    depends_on:
+      - loki
+    networks:
+      - registros
   # El panel lista las copias nocturnas (solo lectura). La carpeta es del usuario del VPS
   # (debian, 1000) con permisos 700: el panel corre con ese usuario para poder leerla.
   admin:
@@ -38,3 +72,6 @@ services:
 networks:
   frontal:
     enable_ipv6: true
+
+volumes:
+  datos_alloy:

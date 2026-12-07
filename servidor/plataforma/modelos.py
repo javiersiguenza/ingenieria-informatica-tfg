@@ -70,8 +70,15 @@ ACCIONES_AUDITADAS = (
     "evaluacion_exportar",
     "metricas_cerrar",
     "metricas_abrir",
+    "configuracion_app",
 )
-CLAVES_CONFIGURACION = ("metricas_cerradas",)
+# Las tres «app_…» son la configuración remota que lee la app (A08).
+CLAVES_CONFIGURACION = (
+    "metricas_cerradas",
+    "app_mantenimiento",
+    "app_version_minima",
+    "app_comprobacion_vlm",
+)
 
 
 def _lista_sql(valores: tuple[str, ...]) -> str:

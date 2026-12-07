@@ -134,6 +134,16 @@ def comprobar(
     anotar(estado == 401 and codigo(cuerpo) == "no_autenticado", "Sin token, 401", estado)
     estado, _, cuerpo = c.pedir("GET", "/v1/escenarios")
     anotar(estado == 401, "Métricas sin token de dispositivo, 401", estado)
+    estado, _, cuerpo = c.pedir("GET", "/v1/configuracion")
+    try:
+        claves = sorted(json.loads(cuerpo)) if estado == 200 else []
+    except ValueError:
+        claves = []
+    anotar(
+        claves == ["comprobacion_por_defecto", "mantenimiento", "version_minima"],
+        "La configuración de la app se lee sin credenciales",
+        (estado, cuerpo[:80]),
+    )
 
     # Más de lo admitido (2 MB por defecto): lo corta Caddy, con y sin Content-Length.
     grande = b'{"email": "' + b"a" * 3_000_000 + b'"}'

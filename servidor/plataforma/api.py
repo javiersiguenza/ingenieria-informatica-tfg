@@ -5,10 +5,11 @@
 from fastapi import FastAPI, Request
 from sqlalchemy import Engine, create_engine, text
 
-from plataforma import autenticacion, metricas, sincronizacion
+from plataforma import autenticacion, configuracion_app, metricas, sincronizacion
 from plataforma.configuracion import Ajustes
 from plataforma.errores import ErrorAPI, registrar_manejadores
 from plataforma.limitador import Limitador
+from plataforma.registro import RegistroDePeticiones
 
 
 def crear_app(ajustes: Ajustes | None = None, motor: Engine | None = None) -> FastAPI:
@@ -24,9 +25,11 @@ def crear_app(ajustes: Ajustes | None = None, motor: Engine | None = None) -> Fa
     app.state.motor = motor or create_engine(ajustes.bd_url, pool_pre_ping=True)
     app.state.limitador = Limitador()
     registrar_manejadores(app)
+    app.add_middleware(RegistroDePeticiones, servicio="api")
     app.include_router(autenticacion.rutas)
     app.include_router(sincronizacion.rutas)
     app.include_router(metricas.rutas)
+    app.include_router(configuracion_app.rutas)
 
     @app.get("/v1/salud", tags=["servicio"])
     def salud(request: Request) -> dict[str, str]:

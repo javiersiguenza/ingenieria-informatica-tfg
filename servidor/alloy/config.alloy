@@ -1,0 +1,42 @@
+// TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+// Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+//
+// Recolector de registros (A05): de journald a Loki. Solo se envían las líneas de los contenedores
+// de la plataforma (Docker las escribe en journald con el nombre del contenedor, compose.vps.yml);
+// el resto del diario del sistema (sshd, sudo…) no sale de journald.
+
+logging {
+	level  = "warn"
+	format = "logfmt"
+}
+
+loki.relabel "contenedores" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__journal_container_name"]
+		regex         = "tfg-plataforma-.+"
+		action        = "keep"
+	}
+
+	// tfg-plataforma-api-1 → servicio="api"
+	rule {
+		source_labels = ["__journal_container_name"]
+		regex         = "tfg-plataforma-(.+)-[0-9]+"
+		target_label  = "servicio"
+	}
+}
+
+loki.source.journal "docker" {
+	path          = "/var/log/journal"
+	max_age       = "12h"
+	relabel_rules = loki.relabel.contenedores.rules
+	labels        = {origen = "journald"}
+	forward_to    = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

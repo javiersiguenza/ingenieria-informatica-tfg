@@ -329,3 +329,15 @@ a.act-texto:hover { color: var(--ambar); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Registros, seguridad y configuración (A05, A06, A08) */
+.b-aviso { fill: var(--ambar); }
+.b-mal { fill: var(--coral); }
+.b-eje.h, .b-valor.h { text-anchor: start; font-size: 13px; }
+.grafico.clases { max-width: 720px; }
+th.num { text-align: right; }
+table.registros td { vertical-align: top; }
+table.registros code.datos { background: none; padding: 0; color: var(--texto, inherit); }
+label.casilla { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+label.casilla input { width: auto; }
+.kpi small { font-size: 1rem; font-weight: 600; color: var(--tenue); }

@@ -31,6 +31,7 @@ class AjustesAdmin:
     url_api: str = ""
     url_grafana: str = ""
     caddy: str = ""  # «caddy:443»: de ahí se lee la caducidad del certificado
+    url_loki: str = ""  # almacén de registros (A05); vacío = sin visor de registros
     dominio: str = ""
     dir_copias: str = ""
     objetivo_busquedas: int = 60  # OE9
@@ -68,6 +69,7 @@ class AjustesAdmin:
             url_api=e("ADMIN_URL_API", ""),
             url_grafana=e("ADMIN_URL_GRAFANA", ""),
             caddy=e("ADMIN_CADDY", ""),
+            url_loki=e("ADMIN_URL_LOKI", ""),
             dominio=e("DOMINIO", ""),
             dir_copias=e("ADMIN_DIR_COPIAS", ""),
             prefijo=e("ADMIN_PREFIJO", ""),

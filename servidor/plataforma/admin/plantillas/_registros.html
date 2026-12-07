@@ -1,0 +1,22 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% if sin_loki %}<p class="aviso mal" role="alert">{{ sin_loki }}</p>
+{% elif lineas %}
+  <p class="nota">{{ lineas | length }} línea{{ "s" if lineas | length != 1 }}{% if lineas | length >= limite %} (las {{ limite }} más recientes; acota el intervalo o el texto para ver otras){% endif %}.</p>
+  <div class="tabla-caja">
+  <table class="registros">
+    <thead><tr><th scope="col">Cuándo</th><th scope="col">Servicio</th><th scope="col">Nivel</th><th scope="col">Línea</th><th scope="col">IP</th><th scope="col">Petición</th></tr></thead>
+    <tbody>
+    {% for l in lineas %}
+      <tr>
+        <td class="tenue">{{ l.momento | fecha("%d/%m %H:%M:%S") }}</td>
+        <td>{{ l.servicio }}</td>
+        <td>{% if l.nivel == "error" %}<span class="pastilla coral">error</span>{% elif l.nivel == "aviso" %}<span class="pastilla ambar">aviso</span>{% else %}<span class="pastilla gris">info</span>{% endif %}</td>
+        <td><code class="datos">{{ l.resumen }}</code>{% for k, v in l.extras.items() %} <span class="pastilla gris">{{ k | replace("_", " ") }}: {{ v }}</span>{% endfor %}</td>
+        <td class="tenue">{{ l.ip or "" }}</td>
+        <td>{% if l.id_peticion %}<a class="enlace" href="{{ P }}/registros?{{ {"q": l.id_peticion, "minutos": minutos} | urlencode }}" title="Ver todas las líneas de esta petición">{{ l.id_peticion[:8] }}</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% else %}<p class="vacio">Ninguna línea cumple los filtros en ese intervalo.</p>{% endif %}
