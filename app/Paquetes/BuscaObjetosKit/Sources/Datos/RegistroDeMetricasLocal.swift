@@ -85,6 +85,8 @@ public struct EstadoDeMetricas: Equatable, Sendable {
 @Observable
 public final class RegistroDeMetricasLocal: RegistroDeMetricas {
     public private(set) var estado = EstadoDeMetricas()
+    /// La última búsqueda terminada, tal como se ha guardado (medición de resistencia, V01).
+    public private(set) var ultimaSesion: SesionDeMetricas?
     /// Hay plataforma configurada a la que enviar.
     public let envioDisponible: Bool
     /// Escenario de evaluación con el que se etiquetan las búsquedas que empiecen (V05, D17); nil
@@ -194,6 +196,7 @@ public final class RegistroDeMetricasLocal: RegistroDeMetricas {
         grabador = nil
         let sesion = abierto.cerrar(resultado: resultado, t: cronometro.activo(reloj()))
         estado.ultimaBusqueda = Self.resumen(sesion)
+        ultimaSesion = sesion
         let anterior = guardado
         guardado = Task { [weak self, almacen] in
             await anterior?.value  // en orden: una búsqueda no adelanta a la anterior

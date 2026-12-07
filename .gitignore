@@ -48,3 +48,5 @@ modelos/cache/
 # Ruta lenta (D14): pesos del VLM y recortes de COCO para evaluarlo (no se versionan)
 modelos/vlm/pesos/
 modelos/vlm/datos/recortes/
+# Evaluación: los datos medidos en los dispositivos no se versionan (las tablas de resultados sí)
+evaluacion/*/datos/

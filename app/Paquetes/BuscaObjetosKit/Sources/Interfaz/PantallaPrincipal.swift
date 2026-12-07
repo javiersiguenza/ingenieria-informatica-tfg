@@ -140,6 +140,13 @@ public struct PantallaPrincipal: View {
                 let n = argumentos.indices.contains(i + 1) ? Int(argumentos[i + 1]) ?? 10 : 10
                 await rutaLenta.medir(repeticiones: n)
             }
+            // Medición de resistencia sin intervención (V01): -MedirResistencia 30 [-ObjetoDeMedida taza]
+            if let i = argumentos.firstIndex(of: "-MedirResistencia") {
+                let minutos = argumentos.indices.contains(i + 1) ? Int(argumentos[i + 1]) ?? 30 : 30
+                let j = argumentos.firstIndex(of: "-ObjetoDeMedida")
+                let objeto = j.flatMap { argumentos.indices.contains($0 + 1) ? argumentos[$0 + 1] : nil } ?? "ratón"
+                await MedidorDeResistencia(coordinador: coordinador).medir(minutos: minutos, objeto: objeto)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             rutaLenta.liberar()
