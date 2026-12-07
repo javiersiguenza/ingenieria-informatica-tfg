@@ -19,7 +19,7 @@ public struct ApartadoInformativo: Equatable, Sendable, Identifiable {
 public enum TextoDePrivacidad {
     /// Versión de los textos. Se guarda con el consentimiento de las métricas (art. 7.1: poder
     /// demostrar a qué se consintió). Cambiarla si cambia lo que dicen.
-    public static let version = "2026-11-29"
+    public static let version = "2026-12-07"
 
     public static let responsable = "Javier Sigüenza"
     public static let contacto = "javier.s.moreno93@gmail.com"
@@ -70,7 +70,10 @@ public enum TextoDePrivacidad {
                 La cuenta es necesaria para usar la app, así que la base jurídica es la ejecución del servicio \
                 que solicitas (artículo 6.1.b del RGPD). La dirección IP de cada conexión se anota en los \
                 registros del servidor por seguridad, para limitar los intentos de acceso y diagnosticar \
-                fallos (interés legítimo, artículo 6.1.f).
+                fallos (interés legítimo, artículo 6.1.f). Esos registros anotan la hora, la operación pedida \
+                y su resultado, nunca tu correo ni tu contraseña. Si un inicio de sesión falla, se anota un \
+                código derivado del correo, que no lo muestra y solo sirve para detectar intentos repetidos \
+                contra la misma cuenta.
                 """),
             ApartadoInformativo(titulo: "Quién más los recibe", cuerpo: """
                 Solo dos proveedores, como encargados del tratamiento y por cuenta del responsable: OVHcloud, \

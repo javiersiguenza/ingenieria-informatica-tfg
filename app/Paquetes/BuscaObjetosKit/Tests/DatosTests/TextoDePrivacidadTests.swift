@@ -45,6 +45,14 @@ struct TextoDePrivacidadTests {
         #expect(cuenta.contains("30 días sin uso"))
     }
 
+    @Test func explicaLoQueAnotanLosRegistrosDelServidor() {
+        // A05: los registros llevan la IP y, en los inicios fallidos, un seudónimo del correo.
+        let cuenta = Self.completo(TextoDePrivacidad.cuenta)
+        #expect(cuenta.contains("dirección IP"))
+        #expect(cuenta.contains("código derivado del correo"))
+        #expect(cuenta.contains("nunca tu correo ni tu contraseña"))
+    }
+
     @Test func losResumenesNombranLoEsencial() {
         for resumen in [TextoDePrivacidad.resumenDeLaCuenta, TextoDePrivacidad.resumenDeLasMetricas] {
             #expect(resumen.contains(TextoDePrivacidad.responsable))
