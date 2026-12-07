@@ -1,0 +1,27 @@
+﻿prueba;obstaculo;aviso;distancia_real_m;resultado_app;notas
+avance 1;silla;precaucion;;;
+avance 1;silla;peligro;;;
+avance 2;pared;precaucion;;;
+avance 2;pared;peligro;;;
+avance 3;mesa;precaucion;;;
+avance 3;mesa;peligro;;;
+avance 4;silla;precaucion;;;
+avance 4;silla;peligro;;;
+avance 5;pared;precaucion;;;
+avance 5;pared;peligro;;;
+avance 6;mesa;precaucion;;;
+avance 6;mesa;peligro;;;
+avance 7;silla;precaucion;;;
+avance 7;silla;peligro;;;
+avance 8;pared;precaucion;;;
+avance 8;pared;peligro;;;
+avance 9;mesa;precaucion;;;
+avance 9;mesa;peligro;;;
+avance 10;silla;precaucion;;;
+avance 10;silla;peligro;;;
+tapada 1;mano;fallo_seguro;;;
+tapada 2;mano;fallo_seguro;;;
+tapada 3;mano;fallo_seguro;;;
+suelo 1;suelo;fallo_seguro;;;
+suelo 2;suelo;fallo_seguro;;;
+suelo 3;suelo;fallo_seguro;;;
