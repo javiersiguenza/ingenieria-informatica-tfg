@@ -203,7 +203,8 @@ migración rompe esa prueba). En desarrollo (`uv run uvicorn …`) la API sigue 
 
 ## API de autenticación (S02)
 
-La cuenta es opcional (RF-14): la app funciona entera sin ella.
+La cuenta es obligatoria para empezar a usar la app (RF-14); con la sesión iniciada, la app funciona
+sin conexión.
 
 | Método y ruta | Autenticación | Respuesta |
 |---|---|---|

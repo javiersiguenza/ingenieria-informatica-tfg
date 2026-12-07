@@ -50,3 +50,4 @@ modelos/vlm/pesos/
 modelos/vlm/datos/recortes/
 # Evaluación: los datos medidos en los dispositivos no se versionan (las tablas de resultados sí)
 evaluacion/*/datos/
+evaluacion/*/cache/

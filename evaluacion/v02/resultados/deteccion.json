@@ -1,0 +1,3120 @@
+{
+ "coco_lvis": {
+  "objetos": {
+   "abrigo": {
+    "nombre": "abrigo",
+    "umbral": 0.155,
+    "calibrado": {
+     "n_pos": 133,
+     "n_neg": 149,
+     "exhaustividad": 0.3383458646616541,
+     "alarmas": 0.020134228187919462,
+     "errores_posicion": 0.017699115044247787
+    },
+    "localizacion": {
+     "n_pos": 133,
+     "n_neg": 149,
+     "exhaustividad": 0.21804511278195488,
+     "alarmas": 0.006711409395973154,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 133,
+     "n_neg": 149,
+     "exhaustividad": 0.21052631578947367,
+     "alarmas": 0.006711409395973154,
+     "errores_posicion": 0.0
+    }
+   },
+   "almohada": {
+    "nombre": "almohada",
+    "umbral": 0.26,
+    "calibrado": {
+     "n_pos": 399,
+     "n_neg": 158,
+     "exhaustividad": 0.8947368421052632,
+     "alarmas": 0.006329113924050633,
+     "errores_posicion": 0.052770448548812667
+    },
+    "localizacion": {
+     "n_pos": 399,
+     "n_neg": 158,
+     "exhaustividad": 0.87468671679198,
+     "alarmas": 0.0,
+     "errores_posicion": 0.052770448548812667
+    },
+    "comun": {
+     "n_pos": 399,
+     "n_neg": 158,
+     "exhaustividad": 0.8947368421052632,
+     "alarmas": 0.006329113924050633,
+     "errores_posicion": 0.052770448548812667
+    }
+   },
+   "altavoz": {
+    "nombre": "altavoz",
+    "umbral": 0.17,
+    "calibrado": {
+     "n_pos": 210,
+     "n_neg": 163,
+     "exhaustividad": 0.780952380952381,
+     "alarmas": 0.018404907975460124,
+     "errores_posicion": 0.10679611650485436
+    },
+    "localizacion": {
+     "n_pos": 210,
+     "n_neg": 163,
+     "exhaustividad": 0.7714285714285715,
+     "alarmas": 0.018404907975460124,
+     "errores_posicion": 0.10194174757281553
+    },
+    "comun": {
+     "n_pos": 210,
+     "n_neg": 163,
+     "exhaustividad": 0.7714285714285715,
+     "alarmas": 0.018404907975460124,
+     "errores_posicion": 0.10194174757281553
+    }
+   },
+   "anillo": {
+    "nombre": "anillo",
+    "umbral": 0.15,
+    "calibrado": {
+     "n_pos": 274,
+     "n_neg": 153,
+     "exhaustividad": 0.5583941605839416,
+     "alarmas": 0.013071895424836602,
+     "errores_posicion": 0.1992619926199262
+    },
+    "localizacion": {
+     "n_pos": 274,
+     "n_neg": 153,
+     "exhaustividad": 0.5182481751824818,
+     "alarmas": 0.006535947712418301,
+     "errores_posicion": 0.17712177121771217
+    },
+    "comun": {
+     "n_pos": 274,
+     "n_neg": 153,
+     "exhaustividad": 0.5109489051094891,
+     "alarmas": 0.006535947712418301,
+     "errores_posicion": 0.16974169741697417
+    }
+   },
+   "auriculares": {
+    "nombre": "auriculares",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 109,
+     "n_neg": 200,
+     "exhaustividad": 0.4036697247706422,
+     "alarmas": 0.01,
+     "errores_posicion": 0.125
+    },
+    "localizacion": {
+     "n_pos": 109,
+     "n_neg": 200,
+     "exhaustividad": 0.3669724770642202,
+     "alarmas": 0.005,
+     "errores_posicion": 0.09615384615384616
+    },
+    "comun": {
+     "n_pos": 109,
+     "n_neg": 200,
+     "exhaustividad": 0.3211009174311927,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0673076923076923
+    }
+   },
+   "bandeja": {
+    "nombre": "bandeja",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 154,
+     "n_neg": 163,
+     "exhaustividad": 0.512987012987013,
+     "alarmas": 0.006134969325153374,
+     "errores_posicion": 0.05673758865248227
+    },
+    "localizacion": {
+     "n_pos": 154,
+     "n_neg": 163,
+     "exhaustividad": 0.4155844155844156,
+     "alarmas": 0.006134969325153374,
+     "errores_posicion": 0.03546099290780142
+    },
+    "comun": {
+     "n_pos": 154,
+     "n_neg": 163,
+     "exhaustividad": 0.2987012987012987,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0070921985815602835
+    }
+   },
+   "bascula": {
+    "nombre": "báscula",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 37,
+     "n_neg": 161,
+     "exhaustividad": 0.13513513513513514,
+     "alarmas": 0.0,
+     "errores_posicion": 0.05555555555555555
+    },
+    "localizacion": {
+     "n_pos": 37,
+     "n_neg": 161,
+     "exhaustividad": 0.13513513513513514,
+     "alarmas": 0.0,
+     "errores_posicion": 0.027777777777777776
+    },
+    "comun": {
+     "n_pos": 37,
+     "n_neg": 161,
+     "exhaustividad": 0.13513513513513514,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    }
+   },
+   "batidora": {
+    "nombre": "batidora",
+    "umbral": 0.175,
+    "calibrado": {
+     "n_pos": 54,
+     "n_neg": 205,
+     "exhaustividad": 0.7777777777777778,
+     "alarmas": 0.024390243902439025,
+     "errores_posicion": 0.12962962962962962
+    },
+    "localizacion": {
+     "n_pos": 54,
+     "n_neg": 205,
+     "exhaustividad": 0.7777777777777778,
+     "alarmas": 0.024390243902439025,
+     "errores_posicion": 0.1111111111111111
+    },
+    "comun": {
+     "n_pos": 54,
+     "n_neg": 205,
+     "exhaustividad": 0.7777777777777778,
+     "alarmas": 0.024390243902439025,
+     "errores_posicion": 0.1111111111111111
+    }
+   },
+   "boligrafo": {
+    "nombre": "bolígrafo",
+    "umbral": 0.18,
+    "calibrado": {
+     "n_pos": 63,
+     "n_neg": 181,
+     "exhaustividad": 0.4444444444444444,
+     "alarmas": 0.016574585635359115,
+     "errores_posicion": 0.08620689655172414
+    },
+    "localizacion": {
+     "n_pos": 63,
+     "n_neg": 181,
+     "exhaustividad": 0.31746031746031744,
+     "alarmas": 0.0055248618784530384,
+     "errores_posicion": 0.06896551724137931
+    },
+    "comun": {
+     "n_pos": 63,
+     "n_neg": 181,
+     "exhaustividad": 0.38095238095238093,
+     "alarmas": 0.0055248618784530384,
+     "errores_posicion": 0.08620689655172414
+    }
+   },
+   "bolsa": {
+    "nombre": "bolsa",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 302,
+     "n_neg": 184,
+     "exhaustividad": 0.3675496688741722,
+     "alarmas": 0.021739130434782608,
+     "errores_posicion": 0.047619047619047616
+    },
+    "localizacion": {
+     "n_pos": 302,
+     "n_neg": 184,
+     "exhaustividad": 0.2980132450331126,
+     "alarmas": 0.010869565217391304,
+     "errores_posicion": 0.02197802197802198
+    },
+    "comun": {
+     "n_pos": 302,
+     "n_neg": 184,
+     "exhaustividad": 0.19205298013245034,
+     "alarmas": 0.010869565217391304,
+     "errores_posicion": 0.01098901098901099
+    }
+   },
+   "bolso": {
+    "nombre": "bolso",
+    "umbral": 0.485,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.395,
+     "alarmas": 0.025,
+     "errores_posicion": 0.2225
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.1675,
+     "alarmas": 0.005,
+     "errores_posicion": 0.0775
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.485,
+     "alarmas": 0.06333333333333334,
+     "errores_posicion": 0.325
+    }
+   },
+   "bombilla": {
+    "nombre": "bombilla",
+    "umbral": 0.22,
+    "calibrado": {
+     "n_pos": 180,
+     "n_neg": 153,
+     "exhaustividad": 0.2611111111111111,
+     "alarmas": 0.013071895424836602,
+     "errores_posicion": 0.26277372262773724
+    },
+    "localizacion": {
+     "n_pos": 180,
+     "n_neg": 153,
+     "exhaustividad": 0.23333333333333334,
+     "alarmas": 0.006535947712418301,
+     "errores_posicion": 0.1897810218978102
+    },
+    "comun": {
+     "n_pos": 180,
+     "n_neg": 153,
+     "exhaustividad": 0.25,
+     "alarmas": 0.013071895424836602,
+     "errores_posicion": 0.23357664233576642
+    }
+   },
+   "botas": {
+    "nombre": "botas",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 258,
+     "n_neg": 165,
+     "exhaustividad": 0.8023255813953488,
+     "alarmas": 0.024242424242424242,
+     "errores_posicion": 0.08898305084745763
+    },
+    "localizacion": {
+     "n_pos": 258,
+     "n_neg": 165,
+     "exhaustividad": 0.7751937984496124,
+     "alarmas": 0.01818181818181818,
+     "errores_posicion": 0.07627118644067797
+    },
+    "comun": {
+     "n_pos": 258,
+     "n_neg": 165,
+     "exhaustividad": 0.7441860465116279,
+     "alarmas": 0.006060606060606061,
+     "errores_posicion": 0.0635593220338983
+    }
+   },
+   "botella": {
+    "nombre": "botella",
+    "umbral": 0.655,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.58,
+     "alarmas": 0.018333333333333333,
+     "errores_posicion": 0.04
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.0,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.7975,
+     "alarmas": 0.06833333333333333,
+     "errores_posicion": 0.1025
+    }
+   },
+   "bufanda": {
+    "nombre": "bufanda",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 164,
+     "n_neg": 191,
+     "exhaustividad": 0.25609756097560976,
+     "alarmas": 0.015706806282722512,
+     "errores_posicion": 0.0641025641025641
+    },
+    "localizacion": {
+     "n_pos": 164,
+     "n_neg": 191,
+     "exhaustividad": 0.17682926829268292,
+     "alarmas": 0.010471204188481676,
+     "errores_posicion": 0.057692307692307696
+    },
+    "comun": {
+     "n_pos": 164,
+     "n_neg": 191,
+     "exhaustividad": 0.1402439024390244,
+     "alarmas": 0.005235602094240838,
+     "errores_posicion": 0.03205128205128205
+    }
+   },
+   "cafetera": {
+    "nombre": "cafetera",
+    "umbral": 0.17,
+    "calibrado": {
+     "n_pos": 46,
+     "n_neg": 173,
+     "exhaustividad": 0.9130434782608695,
+     "alarmas": 0.011560693641618497,
+     "errores_posicion": 0.06521739130434782
+    },
+    "localizacion": {
+     "n_pos": 46,
+     "n_neg": 173,
+     "exhaustividad": 0.8695652173913043,
+     "alarmas": 0.005780346820809248,
+     "errores_posicion": 0.06521739130434782
+    },
+    "comun": {
+     "n_pos": 46,
+     "n_neg": 173,
+     "exhaustividad": 0.8695652173913043,
+     "alarmas": 0.005780346820809248,
+     "errores_posicion": 0.06521739130434782
+    }
+   },
+   "caja": {
+    "nombre": "caja",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 287,
+     "n_neg": 114,
+     "exhaustividad": 0.3832752613240418,
+     "alarmas": 0.008771929824561403,
+     "errores_posicion": 0.06
+    },
+    "localizacion": {
+     "n_pos": 287,
+     "n_neg": 114,
+     "exhaustividad": 0.2961672473867596,
+     "alarmas": 0.008771929824561403,
+     "errores_posicion": 0.036
+    },
+    "comun": {
+     "n_pos": 287,
+     "n_neg": 114,
+     "exhaustividad": 0.17421602787456447,
+     "alarmas": 0.0,
+     "errores_posicion": 0.032
+    }
+   },
+   "calcetines": {
+    "nombre": "calcetines",
+    "umbral": 0.11,
+    "calibrado": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.23015873015873015,
+     "alarmas": 0.02824858757062147,
+     "errores_posicion": 0.07386363636363637
+    },
+    "localizacion": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.16666666666666666,
+     "alarmas": 0.02824858757062147,
+     "errores_posicion": 0.03409090909090909
+    },
+    "comun": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.1111111111111111,
+     "alarmas": 0.005649717514124294,
+     "errores_posicion": 0.002840909090909091
+    }
+   },
+   "calculadora": {
+    "nombre": "calculadora",
+    "umbral": 0.11,
+    "calibrado": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.5909090909090909,
+     "alarmas": 0.015957446808510637,
+     "errores_posicion": 0.22727272727272727
+    },
+    "localizacion": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.5454545454545454,
+     "alarmas": 0.015957446808510637,
+     "errores_posicion": 0.13636363636363635
+    },
+    "comun": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.5454545454545454,
+     "alarmas": 0.005319148936170213,
+     "errores_posicion": 0.13636363636363635
+    }
+   },
+   "camara": {
+    "nombre": "cámara",
+    "umbral": 0.235,
+    "calibrado": {
+     "n_pos": 253,
+     "n_neg": 193,
+     "exhaustividad": 0.47035573122529645,
+     "alarmas": 0.0,
+     "errores_posicion": 0.1078838174273859
+    },
+    "localizacion": {
+     "n_pos": 253,
+     "n_neg": 193,
+     "exhaustividad": 0.43873517786561267,
+     "alarmas": 0.0,
+     "errores_posicion": 0.08298755186721991
+    },
+    "comun": {
+     "n_pos": 253,
+     "n_neg": 193,
+     "exhaustividad": 0.466403162055336,
+     "alarmas": 0.0,
+     "errores_posicion": 0.1078838174273859
+    }
+   },
+   "cartera": {
+    "nombre": "cartera",
+    "umbral": 0.245,
+    "calibrado": {
+     "n_pos": 24,
+     "n_neg": 186,
+     "exhaustividad": 0.5833333333333334,
+     "alarmas": 0.016129032258064516,
+     "errores_posicion": 0.08333333333333333
+    },
+    "localizacion": {
+     "n_pos": 24,
+     "n_neg": 186,
+     "exhaustividad": 0.4583333333333333,
+     "alarmas": 0.010752688172043012,
+     "errores_posicion": 0.08333333333333333
+    },
+    "comun": {
+     "n_pos": 24,
+     "n_neg": 186,
+     "exhaustividad": 0.5833333333333334,
+     "alarmas": 0.016129032258064516,
+     "errores_posicion": 0.08333333333333333
+    }
+   },
+   "celo": {
+    "nombre": "celo",
+    "umbral": 0.18,
+    "calibrado": {
+     "n_pos": 22,
+     "n_neg": 204,
+     "exhaustividad": 0.2727272727272727,
+     "alarmas": 0.029411764705882353,
+     "errores_posicion": 0.047619047619047616
+    },
+    "localizacion": {
+     "n_pos": 22,
+     "n_neg": 204,
+     "exhaustividad": 0.2727272727272727,
+     "alarmas": 0.014705882352941176,
+     "errores_posicion": 0.047619047619047616
+    },
+    "comun": {
+     "n_pos": 22,
+     "n_neg": 204,
+     "exhaustividad": 0.2727272727272727,
+     "alarmas": 0.0196078431372549,
+     "errores_posicion": 0.047619047619047616
+    }
+   },
+   "cenicero": {
+    "nombre": "cenicero",
+    "umbral": 0.14,
+    "calibrado": {
+     "n_pos": 30,
+     "n_neg": 189,
+     "exhaustividad": 0.4666666666666667,
+     "alarmas": 0.021164021164021163,
+     "errores_posicion": 0.03333333333333333
+    },
+    "localizacion": {
+     "n_pos": 30,
+     "n_neg": 189,
+     "exhaustividad": 0.36666666666666664,
+     "alarmas": 0.015873015873015872,
+     "errores_posicion": 0.03333333333333333
+    },
+    "comun": {
+     "n_pos": 30,
+     "n_neg": 189,
+     "exhaustividad": 0.23333333333333334,
+     "alarmas": 0.015873015873015872,
+     "errores_posicion": 0.03333333333333333
+    }
+   },
+   "cepillo_dientes": {
+    "nombre": "cepillo de dientes",
+    "umbral": 0.16,
+    "calibrado": {
+     "n_pos": 167,
+     "n_neg": 600,
+     "exhaustividad": 0.6467065868263473,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.19161676646706588
+    },
+    "localizacion": {
+     "n_pos": 167,
+     "n_neg": 600,
+     "exhaustividad": 0.5868263473053892,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.15568862275449102
+    },
+    "comun": {
+     "n_pos": 167,
+     "n_neg": 600,
+     "exhaustividad": 0.5868263473053892,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.15568862275449102
+    }
+   },
+   "cepillo_pelo": {
+    "nombre": "cepillo",
+    "umbral": 0.245,
+    "calibrado": {
+     "n_pos": 21,
+     "n_neg": 139,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.007194244604316547,
+     "errores_posicion": 0.0
+    },
+    "localizacion": {
+     "n_pos": 21,
+     "n_neg": 139,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 21,
+     "n_neg": 139,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    }
+   },
+   "cesta": {
+    "nombre": "cesta",
+    "umbral": 0.34,
+    "calibrado": {
+     "n_pos": 311,
+     "n_neg": 202,
+     "exhaustividad": 0.7491961414790996,
+     "alarmas": 0.039603960396039604,
+     "errores_posicion": 0.06484641638225255
+    },
+    "localizacion": {
+     "n_pos": 311,
+     "n_neg": 202,
+     "exhaustividad": 0.6752411575562701,
+     "alarmas": 0.019801980198019802,
+     "errores_posicion": 0.03754266211604096
+    },
+    "comun": {
+     "n_pos": 311,
+     "n_neg": 202,
+     "exhaustividad": 0.7877813504823151,
+     "alarmas": 0.06930693069306931,
+     "errores_posicion": 0.07849829351535836
+    }
+   },
+   "champu": {
+    "nombre": "champú",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 28,
+     "n_neg": 186,
+     "exhaustividad": 0.6785714285714286,
+     "alarmas": 0.016129032258064516,
+     "errores_posicion": 0.13043478260869565
+    },
+    "localizacion": {
+     "n_pos": 28,
+     "n_neg": 186,
+     "exhaustividad": 0.5714285714285714,
+     "alarmas": 0.010752688172043012,
+     "errores_posicion": 0.13043478260869565
+    },
+    "comun": {
+     "n_pos": 28,
+     "n_neg": 186,
+     "exhaustividad": 0.35714285714285715,
+     "alarmas": 0.005376344086021506,
+     "errores_posicion": 0.043478260869565216
+    }
+   },
+   "chaqueta": {
+    "nombre": "chaqueta",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 386,
+     "n_neg": 112,
+     "exhaustividad": 0.39378238341968913,
+     "alarmas": 0.017857142857142856,
+     "errores_posicion": 0.029940119760479042
+    },
+    "localizacion": {
+     "n_pos": 386,
+     "n_neg": 112,
+     "exhaustividad": 0.24611398963730569,
+     "alarmas": 0.008928571428571428,
+     "errores_posicion": 0.020958083832335328
+    },
+    "comun": {
+     "n_pos": 386,
+     "n_neg": 112,
+     "exhaustividad": 0.24352331606217617,
+     "alarmas": 0.008928571428571428,
+     "errores_posicion": 0.020958083832335328
+    }
+   },
+   "cinturon": {
+    "nombre": "cinturón",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 366,
+     "n_neg": 166,
+     "exhaustividad": 0.7978142076502732,
+     "alarmas": 0.024096385542168676,
+     "errores_posicion": 0.11614730878186968
+    },
+    "localizacion": {
+     "n_pos": 366,
+     "n_neg": 166,
+     "exhaustividad": 0.7923497267759563,
+     "alarmas": 0.018072289156626505,
+     "errores_posicion": 0.10198300283286119
+    },
+    "comun": {
+     "n_pos": 366,
+     "n_neg": 166,
+     "exhaustividad": 0.7759562841530054,
+     "alarmas": 0.012048192771084338,
+     "errores_posicion": 0.0906515580736544
+    }
+   },
+   "cojin": {
+    "nombre": "cojín",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 212,
+     "n_neg": 146,
+     "exhaustividad": 0.5566037735849056,
+     "alarmas": 0.0136986301369863,
+     "errores_posicion": 0.09392265193370165
+    },
+    "localizacion": {
+     "n_pos": 212,
+     "n_neg": 146,
+     "exhaustividad": 0.47641509433962265,
+     "alarmas": 0.0,
+     "errores_posicion": 0.06629834254143646
+    },
+    "comun": {
+     "n_pos": 212,
+     "n_neg": 146,
+     "exhaustividad": 0.20754716981132076,
+     "alarmas": 0.0,
+     "errores_posicion": 0.03867403314917127
+    }
+   },
+   "collar": {
+    "nombre": "collar",
+    "umbral": 0.28,
+    "calibrado": {
+     "n_pos": 380,
+     "n_neg": 183,
+     "exhaustividad": 0.6078947368421053,
+     "alarmas": 0.01639344262295082,
+     "errores_posicion": 0.09562841530054644
+    },
+    "localizacion": {
+     "n_pos": 380,
+     "n_neg": 183,
+     "exhaustividad": 0.5552631578947368,
+     "alarmas": 0.0,
+     "errores_posicion": 0.07103825136612021
+    },
+    "comun": {
+     "n_pos": 380,
+     "n_neg": 183,
+     "exhaustividad": 0.6236842105263158,
+     "alarmas": 0.01639344262295082,
+     "errores_posicion": 0.10655737704918032
+    }
+   },
+   "collar_perro": {
+    "nombre": "collar del perro",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 111,
+     "n_neg": 177,
+     "exhaustividad": 0.4774774774774775,
+     "alarmas": 0.005649717514124294,
+     "errores_posicion": 0.12149532710280374
+    },
+    "localizacion": {
+     "n_pos": 111,
+     "n_neg": 177,
+     "exhaustividad": 0.44144144144144143,
+     "alarmas": 0.0,
+     "errores_posicion": 0.06542056074766354
+    },
+    "comun": {
+     "n_pos": 111,
+     "n_neg": 177,
+     "exhaustividad": 0.40540540540540543,
+     "alarmas": 0.0,
+     "errores_posicion": 0.06542056074766354
+    }
+   },
+   "copa": {
+    "nombre": "copa",
+    "umbral": 0.28,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.825,
+     "alarmas": 0.01,
+     "errores_posicion": 0.05
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.7925,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.0325
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.8275,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.0575
+    }
+   },
+   "corbata": {
+    "nombre": "corbata",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6825,
+     "alarmas": 0.015,
+     "errores_posicion": 0.1025
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6475,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.0825
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.565,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0525
+    }
+   },
+   "cuaderno": {
+    "nombre": "cuaderno",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 62,
+     "n_neg": 178,
+     "exhaustividad": 0.3225806451612903,
+     "alarmas": 0.0,
+     "errores_posicion": 0.1320754716981132
+    },
+    "localizacion": {
+     "n_pos": 62,
+     "n_neg": 178,
+     "exhaustividad": 0.25806451612903225,
+     "alarmas": 0.0,
+     "errores_posicion": 0.11320754716981132
+    },
+    "comun": {
+     "n_pos": 62,
+     "n_neg": 178,
+     "exhaustividad": 0.14516129032258066,
+     "alarmas": 0.0,
+     "errores_posicion": 0.03773584905660377
+    }
+   },
+   "cubo": {
+    "nombre": "cubo",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 144,
+     "n_neg": 184,
+     "exhaustividad": 0.6666666666666666,
+     "alarmas": 0.03260869565217391,
+     "errores_posicion": 0.05673758865248227
+    },
+    "localizacion": {
+     "n_pos": 144,
+     "n_neg": 184,
+     "exhaustividad": 0.5833333333333334,
+     "alarmas": 0.016304347826086956,
+     "errores_posicion": 0.04964539007092199
+    },
+    "comun": {
+     "n_pos": 144,
+     "n_neg": 184,
+     "exhaustividad": 0.4027777777777778,
+     "alarmas": 0.010869565217391304,
+     "errores_posicion": 0.03546099290780142
+    }
+   },
+   "cuchara": {
+    "nombre": "cuchara",
+    "umbral": 0.4,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.415,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.1175
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.285,
+     "alarmas": 0.0,
+     "errores_posicion": 0.045
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5175,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.1625
+    }
+   },
+   "cuchillo": {
+    "nombre": "cuchillo",
+    "umbral": 0.35,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5175,
+     "alarmas": 0.01,
+     "errores_posicion": 0.1475
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.41,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.0875
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.555,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.1975
+    }
+   },
+   "cuenco": {
+    "nombre": "cuenco",
+    "umbral": 0.52,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5725,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.065
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.32,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.0225
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6975,
+     "alarmas": 0.025,
+     "errores_posicion": 0.125
+    }
+   },
+   "despertador": {
+    "nombre": "despertador",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 25,
+     "n_neg": 191,
+     "exhaustividad": 0.56,
+     "alarmas": 0.010471204188481676,
+     "errores_posicion": 0.20833333333333334
+    },
+    "localizacion": {
+     "n_pos": 25,
+     "n_neg": 191,
+     "exhaustividad": 0.48,
+     "alarmas": 0.010471204188481676,
+     "errores_posicion": 0.20833333333333334
+    },
+    "comun": {
+     "n_pos": 25,
+     "n_neg": 191,
+     "exhaustividad": 0.4,
+     "alarmas": 0.0,
+     "errores_posicion": 0.16666666666666666
+    }
+   },
+   "diadema": {
+    "nombre": "diadema",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 178,
+     "n_neg": 178,
+     "exhaustividad": 0.48314606741573035,
+     "alarmas": 0.016853932584269662,
+     "errores_posicion": 0.057803468208092484
+    },
+    "localizacion": {
+     "n_pos": 178,
+     "n_neg": 178,
+     "exhaustividad": 0.42696629213483145,
+     "alarmas": 0.0056179775280898875,
+     "errores_posicion": 0.04046242774566474
+    },
+    "comun": {
+     "n_pos": 178,
+     "n_neg": 178,
+     "exhaustividad": 0.3595505617977528,
+     "alarmas": 0.0056179775280898875,
+     "errores_posicion": 0.03468208092485549
+    }
+   },
+   "enchufe": {
+    "nombre": "enchufe",
+    "umbral": 0.11,
+    "calibrado": {
+     "n_pos": 360,
+     "n_neg": 168,
+     "exhaustividad": 0.6583333333333333,
+     "alarmas": 0.017857142857142856,
+     "errores_posicion": 0.2099125364431487
+    },
+    "localizacion": {
+     "n_pos": 360,
+     "n_neg": 168,
+     "exhaustividad": 0.6388888888888888,
+     "alarmas": 0.011904761904761904,
+     "errores_posicion": 0.18950437317784258
+    },
+    "comun": {
+     "n_pos": 360,
+     "n_neg": 168,
+     "exhaustividad": 0.5805555555555556,
+     "alarmas": 0.011904761904761904,
+     "errores_posicion": 0.15160349854227406
+    }
+   },
+   "espatula": {
+    "nombre": "espátula",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 65,
+     "n_neg": 176,
+     "exhaustividad": 0.5384615384615384,
+     "alarmas": 0.022727272727272728,
+     "errores_posicion": 0.20689655172413793
+    },
+    "localizacion": {
+     "n_pos": 65,
+     "n_neg": 176,
+     "exhaustividad": 0.4,
+     "alarmas": 0.005681818181818182,
+     "errores_posicion": 0.20689655172413793
+    },
+    "comun": {
+     "n_pos": 65,
+     "n_neg": 176,
+     "exhaustividad": 0.4,
+     "alarmas": 0.005681818181818182,
+     "errores_posicion": 0.20689655172413793
+    }
+   },
+   "espejo": {
+    "nombre": "espejo",
+    "umbral": 0.355,
+    "calibrado": {
+     "n_pos": 332,
+     "n_neg": 165,
+     "exhaustividad": 0.5542168674698795,
+     "alarmas": 0.01818181818181818,
+     "errores_posicion": 0.08917197452229299
+    },
+    "localizacion": {
+     "n_pos": 332,
+     "n_neg": 165,
+     "exhaustividad": 0.4939759036144578,
+     "alarmas": 0.006060606060606061,
+     "errores_posicion": 0.07006369426751592
+    },
+    "comun": {
+     "n_pos": 332,
+     "n_neg": 165,
+     "exhaustividad": 0.572289156626506,
+     "alarmas": 0.024242424242424242,
+     "errores_posicion": 0.10509554140127389
+    }
+   },
+   "gafas": {
+    "nombre": "gafas",
+    "umbral": 0.41,
+    "calibrado": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.7455089820359282,
+     "alarmas": 0.032467532467532464,
+     "errores_posicion": 0.046153846153846156
+    },
+    "localizacion": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.6377245508982036,
+     "alarmas": 0.025974025974025976,
+     "errores_posicion": 0.015384615384615385
+    },
+    "comun": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.7934131736526946,
+     "alarmas": 0.06493506493506493,
+     "errores_posicion": 0.052307692307692305
+    }
+   },
+   "gafas_negras": {
+    "nombre": "gafas negras",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.5179640718562875,
+     "alarmas": 0.032467532467532464,
+     "errores_posicion": 0.027692307692307693
+    },
+    "localizacion": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.3502994011976048,
+     "alarmas": 0.025974025974025976,
+     "errores_posicion": 0.021538461538461538
+    },
+    "comun": {
+     "n_pos": 334,
+     "n_neg": 154,
+     "exhaustividad": 0.0718562874251497,
+     "alarmas": 0.006493506493506494,
+     "errores_posicion": 0.012307692307692308
+    }
+   },
+   "gafas_sol": {
+    "nombre": "gafas de sol",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.23544973544973544,
+     "alarmas": 0.01694915254237288,
+     "errores_posicion": 0.023880597014925373
+    },
+    "localizacion": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.15873015873015872,
+     "alarmas": 0.011299435028248588,
+     "errores_posicion": 0.005970149253731343
+    },
+    "comun": {
+     "n_pos": 378,
+     "n_neg": 177,
+     "exhaustividad": 0.0873015873015873,
+     "alarmas": 0.011299435028248588,
+     "errores_posicion": 0.0029850746268656717
+    }
+   },
+   "gorra": {
+    "nombre": "gorra",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 348,
+     "n_neg": 178,
+     "exhaustividad": 0.11781609195402298,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0033003300330033004
+    },
+    "localizacion": {
+     "n_pos": 348,
+     "n_neg": 178,
+     "exhaustividad": 0.08908045977011494,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 348,
+     "n_neg": 178,
+     "exhaustividad": 0.034482758620689655,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    }
+   },
+   "gorro": {
+    "nombre": "gorro",
+    "umbral": 0.375,
+    "calibrado": {
+     "n_pos": 92,
+     "n_neg": 185,
+     "exhaustividad": 0.40217391304347827,
+     "alarmas": 0.016216216216216217,
+     "errores_posicion": 0.08045977011494253
+    },
+    "localizacion": {
+     "n_pos": 92,
+     "n_neg": 185,
+     "exhaustividad": 0.1956521739130435,
+     "alarmas": 0.010810810810810811,
+     "errores_posicion": 0.034482758620689655
+    },
+    "comun": {
+     "n_pos": 92,
+     "n_neg": 185,
+     "exhaustividad": 0.6086956521739131,
+     "alarmas": 0.05945945945945946,
+     "errores_posicion": 0.08045977011494253
+    }
+   },
+   "guantes": {
+    "nombre": "guantes",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 382,
+     "n_neg": 147,
+     "exhaustividad": 0.8769633507853403,
+     "alarmas": 0.006802721088435374,
+     "errores_posicion": 0.0546448087431694
+    },
+    "localizacion": {
+     "n_pos": 382,
+     "n_neg": 147,
+     "exhaustividad": 0.8534031413612565,
+     "alarmas": 0.006802721088435374,
+     "errores_posicion": 0.04918032786885246
+    },
+    "comun": {
+     "n_pos": 382,
+     "n_neg": 147,
+     "exhaustividad": 0.7958115183246073,
+     "alarmas": 0.0,
+     "errores_posicion": 0.03825136612021858
+    }
+   },
+   "hervidor": {
+    "nombre": "hervidor",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.36363636363636365,
+     "alarmas": 0.026595744680851064,
+     "errores_posicion": 0.14285714285714285
+    },
+    "localizacion": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.22727272727272727,
+     "alarmas": 0.010638297872340425,
+     "errores_posicion": 0.09523809523809523
+    },
+    "comun": {
+     "n_pos": 22,
+     "n_neg": 188,
+     "exhaustividad": 0.13636363636363635,
+     "alarmas": 0.0,
+     "errores_posicion": 0.09523809523809523
+    }
+   },
+   "huevos": {
+    "nombre": "huevos",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 43,
+     "n_neg": 190,
+     "exhaustividad": 0.4883720930232558,
+     "alarmas": 0.005263157894736842,
+     "errores_posicion": 0.05555555555555555
+    },
+    "localizacion": {
+     "n_pos": 43,
+     "n_neg": 190,
+     "exhaustividad": 0.4186046511627907,
+     "alarmas": 0.0,
+     "errores_posicion": 0.027777777777777776
+    },
+    "comun": {
+     "n_pos": 43,
+     "n_neg": 190,
+     "exhaustividad": 0.27906976744186046,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    }
+   },
+   "jabon": {
+    "nombre": "jabón",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 130,
+     "n_neg": 183,
+     "exhaustividad": 0.5769230769230769,
+     "alarmas": 0.01639344262295082,
+     "errores_posicion": 0.2727272727272727
+    },
+    "localizacion": {
+     "n_pos": 130,
+     "n_neg": 183,
+     "exhaustividad": 0.5538461538461539,
+     "alarmas": 0.01639344262295082,
+     "errores_posicion": 0.19008264462809918
+    },
+    "comun": {
+     "n_pos": 130,
+     "n_neg": 183,
+     "exhaustividad": 0.49230769230769234,
+     "alarmas": 0.00546448087431694,
+     "errores_posicion": 0.1322314049586777
+    }
+   },
+   "jarra": {
+    "nombre": "jarra",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 72,
+     "n_neg": 167,
+     "exhaustividad": 0.5694444444444444,
+     "alarmas": 0.011976047904191617,
+     "errores_posicion": 0.07246376811594203
+    },
+    "localizacion": {
+     "n_pos": 72,
+     "n_neg": 167,
+     "exhaustividad": 0.5138888888888888,
+     "alarmas": 0.011976047904191617,
+     "errores_posicion": 0.014492753623188406
+    },
+    "comun": {
+     "n_pos": 72,
+     "n_neg": 167,
+     "exhaustividad": 0.3472222222222222,
+     "alarmas": 0.005988023952095809,
+     "errores_posicion": 0.0
+    }
+   },
+   "jarron": {
+    "nombre": "jarrón",
+    "umbral": 0.46,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.68,
+     "alarmas": 0.01,
+     "errores_posicion": 0.0575
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5425,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.0325
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.7675,
+     "alarmas": 0.015,
+     "errores_posicion": 0.08
+    }
+   },
+   "jersey": {
+    "nombre": "jersey",
+    "umbral": 0.135,
+    "calibrado": {
+     "n_pos": 193,
+     "n_neg": 162,
+     "exhaustividad": 0.35751295336787564,
+     "alarmas": 0.030864197530864196,
+     "errores_posicion": 0.032432432432432434
+    },
+    "localizacion": {
+     "n_pos": 193,
+     "n_neg": 162,
+     "exhaustividad": 0.23316062176165803,
+     "alarmas": 0.006172839506172839,
+     "errores_posicion": 0.02702702702702703
+    },
+    "comun": {
+     "n_pos": 193,
+     "n_neg": 162,
+     "exhaustividad": 0.18134715025906736,
+     "alarmas": 0.006172839506172839,
+     "errores_posicion": 0.021621621621621623
+    }
+   },
+   "juguete": {
+    "nombre": "juguete",
+    "umbral": 0.28,
+    "calibrado": {
+     "n_pos": 213,
+     "n_neg": 168,
+     "exhaustividad": 0.4084507042253521,
+     "alarmas": 0.005952380952380952,
+     "errores_posicion": 0.0582010582010582
+    },
+    "localizacion": {
+     "n_pos": 213,
+     "n_neg": 168,
+     "exhaustividad": 0.3333333333333333,
+     "alarmas": 0.005952380952380952,
+     "errores_posicion": 0.026455026455026454
+    },
+    "comun": {
+     "n_pos": 213,
+     "n_neg": 168,
+     "exhaustividad": 0.45539906103286387,
+     "alarmas": 0.011904761904761904,
+     "errores_posicion": 0.0582010582010582
+    }
+   },
+   "lampara": {
+    "nombre": "lámpara",
+    "umbral": 0.45,
+    "calibrado": {
+     "n_pos": 390,
+     "n_neg": 131,
+     "exhaustividad": 0.7846153846153846,
+     "alarmas": 0.007633587786259542,
+     "errores_posicion": 0.08991825613079019
+    },
+    "localizacion": {
+     "n_pos": 390,
+     "n_neg": 131,
+     "exhaustividad": 0.7,
+     "alarmas": 0.007633587786259542,
+     "errores_posicion": 0.07084468664850137
+    },
+    "comun": {
+     "n_pos": 390,
+     "n_neg": 131,
+     "exhaustividad": 0.8051282051282052,
+     "alarmas": 0.030534351145038167,
+     "errores_posicion": 0.10626702997275204
+    }
+   },
+   "lapiz": {
+    "nombre": "lápiz",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 27,
+     "n_neg": 177,
+     "exhaustividad": 0.5185185185185185,
+     "alarmas": 0.02824858757062147,
+     "errores_posicion": 0.28
+    },
+    "localizacion": {
+     "n_pos": 27,
+     "n_neg": 177,
+     "exhaustividad": 0.5185185185185185,
+     "alarmas": 0.01694915254237288,
+     "errores_posicion": 0.28
+    },
+    "comun": {
+     "n_pos": 27,
+     "n_neg": 177,
+     "exhaustividad": 0.3333333333333333,
+     "alarmas": 0.0,
+     "errores_posicion": 0.12
+    }
+   },
+   "lata": {
+    "nombre": "lata",
+    "umbral": 0.455,
+    "calibrado": {
+     "n_pos": 83,
+     "n_neg": 158,
+     "exhaustividad": 0.012048192771084338,
+     "alarmas": 0.0379746835443038,
+     "errores_posicion": 0.0379746835443038
+    },
+    "localizacion": {
+     "n_pos": 83,
+     "n_neg": 158,
+     "exhaustividad": 0.012048192771084338,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 83,
+     "n_neg": 158,
+     "exhaustividad": 0.03614457831325301,
+     "alarmas": 0.0379746835443038,
+     "errores_posicion": 0.05063291139240506
+    }
+   },
+   "libro": {
+    "nombre": "libro",
+    "umbral": 0.46,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.3075,
+     "alarmas": 0.018333333333333333,
+     "errores_posicion": 0.11
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.1775,
+     "alarmas": 0.005,
+     "errores_posicion": 0.0275
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.4375,
+     "alarmas": 0.045,
+     "errores_posicion": 0.2325
+    }
+   },
+   "llaves": {
+    "nombre": "llaves",
+    "umbral": 0.115,
+    "calibrado": {
+     "n_pos": 43,
+     "n_neg": 183,
+     "exhaustividad": 0.16279069767441862,
+     "alarmas": 0.00546448087431694,
+     "errores_posicion": 0.4
+    },
+    "localizacion": {
+     "n_pos": 43,
+     "n_neg": 183,
+     "exhaustividad": 0.11627906976744186,
+     "alarmas": 0.00546448087431694,
+     "errores_posicion": 0.35
+    },
+    "comun": {
+     "n_pos": 43,
+     "n_neg": 183,
+     "exhaustividad": 0.09302325581395349,
+     "alarmas": 0.00546448087431694,
+     "errores_posicion": 0.35
+    }
+   },
+   "maleta": {
+    "nombre": "maleta",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 387,
+     "n_neg": 600,
+     "exhaustividad": 0.7493540051679587,
+     "alarmas": 0.02666666666666667,
+     "errores_posicion": 0.08527131782945736
+    },
+    "localizacion": {
+     "n_pos": 387,
+     "n_neg": 600,
+     "exhaustividad": 0.689922480620155,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.07751937984496124
+    },
+    "comun": {
+     "n_pos": 387,
+     "n_neg": 600,
+     "exhaustividad": 0.689922480620155,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.07751937984496124
+    }
+   },
+   "mando": {
+    "nombre": "mando",
+    "umbral": 0.21,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.4825,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.0775
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.3975,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.0425
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.445,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.0675
+    }
+   },
+   "manta": {
+    "nombre": "manta",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 373,
+     "n_neg": 201,
+     "exhaustividad": 0.514745308310992,
+     "alarmas": 0.014925373134328358,
+     "errores_posicion": 0.1348314606741573
+    },
+    "localizacion": {
+     "n_pos": 373,
+     "n_neg": 201,
+     "exhaustividad": 0.4343163538873995,
+     "alarmas": 0.009950248756218905,
+     "errores_posicion": 0.08426966292134831
+    },
+    "comun": {
+     "n_pos": 373,
+     "n_neg": 201,
+     "exhaustividad": 0.32707774798927614,
+     "alarmas": 0.004975124378109453,
+     "errores_posicion": 0.047752808988764044
+    }
+   },
+   "manzana": {
+    "nombre": "manzana",
+    "umbral": 0.275,
+    "calibrado": {
+     "n_pos": 267,
+     "n_neg": 600,
+     "exhaustividad": 0.44569288389513106,
+     "alarmas": 0.015,
+     "errores_posicion": 0.29213483146067415
+    },
+    "localizacion": {
+     "n_pos": 267,
+     "n_neg": 600,
+     "exhaustividad": 0.3857677902621723,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.2247191011235955
+    },
+    "comun": {
+     "n_pos": 267,
+     "n_neg": 600,
+     "exhaustividad": 0.45318352059925093,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.30337078651685395
+    }
+   },
+   "microondas": {
+    "nombre": "microondas",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 232,
+     "n_neg": 600,
+     "exhaustividad": 0.853448275862069,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.05172413793103448
+    },
+    "localizacion": {
+     "n_pos": 232,
+     "n_neg": 600,
+     "exhaustividad": 0.8318965517241379,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.03879310344827586
+    },
+    "comun": {
+     "n_pos": 232,
+     "n_neg": 600,
+     "exhaustividad": 0.8318965517241379,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.03879310344827586
+    }
+   },
+   "mochila": {
+    "nombre": "mochila",
+    "umbral": 0.315,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.53,
+     "alarmas": 0.021666666666666667,
+     "errores_posicion": 0.105
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.4075,
+     "alarmas": 0.005,
+     "errores_posicion": 0.0575
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.555,
+     "alarmas": 0.02666666666666667,
+     "errores_posicion": 0.1275
+    }
+   },
+   "movil": {
+    "nombre": "móvil",
+    "umbral": 0.145,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5625,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.0725
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.475,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.045
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.4275,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.0325
+    }
+   },
+   "naranja": {
+    "nombre": "naranja",
+    "umbral": 0.15,
+    "calibrado": {
+     "n_pos": 291,
+     "n_neg": 600,
+     "exhaustividad": 0.5738831615120275,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.23711340206185566
+    },
+    "localizacion": {
+     "n_pos": 291,
+     "n_neg": 600,
+     "exhaustividad": 0.5395189003436426,
+     "alarmas": 0.005,
+     "errores_posicion": 0.20618556701030927
+    },
+    "comun": {
+     "n_pos": 291,
+     "n_neg": 600,
+     "exhaustividad": 0.5360824742268041,
+     "alarmas": 0.005,
+     "errores_posicion": 0.19243986254295534
+    }
+   },
+   "olla": {
+    "nombre": "olla",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 98,
+     "n_neg": 173,
+     "exhaustividad": 0.7959183673469388,
+     "alarmas": 0.011560693641618497,
+     "errores_posicion": 0.12987012987012986
+    },
+    "localizacion": {
+     "n_pos": 98,
+     "n_neg": 173,
+     "exhaustividad": 0.7653061224489796,
+     "alarmas": 0.005780346820809248,
+     "errores_posicion": 0.1038961038961039
+    },
+    "comun": {
+     "n_pos": 98,
+     "n_neg": 173,
+     "exhaustividad": 0.7040816326530612,
+     "alarmas": 0.0,
+     "errores_posicion": 0.07792207792207792
+    }
+   },
+   "pan": {
+    "nombre": "pan",
+    "umbral": 0.28,
+    "calibrado": {
+     "n_pos": 231,
+     "n_neg": 122,
+     "exhaustividad": 0.645021645021645,
+     "alarmas": 0.02459016393442623,
+     "errores_posicion": 0.1076923076923077
+    },
+    "localizacion": {
+     "n_pos": 231,
+     "n_neg": 122,
+     "exhaustividad": 0.5714285714285714,
+     "alarmas": 0.01639344262295082,
+     "errores_posicion": 0.08205128205128205
+    },
+    "comun": {
+     "n_pos": 231,
+     "n_neg": 122,
+     "exhaustividad": 0.670995670995671,
+     "alarmas": 0.02459016393442623,
+     "errores_posicion": 0.11794871794871795
+    }
+   },
+   "pantalon": {
+    "nombre": "pantalón",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 379,
+     "n_neg": 142,
+     "exhaustividad": 0.2717678100263852,
+     "alarmas": 0.0,
+     "errores_posicion": 0.008771929824561403
+    },
+    "localizacion": {
+     "n_pos": 379,
+     "n_neg": 142,
+     "exhaustividad": 0.18469656992084432,
+     "alarmas": 0.0,
+     "errores_posicion": 0.005847953216374269
+    },
+    "comun": {
+     "n_pos": 379,
+     "n_neg": 142,
+     "exhaustividad": 0.11345646437994723,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    }
+   },
+   "panuelos_papel": {
+    "nombre": "pañuelos de papel",
+    "umbral": 0.115,
+    "calibrado": {
+     "n_pos": 48,
+     "n_neg": 176,
+     "exhaustividad": 0.041666666666666664,
+     "alarmas": 0.022727272727272728,
+     "errores_posicion": 0.225
+    },
+    "localizacion": {
+     "n_pos": 48,
+     "n_neg": 176,
+     "exhaustividad": 0.041666666666666664,
+     "alarmas": 0.017045454545454544,
+     "errores_posicion": 0.2
+    },
+    "comun": {
+     "n_pos": 48,
+     "n_neg": 176,
+     "exhaustividad": 0.041666666666666664,
+     "alarmas": 0.017045454545454544,
+     "errores_posicion": 0.2
+    }
+   },
+   "papel_higienico": {
+    "nombre": "papel higiénico",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 212,
+     "n_neg": 171,
+     "exhaustividad": 0.6981132075471698,
+     "alarmas": 0.011695906432748537,
+     "errores_posicion": 0.2019704433497537
+    },
+    "localizacion": {
+     "n_pos": 212,
+     "n_neg": 171,
+     "exhaustividad": 0.6886792452830188,
+     "alarmas": 0.005847953216374269,
+     "errores_posicion": 0.1724137931034483
+    },
+    "comun": {
+     "n_pos": 212,
+     "n_neg": 171,
+     "exhaustividad": 0.6273584905660378,
+     "alarmas": 0.005847953216374269,
+     "errores_posicion": 0.1330049261083744
+    }
+   },
+   "papelera": {
+    "nombre": "papelera",
+    "umbral": 0.13,
+    "calibrado": {
+     "n_pos": 377,
+     "n_neg": 155,
+     "exhaustividad": 0.7877984084880637,
+     "alarmas": 0.0,
+     "errores_posicion": 0.02956989247311828
+    },
+    "localizacion": {
+     "n_pos": 377,
+     "n_neg": 155,
+     "exhaustividad": 0.7400530503978779,
+     "alarmas": 0.0,
+     "errores_posicion": 0.021505376344086023
+    },
+    "comun": {
+     "n_pos": 377,
+     "n_neg": 155,
+     "exhaustividad": 0.6551724137931034,
+     "alarmas": 0.0,
+     "errores_posicion": 0.01881720430107527
+    }
+   },
+   "paraguas": {
+    "nombre": "paraguas",
+    "umbral": 0.15,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.77,
+     "alarmas": 0.03,
+     "errores_posicion": 0.1475
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.755,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.13
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.7525,
+     "alarmas": 0.015,
+     "errores_posicion": 0.1275
+    }
+   },
+   "pasta_dientes": {
+    "nombre": "pasta de dientes",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 35,
+     "n_neg": 195,
+     "exhaustividad": 0.6,
+     "alarmas": 0.010256410256410256,
+     "errores_posicion": 0.3235294117647059
+    },
+    "localizacion": {
+     "n_pos": 35,
+     "n_neg": 195,
+     "exhaustividad": 0.5714285714285714,
+     "alarmas": 0.005128205128205128,
+     "errores_posicion": 0.3235294117647059
+    },
+    "comun": {
+     "n_pos": 35,
+     "n_neg": 195,
+     "exhaustividad": 0.5714285714285714,
+     "alarmas": 0.0,
+     "errores_posicion": 0.17647058823529413
+    }
+   },
+   "pelota": {
+    "nombre": "pelota",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.7075,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.0375
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.665,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.0275
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5475,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.015
+    }
+   },
+   "peluche": {
+    "nombre": "peluche",
+    "umbral": 0.225,
+    "calibrado": {
+     "n_pos": 382,
+     "n_neg": 600,
+     "exhaustividad": 0.8219895287958116,
+     "alarmas": 0.02,
+     "errores_posicion": 0.1099476439790576
+    },
+    "localizacion": {
+     "n_pos": 382,
+     "n_neg": 600,
+     "exhaustividad": 0.7905759162303665,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.09947643979057591
+    },
+    "comun": {
+     "n_pos": 382,
+     "n_neg": 600,
+     "exhaustividad": 0.819371727748691,
+     "alarmas": 0.015,
+     "errores_posicion": 0.1099476439790576
+    }
+   },
+   "pendientes": {
+    "nombre": "pendientes",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 359,
+     "n_neg": 172,
+     "exhaustividad": 0.19498607242339833,
+     "alarmas": 0.005813953488372093,
+     "errores_posicion": 0.12324929971988796
+    },
+    "localizacion": {
+     "n_pos": 359,
+     "n_neg": 172,
+     "exhaustividad": 0.16434540389972144,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0700280112044818
+    },
+    "comun": {
+     "n_pos": 359,
+     "n_neg": 172,
+     "exhaustividad": 0.11420612813370473,
+     "alarmas": 0.0,
+     "errores_posicion": 0.022408963585434174
+    }
+   },
+   "platano": {
+    "nombre": "plátano",
+    "umbral": 0.22,
+    "calibrado": {
+     "n_pos": 365,
+     "n_neg": 600,
+     "exhaustividad": 0.6219178082191781,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.19452054794520549
+    },
+    "localizacion": {
+     "n_pos": 365,
+     "n_neg": 600,
+     "exhaustividad": 0.5753424657534246,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.16164383561643836
+    },
+    "comun": {
+     "n_pos": 365,
+     "n_neg": 600,
+     "exhaustividad": 0.6109589041095891,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.18356164383561643
+    }
+   },
+   "plato": {
+    "nombre": "plato",
+    "umbral": 0.375,
+    "calibrado": {
+     "n_pos": 361,
+     "n_neg": 160,
+     "exhaustividad": 0.9196675900277008,
+     "alarmas": 0.00625,
+     "errores_posicion": 0.026392961876832845
+    },
+    "localizacion": {
+     "n_pos": 361,
+     "n_neg": 160,
+     "exhaustividad": 0.889196675900277,
+     "alarmas": 0.0,
+     "errores_posicion": 0.017595307917888565
+    },
+    "comun": {
+     "n_pos": 361,
+     "n_neg": 160,
+     "exhaustividad": 0.9335180055401662,
+     "alarmas": 0.03125,
+     "errores_posicion": 0.03225806451612903
+    }
+   },
+   "portatil": {
+    "nombre": "portátil",
+    "umbral": 0.25,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.8975,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.0325
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.875,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.0275
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.8975,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.0325
+    }
+   },
+   "pulsera": {
+    "nombre": "pulsera",
+    "umbral": 0.32,
+    "calibrado": {
+     "n_pos": 309,
+     "n_neg": 152,
+     "exhaustividad": 0.7734627831715211,
+     "alarmas": 0.046052631578947366,
+     "errores_posicion": 0.09215017064846416
+    },
+    "localizacion": {
+     "n_pos": 309,
+     "n_neg": 152,
+     "exhaustividad": 0.6796116504854369,
+     "alarmas": 0.03289473684210526,
+     "errores_posicion": 0.06143344709897611
+    },
+    "comun": {
+     "n_pos": 309,
+     "n_neg": 152,
+     "exhaustividad": 0.7961165048543689,
+     "alarmas": 0.05921052631578947,
+     "errores_posicion": 0.10238907849829351
+    }
+   },
+   "radio": {
+    "nombre": "radio",
+    "umbral": 0.145,
+    "calibrado": {
+     "n_pos": 21,
+     "n_neg": 168,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.005952380952380952,
+     "errores_posicion": 0.047619047619047616
+    },
+    "localizacion": {
+     "n_pos": 21,
+     "n_neg": 168,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.005952380952380952,
+     "errores_posicion": 0.047619047619047616
+    },
+    "comun": {
+     "n_pos": 21,
+     "n_neg": 168,
+     "exhaustividad": 0.47619047619047616,
+     "alarmas": 0.0,
+     "errores_posicion": 0.047619047619047616
+    }
+   },
+   "raton": {
+    "nombre": "ratón",
+    "umbral": 0.115,
+    "calibrado": {
+     "n_pos": 337,
+     "n_neg": 600,
+     "exhaustividad": 0.8397626112759644,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.06528189910979229
+    },
+    "localizacion": {
+     "n_pos": 337,
+     "n_neg": 600,
+     "exhaustividad": 0.8071216617210683,
+     "alarmas": 0.0016666666666666668,
+     "errores_posicion": 0.05637982195845697
+    },
+    "comun": {
+     "n_pos": 337,
+     "n_neg": 600,
+     "exhaustividad": 0.7744807121661721,
+     "alarmas": 0.0016666666666666668,
+     "errores_posicion": 0.050445103857566766
+    }
+   },
+   "reloj": {
+    "nombre": "reloj",
+    "umbral": 0.105,
+    "calibrado": {
+     "n_pos": 363,
+     "n_neg": 188,
+     "exhaustividad": 0.7741046831955923,
+     "alarmas": 0.03723404255319149,
+     "errores_posicion": 0.07344632768361582
+    },
+    "localizacion": {
+     "n_pos": 363,
+     "n_neg": 188,
+     "exhaustividad": 0.7300275482093664,
+     "alarmas": 0.026595744680851064,
+     "errores_posicion": 0.062146892655367235
+    },
+    "comun": {
+     "n_pos": 363,
+     "n_neg": 188,
+     "exhaustividad": 0.6336088154269972,
+     "alarmas": 0.010638297872340425,
+     "errores_posicion": 0.03389830508474576
+    }
+   },
+   "reloj_pared": {
+    "nombre": "reloj de pared",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.14,
+     "alarmas": 0.021666666666666667,
+     "errores_posicion": 0.055
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.115,
+     "alarmas": 0.02,
+     "errores_posicion": 0.045
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.115,
+     "alarmas": 0.02,
+     "errores_posicion": 0.045
+    }
+   },
+   "rollo_cocina": {
+    "nombre": "rollo de cocina",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 95,
+     "n_neg": 161,
+     "exhaustividad": 0.7263157894736842,
+     "alarmas": 0.024844720496894408,
+     "errores_posicion": 0.053763440860215055
+    },
+    "localizacion": {
+     "n_pos": 95,
+     "n_neg": 161,
+     "exhaustividad": 0.7157894736842105,
+     "alarmas": 0.018633540372670808,
+     "errores_posicion": 0.03225806451612903
+    },
+    "comun": {
+     "n_pos": 95,
+     "n_neg": 161,
+     "exhaustividad": 0.631578947368421,
+     "alarmas": 0.012422360248447204,
+     "errores_posicion": 0.0
+    }
+   },
+   "rotulador": {
+    "nombre": "rotulador",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 21,
+     "n_neg": 162,
+     "exhaustividad": 0.6190476190476191,
+     "alarmas": 0.012345679012345678,
+     "errores_posicion": 0.058823529411764705
+    },
+    "localizacion": {
+     "n_pos": 21,
+     "n_neg": 162,
+     "exhaustividad": 0.5714285714285714,
+     "alarmas": 0.006172839506172839,
+     "errores_posicion": 0.058823529411764705
+    },
+    "comun": {
+     "n_pos": 21,
+     "n_neg": 162,
+     "exhaustividad": 0.5238095238095238,
+     "alarmas": 0.006172839506172839,
+     "errores_posicion": 0.058823529411764705
+    }
+   },
+   "salero": {
+    "nombre": "salero",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 77,
+     "n_neg": 180,
+     "exhaustividad": 0.4935064935064935,
+     "alarmas": 0.005555555555555556,
+     "errores_posicion": 0.12
+    },
+    "localizacion": {
+     "n_pos": 77,
+     "n_neg": 180,
+     "exhaustividad": 0.44155844155844154,
+     "alarmas": 0.005555555555555556,
+     "errores_posicion": 0.09333333333333334
+    },
+    "comun": {
+     "n_pos": 77,
+     "n_neg": 180,
+     "exhaustividad": 0.3246753246753247,
+     "alarmas": 0.0,
+     "errores_posicion": 0.08
+    }
+   },
+   "sandalias": {
+    "nombre": "sandalias",
+    "umbral": 0.17,
+    "calibrado": {
+     "n_pos": 222,
+     "n_neg": 186,
+     "exhaustividad": 0.7657657657657657,
+     "alarmas": 0.03225806451612903,
+     "errores_posicion": 0.08780487804878048
+    },
+    "localizacion": {
+     "n_pos": 222,
+     "n_neg": 186,
+     "exhaustividad": 0.6846846846846847,
+     "alarmas": 0.021505376344086023,
+     "errores_posicion": 0.05365853658536585
+    },
+    "comun": {
+     "n_pos": 222,
+     "n_neg": 186,
+     "exhaustividad": 0.6936936936936937,
+     "alarmas": 0.021505376344086023,
+     "errores_posicion": 0.05853658536585366
+    }
+   },
+   "secador": {
+    "nombre": "secador",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 37,
+     "n_neg": 600,
+     "exhaustividad": 0.32432432432432434,
+     "alarmas": 0.006666666666666667,
+     "errores_posicion": 0.1891891891891892
+    },
+    "localizacion": {
+     "n_pos": 37,
+     "n_neg": 600,
+     "exhaustividad": 0.32432432432432434,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.10810810810810811
+    },
+    "comun": {
+     "n_pos": 37,
+     "n_neg": 600,
+     "exhaustividad": 0.32432432432432434,
+     "alarmas": 0.0,
+     "errores_posicion": 0.08108108108108109
+    }
+   },
+   "silla": {
+    "nombre": "silla",
+    "umbral": 0.465,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.605,
+     "alarmas": 0.018333333333333333,
+     "errores_posicion": 0.0975
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.49,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.05
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.685,
+     "alarmas": 0.058333333333333334,
+     "errores_posicion": 0.135
+    }
+   },
+   "sombrero": {
+    "nombre": "sombrero",
+    "umbral": 0.345,
+    "calibrado": {
+     "n_pos": 361,
+     "n_neg": 120,
+     "exhaustividad": 0.8005540166204986,
+     "alarmas": 0.025,
+     "errores_posicion": 0.05934718100890208
+    },
+    "localizacion": {
+     "n_pos": 361,
+     "n_neg": 120,
+     "exhaustividad": 0.7590027700831025,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.03560830860534125
+    },
+    "comun": {
+     "n_pos": 361,
+     "n_neg": 120,
+     "exhaustividad": 0.8282548476454293,
+     "alarmas": 0.041666666666666664,
+     "errores_posicion": 0.0712166172106825
+    }
+   },
+   "tabaco": {
+    "nombre": "tabaco",
+    "umbral": 0.14,
+    "calibrado": {
+     "n_pos": 38,
+     "n_neg": 194,
+     "exhaustividad": 0.02631578947368421,
+     "alarmas": 0.03608247422680412,
+     "errores_posicion": 0.10526315789473684
+    },
+    "localizacion": {
+     "n_pos": 38,
+     "n_neg": 194,
+     "exhaustividad": 0.02631578947368421,
+     "alarmas": 0.020618556701030927,
+     "errores_posicion": 0.07894736842105263
+    },
+    "comun": {
+     "n_pos": 38,
+     "n_neg": 194,
+     "exhaustividad": 0.02631578947368421,
+     "alarmas": 0.010309278350515464,
+     "errores_posicion": 0.07894736842105263
+    }
+   },
+   "tabla_cortar": {
+    "nombre": "tabla de cortar",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 122,
+     "n_neg": 165,
+     "exhaustividad": 0.6475409836065574,
+     "alarmas": 0.0,
+     "errores_posicion": 0.08264462809917356
+    },
+    "localizacion": {
+     "n_pos": 122,
+     "n_neg": 165,
+     "exhaustividad": 0.5245901639344263,
+     "alarmas": 0.0,
+     "errores_posicion": 0.06611570247933884
+    },
+    "comun": {
+     "n_pos": 122,
+     "n_neg": 165,
+     "exhaustividad": 0.4344262295081967,
+     "alarmas": 0.0,
+     "errores_posicion": 0.049586776859504134
+    }
+   },
+   "taburete": {
+    "nombre": "taburete",
+    "umbral": 0.275,
+    "calibrado": {
+     "n_pos": 63,
+     "n_neg": 172,
+     "exhaustividad": 0.9047619047619048,
+     "alarmas": 0.029069767441860465,
+     "errores_posicion": 0.0
+    },
+    "localizacion": {
+     "n_pos": 63,
+     "n_neg": 172,
+     "exhaustividad": 0.873015873015873,
+     "alarmas": 0.01744186046511628,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 63,
+     "n_neg": 172,
+     "exhaustividad": 0.9047619047619048,
+     "alarmas": 0.029069767441860465,
+     "errores_posicion": 0.0
+    }
+   },
+   "tarro": {
+    "nombre": "tarro",
+    "umbral": 0.135,
+    "calibrado": {
+     "n_pos": 62,
+     "n_neg": 139,
+     "exhaustividad": 0.8709677419354839,
+     "alarmas": 0.007194244604316547,
+     "errores_posicion": 0.05660377358490566
+    },
+    "localizacion": {
+     "n_pos": 62,
+     "n_neg": 139,
+     "exhaustividad": 0.7580645161290323,
+     "alarmas": 0.007194244604316547,
+     "errores_posicion": 0.05660377358490566
+    },
+    "comun": {
+     "n_pos": 62,
+     "n_neg": 139,
+     "exhaustividad": 0.7096774193548387,
+     "alarmas": 0.007194244604316547,
+     "errores_posicion": 0.018867924528301886
+    }
+   },
+   "taza": {
+    "nombre": "taza",
+    "umbral": 0.565,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5525,
+     "alarmas": 0.013333333333333334,
+     "errores_posicion": 0.025
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.1125,
+     "alarmas": 0.0,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.765,
+     "alarmas": 0.06,
+     "errores_posicion": 0.0925
+    }
+   },
+   "teclado": {
+    "nombre": "teclado",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 381,
+     "n_neg": 600,
+     "exhaustividad": 0.8241469816272966,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.08661417322834646
+    },
+    "localizacion": {
+     "n_pos": 381,
+     "n_neg": 600,
+     "exhaustividad": 0.8110236220472441,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.06824146981627296
+    },
+    "comun": {
+     "n_pos": 381,
+     "n_neg": 600,
+     "exhaustividad": 0.7742782152230971,
+     "alarmas": 0.0033333333333333335,
+     "errores_posicion": 0.05774278215223097
+    }
+   },
+   "telefono": {
+    "nombre": "teléfono",
+    "umbral": 0.165,
+    "calibrado": {
+     "n_pos": 176,
+     "n_neg": 177,
+     "exhaustividad": 0.5511363636363636,
+     "alarmas": 0.02824858757062147,
+     "errores_posicion": 0.22413793103448276
+    },
+    "localizacion": {
+     "n_pos": 176,
+     "n_neg": 177,
+     "exhaustividad": 0.5170454545454546,
+     "alarmas": 0.011299435028248588,
+     "errores_posicion": 0.1896551724137931
+    },
+    "comun": {
+     "n_pos": 176,
+     "n_neg": 177,
+     "exhaustividad": 0.5170454545454546,
+     "alarmas": 0.011299435028248588,
+     "errores_posicion": 0.1896551724137931
+    }
+   },
+   "television": {
+    "nombre": "televisión",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.79,
+     "alarmas": 0.03166666666666667,
+     "errores_posicion": 0.075
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6925,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.0675
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.4875,
+     "alarmas": 0.015,
+     "errores_posicion": 0.045
+    }
+   },
+   "tenedor": {
+    "nombre": "tenedor",
+    "umbral": 0.29,
+    "calibrado": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6375,
+     "alarmas": 0.011666666666666667,
+     "errores_posicion": 0.16
+    },
+    "localizacion": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.5775,
+     "alarmas": 0.005,
+     "errores_posicion": 0.1075
+    },
+    "comun": {
+     "n_pos": 400,
+     "n_neg": 600,
+     "exhaustividad": 0.6425,
+     "alarmas": 0.018333333333333333,
+     "errores_posicion": 0.1775
+    }
+   },
+   "tetera": {
+    "nombre": "tetera",
+    "umbral": 0.185,
+    "calibrado": {
+     "n_pos": 25,
+     "n_neg": 195,
+     "exhaustividad": 0.72,
+     "alarmas": 0.02564102564102564,
+     "errores_posicion": 0.04
+    },
+    "localizacion": {
+     "n_pos": 25,
+     "n_neg": 195,
+     "exhaustividad": 0.52,
+     "alarmas": 0.020512820512820513,
+     "errores_posicion": 0.0
+    },
+    "comun": {
+     "n_pos": 25,
+     "n_neg": 195,
+     "exhaustividad": 0.56,
+     "alarmas": 0.020512820512820513,
+     "errores_posicion": 0.04
+    }
+   },
+   "tijeras": {
+    "nombre": "tijeras",
+    "umbral": 0.215,
+    "calibrado": {
+     "n_pos": 154,
+     "n_neg": 600,
+     "exhaustividad": 0.6038961038961039,
+     "alarmas": 0.016666666666666666,
+     "errores_posicion": 0.13636363636363635
+    },
+    "localizacion": {
+     "n_pos": 154,
+     "n_neg": 600,
+     "exhaustividad": 0.5454545454545454,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.09740259740259741
+    },
+    "comun": {
+     "n_pos": 154,
+     "n_neg": 600,
+     "exhaustividad": 0.5909090909090909,
+     "alarmas": 0.015,
+     "errores_posicion": 0.12337662337662338
+    }
+   },
+   "toalla": {
+    "nombre": "toalla",
+    "umbral": 0.22,
+    "calibrado": {
+     "n_pos": 222,
+     "n_neg": 201,
+     "exhaustividad": 0.6846846846846847,
+     "alarmas": 0.009950248756218905,
+     "errores_posicion": 0.07142857142857142
+    },
+    "localizacion": {
+     "n_pos": 222,
+     "n_neg": 201,
+     "exhaustividad": 0.5900900900900901,
+     "alarmas": 0.004975124378109453,
+     "errores_posicion": 0.05102040816326531
+    },
+    "comun": {
+     "n_pos": 222,
+     "n_neg": 201,
+     "exhaustividad": 0.6621621621621622,
+     "alarmas": 0.004975124378109453,
+     "errores_posicion": 0.07142857142857142
+    }
+   },
+   "tostadora": {
+    "nombre": "tostadora",
+    "umbral": 0.265,
+    "calibrado": {
+     "n_pos": 33,
+     "n_neg": 600,
+     "exhaustividad": 0.696969696969697,
+     "alarmas": 0.018333333333333333,
+     "errores_posicion": 0.09090909090909091
+    },
+    "localizacion": {
+     "n_pos": 33,
+     "n_neg": 600,
+     "exhaustividad": 0.6363636363636364,
+     "alarmas": 0.008333333333333333,
+     "errores_posicion": 0.09090909090909091
+    },
+    "comun": {
+     "n_pos": 33,
+     "n_neg": 600,
+     "exhaustividad": 0.696969696969697,
+     "alarmas": 0.023333333333333334,
+     "errores_posicion": 0.09090909090909091
+    }
+   },
+   "trapo": {
+    "nombre": "trapo",
+    "umbral": 0.28,
+    "calibrado": {
+     "n_pos": 25,
+     "n_neg": 175,
+     "exhaustividad": 0.56,
+     "alarmas": 0.011428571428571429,
+     "errores_posicion": 0.041666666666666664
+    },
+    "localizacion": {
+     "n_pos": 25,
+     "n_neg": 175,
+     "exhaustividad": 0.48,
+     "alarmas": 0.005714285714285714,
+     "errores_posicion": 0.041666666666666664
+    },
+    "comun": {
+     "n_pos": 25,
+     "n_neg": 175,
+     "exhaustividad": 0.64,
+     "alarmas": 0.022857142857142857,
+     "errores_posicion": 0.08333333333333333
+    }
+   },
+   "vaso": {
+    "nombre": "vaso",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 367,
+     "n_neg": 157,
+     "exhaustividad": 0.773841961852861,
+     "alarmas": 0.01910828025477707,
+     "errores_posicion": 0.029850746268656716
+    },
+    "localizacion": {
+     "n_pos": 367,
+     "n_neg": 157,
+     "exhaustividad": 0.6021798365122616,
+     "alarmas": 0.006369426751592357,
+     "errores_posicion": 0.020895522388059702
+    },
+    "comun": {
+     "n_pos": 367,
+     "n_neg": 157,
+     "exhaustividad": 0.335149863760218,
+     "alarmas": 0.0,
+     "errores_posicion": 0.014925373134328358
+    }
+   },
+   "vela": {
+    "nombre": "vela",
+    "umbral": 0.1,
+    "calibrado": {
+     "n_pos": 203,
+     "n_neg": 179,
+     "exhaustividad": 0.5270935960591133,
+     "alarmas": 0.00558659217877095,
+     "errores_posicion": 0.16753926701570682
+    },
+    "localizacion": {
+     "n_pos": 203,
+     "n_neg": 179,
+     "exhaustividad": 0.4876847290640394,
+     "alarmas": 0.0,
+     "errores_posicion": 0.13612565445026178
+    },
+    "comun": {
+     "n_pos": 203,
+     "n_neg": 179,
+     "exhaustividad": 0.4088669950738916,
+     "alarmas": 0.0,
+     "errores_posicion": 0.10471204188481675
+    }
+   },
+   "ventilador": {
+    "nombre": "ventilador",
+    "umbral": 0.255,
+    "calibrado": {
+     "n_pos": 137,
+     "n_neg": 161,
+     "exhaustividad": 0.4744525547445255,
+     "alarmas": 0.006211180124223602,
+     "errores_posicion": 0.05925925925925926
+    },
+    "localizacion": {
+     "n_pos": 137,
+     "n_neg": 161,
+     "exhaustividad": 0.35036496350364965,
+     "alarmas": 0.006211180124223602,
+     "errores_posicion": 0.037037037037037035
+    },
+    "comun": {
+     "n_pos": 137,
+     "n_neg": 161,
+     "exhaustividad": 0.4744525547445255,
+     "alarmas": 0.006211180124223602,
+     "errores_posicion": 0.05925925925925926
+    }
+   },
+   "zapato": {
+    "nombre": "zapato",
+    "umbral": 0.13,
+    "calibrado": {
+     "n_pos": 373,
+     "n_neg": 152,
+     "exhaustividad": 0.4075067024128686,
+     "alarmas": 0.006578947368421052,
+     "errores_posicion": 0.009404388714733543
+    },
+    "localizacion": {
+     "n_pos": 373,
+     "n_neg": 152,
+     "exhaustividad": 0.225201072386059,
+     "alarmas": 0.0,
+     "errores_posicion": 0.006269592476489028
+    },
+    "comun": {
+     "n_pos": 373,
+     "n_neg": 152,
+     "exhaustividad": 0.14745308310991956,
+     "alarmas": 0.0,
+     "errores_posicion": 0.006269592476489028
+    }
+   }
+  },
+  "resumen": {
+   "calibrado": {
+    "exhaustividad": 0.5596679658140248,
+    "alarmas": 0.01639296958663172,
+    "errores_posicion": 0.10178144061135119,
+    "objetos_con_alarmas_sobre_2": 35
+   },
+   "localizacion": {
+    "exhaustividad": 0.48433018107681186,
+    "alarmas": 0.009069716603371874,
+    "errores_posicion": 0.07648382788736348,
+    "objetos_con_alarmas_sobre_2": 11
+   },
+   "comun": {
+    "exhaustividad": 0.49402461225083244,
+    "alarmas": 0.013876971907987265,
+    "errores_posicion": 0.08281798452745363,
+    "objetos_con_alarmas_sobre_2": 25
+   }
+  },
+  "n_objetos": 114,
+  "imagenes": 59406
+ },
+ "orbit": {
+  "objetos": {
+   "auriculares": {
+    "videos": 65,
+    "personas": 28,
+    "fotogramas": 27064,
+    "exhaustividad_fotograma": 0.03940679585674426,
+    "errores_posicion_fotograma": 0.08760463249627336,
+    "alarmas_fotograma": 0.003329633740288568,
+    "fotogramas_ausentes": 901,
+    "exhaustividad_confirmada": 0.030424645491724956,
+    "confirmados_en_otro_sitio": 0.06144694058527934,
+    "videos_localizados": 0.15384615384615385,
+    "videos_primera_erronea": 0.18461538461538463,
+    "mediana_segundos_hasta_localizar": 5.416666666666666,
+    "nombre": "auriculares",
+    "umbral": 0.1
+   },
+   "botella": {
+    "videos": 7,
+    "personas": 5,
+    "fotogramas": 2532,
+    "exhaustividad_fotograma": 0.3419386264003897,
+    "errores_posicion_fotograma": 0.2800779347296639,
+    "alarmas_fotograma": 0.7160751565762005,
+    "fotogramas_ausentes": 479,
+    "exhaustividad_confirmada": 0.0,
+    "confirmados_en_otro_sitio": 0.0,
+    "videos_localizados": 0.0,
+    "videos_primera_erronea": 0.0,
+    "mediana_segundos_hasta_localizar": null,
+    "nombre": "botella",
+    "umbral": 0.655
+   },
+   "cartera": {
+    "videos": 53,
+    "personas": 21,
+    "fotogramas": 20342,
+    "exhaustividad_fotograma": 0.2311658845975352,
+    "errores_posicion_fotograma": 0.015263239313154231,
+    "alarmas_fotograma": 0.04847207586933614,
+    "fotogramas_ausentes": 949,
+    "exhaustividad_confirmada": 0.1980095910895684,
+    "confirmados_en_otro_sitio": 0.00678399370760004,
+    "videos_localizados": 0.32075471698113206,
+    "videos_primera_erronea": 0.018867924528301886,
+    "mediana_segundos_hasta_localizar": 2.3,
+    "nombre": "cartera",
+    "umbral": 0.245
+   },
+   "cojin": {
+    "videos": 1,
+    "personas": 1,
+    "fotogramas": 569,
+    "exhaustividad_fotograma": 0.24253075571177504,
+    "errores_posicion_fotograma": 0.040421792618629174,
+    "alarmas_fotograma": null,
+    "fotogramas_ausentes": 0,
+    "exhaustividad_confirmada": 0.0017574692442882249,
+    "confirmados_en_otro_sitio": 0.01054481546572935,
+    "videos_localizados": 1.0,
+    "videos_primera_erronea": 1.0,
+    "mediana_segundos_hasta_localizar": 9.1,
+    "nombre": "cojín",
+    "umbral": 0.1
+   },
+   "gafas": {
+    "videos": 12,
+    "personas": 7,
+    "fotogramas": 6242,
+    "exhaustividad_fotograma": 0.07029517147244498,
+    "errores_posicion_fotograma": 0.03344139225388159,
+    "alarmas_fotograma": 0.0,
+    "fotogramas_ausentes": 381,
+    "exhaustividad_confirmada": 0.04282545640675653,
+    "confirmados_en_otro_sitio": 0.027074655559115667,
+    "videos_localizados": 0.4166666666666667,
+    "videos_primera_erronea": 0.08333333333333333,
+    "mediana_segundos_hasta_localizar": 0.16666666666666666,
+    "nombre": "gafas",
+    "umbral": 0.41
+   },
+   "gafas_sol": {
+    "videos": 25,
+    "personas": 12,
+    "fotogramas": 14892,
+    "exhaustividad_fotograma": 0.1487547374120195,
+    "errores_posicion_fotograma": 0.0004060638873849486,
+    "alarmas_fotograma": 0.0,
+    "fotogramas_ausentes": 116,
+    "exhaustividad_confirmada": 0.11051705468327017,
+    "confirmados_en_otro_sitio": 0.0,
+    "videos_localizados": 0.52,
+    "videos_primera_erronea": 0.0,
+    "mediana_segundos_hasta_localizar": 1.8333333333333333,
+    "nombre": "gafas de sol",
+    "umbral": 0.1
+   },
+   "llaves": {
+    "videos": 60,
+    "personas": 31,
+    "fotogramas": 21519,
+    "exhaustividad_fotograma": 0.22990148537593794,
+    "errores_posicion_fotograma": 0.08963299474248379,
+    "alarmas_fotograma": 0.07572614107883817,
+    "fotogramas_ausentes": 1928,
+    "exhaustividad_confirmada": 0.16834260629881068,
+    "confirmados_en_otro_sitio": 0.036851154793438354,
+    "videos_localizados": 0.5833333333333334,
+    "videos_primera_erronea": 0.13333333333333333,
+    "mediana_segundos_hasta_localizar": 4.166666666666667,
+    "nombre": "llaves",
+    "umbral": 0.115
+   },
+   "mando": {
+    "videos": 55,
+    "personas": 27,
+    "fotogramas": 20872,
+    "exhaustividad_fotograma": 0.4466987620357634,
+    "errores_posicion_fotograma": 0.16948319905678916,
+    "alarmas_fotograma": 0.003875968992248062,
+    "fotogramas_ausentes": 516,
+    "exhaustividad_confirmada": 0.3966889369227746,
+    "confirmados_en_otro_sitio": 0.1569087773093139,
+    "videos_localizados": 0.7636363636363637,
+    "videos_primera_erronea": 0.2,
+    "mediana_segundos_hasta_localizar": 0.9333333333333333,
+    "nombre": "mando",
+    "umbral": 0.21
+   },
+   "mochila": {
+    "videos": 23,
+    "personas": 9,
+    "fotogramas": 6602,
+    "exhaustividad_fotograma": 0.12192463407038306,
+    "errores_posicion_fotograma": 0.015260043600124572,
+    "alarmas_fotograma": 0.0,
+    "fotogramas_ausentes": 180,
+    "exhaustividad_confirmada": 0.06493304266583619,
+    "confirmados_en_otro_sitio": 0.004695546803998789,
+    "videos_localizados": 0.30434782608695654,
+    "videos_primera_erronea": 0.08695652173913043,
+    "mediana_segundos_hasta_localizar": 5.233333333333333,
+    "nombre": "mochila",
+    "umbral": 0.315
+   },
+   "movil": {
+    "videos": 27,
+    "personas": 13,
+    "fotogramas": 9013,
+    "exhaustividad_fotograma": 0.24656096992305898,
+    "errores_posicion_fotograma": 0.0032641641408253674,
+    "alarmas_fotograma": 0.013793103448275862,
+    "fotogramas_ausentes": 435,
+    "exhaustividad_confirmada": 0.20715784565166706,
+    "confirmados_en_otro_sitio": 0.0007766559414179519,
+    "videos_localizados": 0.3333333333333333,
+    "videos_primera_erronea": 0.0,
+    "mediana_segundos_hasta_localizar": 2.033333333333333,
+    "nombre": "móvil",
+    "umbral": 0.145
+   },
+   "portatil": {
+    "videos": 2,
+    "personas": 1,
+    "fotogramas": 1199,
+    "exhaustividad_fotograma": 0.6666666666666666,
+    "errores_posicion_fotograma": 0.010178117048346057,
+    "alarmas_fotograma": 0.0,
+    "fotogramas_ausentes": 20,
+    "exhaustividad_confirmada": 0.6191687871077184,
+    "confirmados_en_otro_sitio": 0.006672226855713094,
+    "videos_localizados": 1.0,
+    "videos_primera_erronea": 0.0,
+    "mediana_segundos_hasta_localizar": 1.7166666666666666,
+    "nombre": "portátil",
+    "umbral": 0.25
+   },
+   "raton": {
+    "videos": 3,
+    "personas": 2,
+    "fotogramas": 1209,
+    "exhaustividad_fotograma": 0.5183639398998331,
+    "errores_posicion_fotograma": 0.015025041736227046,
+    "alarmas_fotograma": 0.0,
+    "fotogramas_ausentes": 11,
+    "exhaustividad_confirmada": 0.4290484140233723,
+    "confirmados_en_otro_sitio": 0.01488833746898263,
+    "videos_localizados": 1.0,
+    "videos_primera_erronea": 0.0,
+    "mediana_segundos_hasta_localizar": 0.13333333333333333,
+    "nombre": "ratón",
+    "umbral": 0.115
+   },
+   "taza": {
+    "videos": 20,
+    "personas": 13,
+    "fotogramas": 8784,
+    "exhaustividad_fotograma": 0.36877747415943923,
+    "errores_posicion_fotograma": 0.06296780325531662,
+    "alarmas_fotograma": 0.01907356948228883,
+    "fotogramas_ausentes": 367,
+    "exhaustividad_confirmada": 0.30687893548770345,
+    "confirmados_en_otro_sitio": 0.05737704918032787,
+    "videos_localizados": 0.6,
+    "videos_primera_erronea": 0.1,
+    "mediana_segundos_hasta_localizar": 2.8166666666666664,
+    "nombre": "taza",
+    "umbral": 0.565
+   },
+   "zapato": {
+    "videos": 12,
+    "personas": 7,
+    "fotogramas": 5018,
+    "exhaustividad_fotograma": 0.09738869863013698,
+    "errores_posicion_fotograma": 0.2089041095890411,
+    "alarmas_fotograma": 0.02023121387283237,
+    "fotogramas_ausentes": 346,
+    "exhaustividad_confirmada": 0.08047945205479452,
+    "confirmados_en_otro_sitio": 0.17855719410123555,
+    "videos_localizados": 0.5,
+    "videos_primera_erronea": 0.25,
+    "mediana_segundos_hasta_localizar": 1.35,
+    "nombre": "zapato",
+    "umbral": 0.13
+   }
+  },
+  "total": {
+   "videos": 365,
+   "personas": 59,
+   "fotogramas": 145857,
+   "exhaustividad_fotograma": 0.2185264458298618,
+   "errores_posicion_fotograma": 0.0736633435803143,
+   "alarmas_fotograma": 0.08447729672650475,
+   "fotogramas_ausentes": 6629,
+   "exhaustividad_confirmada": 0.17446921596230644,
+   "confirmados_en_otro_sitio": 0.05147507490213017,
+   "videos_localizados": 0.4438356164383562,
+   "videos_primera_erronea": 0.11232876712328767,
+   "mediana_segundos_hasta_localizar": 2.2
+  }
+ }
+}
