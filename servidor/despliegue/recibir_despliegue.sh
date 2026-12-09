@@ -8,6 +8,8 @@
 # se usa como identificador de la versión. A mano se llama con ese identificador como argumento.
 # Copia la base de datos antes y, si la versión nueva no arranca, vuelve a los ficheros de la
 # anterior. Las migraciones no se deshacen solas: para eso está la copia (restaurar_copia.sh).
+# Cada despliegue deja una línea en despliegues.jsonl (versión, horas y resultado: ok, revertido
+# o fallo), que el panel de administración muestra (A07).
 set -euo pipefail
 
 VERSION="${1:-${SSH_ORIGINAL_COMMAND:-}}"
@@ -18,8 +20,23 @@ MAXIMO=$((20 * 1024 * 1024))
 exec 9>"$HOME/.despliegue.lock"
 flock -n 9 || { echo "Ya hay un despliegue en marcha." >&2; exit 1; }
 
+ESTADO="${ESTADO_PLATAFORMA:-/var/lib/plataforma/estado}"
+EMPEZO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+ANTERIOR="$(cat "$PLATAFORMA/VERSION" 2>/dev/null || true)"
+[[ "$ANTERIOR" =~ ^[0-9a-f]{40}$ ]] || ANTERIOR=""
+RESULTADO=""   # vacío: aún no ha empezado a cambiar nada y no se apunta
+anotar() {
+	[[ -n "$RESULTADO" && -d "$ESTADO" && -w "$ESTADO" ]] || return 0
+	printf '{"version":"%s","anterior":"%s","inicio":"%s","fin":"%s","resultado":"%s"}\n' \
+		"$VERSION" "$ANTERIOR" "$EMPEZO" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RESULTADO" \
+		>>"$ESTADO/despliegues.jsonl"
+	tail -n 200 "$ESTADO/despliegues.jsonl" >"$ESTADO/despliegues.jsonl.nuevo" \
+		&& mv "$ESTADO/despliegues.jsonl.nuevo" "$ESTADO/despliegues.jsonl"
+	chmod 644 "$ESTADO/despliegues.jsonl"
+}
+
 TRABAJO="$(mktemp -d)"
-trap 'rm -rf "$TRABAJO"' EXIT
+trap 'rm -rf "$TRABAJO"; anotar' EXIT
 mkdir "$TRABAJO/nueva" "$TRABAJO/anterior"
 head -c $((MAXIMO + 1)) >"$TRABAJO/version.tgz"
 [[ $(stat -c %s "$TRABAJO/version.tgz") -le $MAXIMO ]] || { echo "Paquete demasiado grande." >&2; exit 1; }
@@ -49,8 +66,9 @@ arrancar() {
 		&& compose restart caddy grafana && compose up -d --wait --wait-timeout 120 && estable
 }
 
+RESULTADO=fallo
 if [[ -n "$(compose ps --status running -q postgres 2>/dev/null)" ]]; then
-	bash "$PLATAFORMA/despliegue/copia_seguridad.sh" "$PLATAFORMA" /var/backups/plataforma
+	ORIGEN_COPIA=despliegue bash "$PLATAFORMA/despliegue/copia_seguridad.sh" "$PLATAFORMA" /var/backups/plataforma
 fi
 rsync -rlt --exclude='/.env' --exclude='/VERSION' "$PLATAFORMA/" "$TRABAJO/anterior/"
 sincronizar "$TRABAJO/nueva"
@@ -59,11 +77,12 @@ if ! arrancar; then
 	if [[ -f "$PLATAFORMA/VERSION" ]]; then
 		echo "Se vuelve a la $(cat "$PLATAFORMA/VERSION")." >&2
 		sincronizar "$TRABAJO/anterior"
-		arrancar || echo "La versión anterior tampoco arranca: revisar a mano." >&2
+		if arrancar; then RESULTADO=revertido; else echo "La versión anterior tampoco arranca: revisar a mano." >&2; fi
 	fi
 	exit 1
 fi
 echo "$VERSION" >"$PLATAFORMA/VERSION"
+RESULTADO=ok
 docker image prune -f >/dev/null
 compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo "Desplegada la versión $VERSION."

@@ -71,6 +71,7 @@ ACCIONES_AUDITADAS = (
     "metricas_cerrar",
     "metricas_abrir",
     "configuracion_app",
+    "copia_pedir",
 )
 # Las tres «app_…» son la configuración remota que lee la app (A08).
 CLAVES_CONFIGURACION = (

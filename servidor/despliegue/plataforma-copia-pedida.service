@@ -1,0 +1,18 @@
+# TFG — Grado en Ingeniería Informática, UNIR (Universidad Internacional de La Rioja)
+# Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only
+#
+# Copia de la base de datos pedida desde el panel (A07): la misma copia_seguridad.sh de cada
+# noche. La petición se borra siempre antes de empezar y su contenido no se lee. Si ya hay una
+# copia de los últimos cinco minutos no se hace otra: aunque el panel pidiera copias sin parar,
+# no llenaría el disco.
+[Unit]
+Description=Copia de seguridad de la plataforma del TFG pedida desde el panel
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=@USUARIO@
+Environment=ORIGEN_COPIA=panel
+ExecCondition=/bin/sh -c 'rm -f /var/lib/plataforma/peticiones/copia; test -z "$$(find /var/backups/plataforma -maxdepth 1 -name "plataforma-*.dump" -mmin -5)"'
+ExecStart=/bin/bash /home/@USUARIO@/plataforma/despliegue/copia_seguridad.sh /home/@USUARIO@/plataforma /var/backups/plataforma

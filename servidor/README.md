@@ -605,6 +605,45 @@ autenticación y los códigos de recuperación, que solo se muestran una vez. Ot
   Cloudflare. Quien conozca el usuario puede provocar el bloqueo de 15 min con 5 fallos (se
   deshace con `consola desbloquear`).
 
+## Operaciones (A07)
+
+Página `/admin/operaciones` (`plataforma/admin/operaciones.py`). El panel sigue sin poder ejecutar
+nada en la máquina: no tiene el socket de Docker ni el usuario propietario de la base de datos.
+Lee lo que apuntan los scripts del servidor y, para lo único que pide, deja un fichero vacío.
+
+- **Copias de seguridad:** lista de las copias guardadas con su origen (nocturna, antes de un
+  despliegue, pedida desde el panel, a mano) y el resultado de su restauración de prueba.
+  `copia_seguridad.sh` restaura cada copia en una base de datos de usar y tirar
+  (`comprobacion_copia`), comprueba que tiene las mismas tablas que la real, la borra y apunta
+  una línea en `/var/lib/plataforma/estado/copias.jsonl`. Si la restauración de prueba falla, la
+  copia se conserva y la línea lo dice. Las copias no se descargan desde el panel.
+- **Hacer una copia ahora:** el panel crea `/var/lib/plataforma/peticiones/copia` (vacío) y
+  `plataforma-copia-pedida.path` lanza la misma `copia_seguridad.sh` al verlo. La petición se
+  audita (`copia_pedir`, migración 0008). Como mucho una copia cada cinco minutos, comprobado en
+  el panel y otra vez en la unidad de systemd.
+- **Despliegues:** `recibir_despliegue.sh` apunta en `despliegues.jsonl` la versión, la anterior,
+  las horas y el resultado (`ok`, `revertido` si volvió a la versión anterior, `fallo`). Una
+  llamada rechazada (versión no válida, paquete que no es) no se apunta.
+- **Recepción de métricas:** el mismo interruptor en caliente de Inicio.
+- **Simulación de la purga:** cuenta lo que borraría `purgar_metricas.sh` (instalaciones,
+  búsquedas, eventos y copias que se sustituirían), lo que se conservaría y los resultados
+  agregados que quedarían, y avisa de lo pendiente (búsquedas sospechosas sin revisar, evaluación
+  sin completar). Solo lee: el usuario `panel_admin` no puede vaciar esas tablas. La purga de
+  verdad sigue siendo por consola.
+
+Inicio avisa si la última copia falló o no superó la restauración de prueba, si el último
+despliegue falló y si una copia pedida lleva más de tres minutos sin atender.
+
+Las dos carpetas y las unidades las crea, una vez, `sudo bash despliegue/instalar_operaciones.sh`
+(antes de desplegar la versión que monta las carpetas). En el VPS el panel monta `estado` en solo
+lectura y `peticiones` en escritura; en local no hay ninguna de las dos y la página lo dice.
+
+Limitaciones: los historiales guardan las últimas 200 líneas y empiezan el día en que se instaló
+(las copias anteriores salen «sin datos»); la restauración de prueba comprueba que la copia se
+restaura entera y el número de tablas, no compara los datos fila a fila; quien tome el control del
+panel puede pedir copias (una cada cinco minutos), nada más; la simulación no incluye las latencias
+por etapa que sí guarda el fichero de agregados de la purga.
+
 ## Registros, seguridad y configuración remota (A05, A06, A08)
 
 ### Registro estructurado

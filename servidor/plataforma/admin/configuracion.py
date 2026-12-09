@@ -34,6 +34,10 @@ class AjustesAdmin:
     url_loki: str = ""  # almacén de registros (A05); vacío = sin visor de registros
     dominio: str = ""
     dir_copias: str = ""
+    # Historiales de copias y de despliegues que escriben los scripts del servidor (A07).
+    dir_estado: str = ""
+    # Única carpeta de la máquina en la que el panel escribe: la petición de una copia.
+    dir_peticiones: str = ""
     objetivo_busquedas: int = 60  # OE9
     # Ruta bajo la que se publica detrás de Caddy («/admin»); vacío = en la raíz.
     prefijo: str = ""
@@ -72,6 +76,8 @@ class AjustesAdmin:
             url_loki=e("ADMIN_URL_LOKI", ""),
             dominio=e("DOMINIO", ""),
             dir_copias=e("ADMIN_DIR_COPIAS", ""),
+            dir_estado=e("ADMIN_DIR_ESTADO", ""),
+            dir_peticiones=e("ADMIN_DIR_PETICIONES", ""),
             prefijo=e("ADMIN_PREFIJO", ""),
             zona=e("ADMIN_ZONA", "Europe/Madrid"),
         )

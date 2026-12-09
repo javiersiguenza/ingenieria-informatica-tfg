@@ -69,8 +69,14 @@ services:
     user: "${UID_COPIAS:-1000}:${GID_COPIAS:-1000}"
     environment:
       ADMIN_DIR_COPIAS: /copias
+      ADMIN_DIR_ESTADO: /estado
+      ADMIN_DIR_PETICIONES: /peticiones
     volumes:
       - /var/backups/plataforma:/copias:ro
+      # Historial de copias y despliegues, y la carpeta donde el panel pide una copia: lo único
+      # de la máquina en lo que escribe (instalar_operaciones.sh las crea).
+      - /var/lib/plataforma/estado:/estado:ro
+      - /var/lib/plataforma/peticiones:/peticiones
 
 networks:
   frontal:

@@ -1,0 +1,157 @@
+{# TFG — Grado en Ingeniería Informática, UNIR · Autor: Javier Sigüenza · SPDX-License-Identifier: AGPL-3.0-only #}
+{% extends "base.html" %}
+{% from "_macros.html" import icono, critica with context %}
+{% block titulo %}Operaciones{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Operaciones</h1>
+  <p class="subtitulo">Copias de seguridad, despliegues, recepción de métricas y cierre de la evaluación. El panel no ejecuta nada en el servidor: lee lo que apuntan sus scripts.</p></div>
+</header>
+
+<section class="tarjeta" id="copias">
+  <h2>Copias de seguridad</h2>
+  {% if ultima %}
+  <p>Última:
+    {% if ultima.resultado == "ok" %}<span class="pastilla menta">{{ icono("ok") }}Hecha</span>{% else %}<span class="pastilla coral">{{ icono("caido") }}Falló</span>{% endif %}
+    {{ ultima.fecha | hace }} · {{ origenes[ultima.origen] | lower }} ·
+    restauración de prueba:
+    {% if ultima.restauracion == "ok" %}<span class="pastilla menta">{{ icono("ok") }}Correcta, {{ ultima.tablas }} tablas</span>
+    {% elif ultima.restauracion == "fallo" %}<span class="pastilla coral">{{ icono("caido") }}Falló</span>
+    {% else %}<span class="pastilla gris">{{ icono("sin_vigilar") }}No se hizo</span>{% endif %}
+  </p>
+  {% elif sin_historial %}
+  <p class="nota">Este servidor no guarda el historial de las copias.</p>
+  {% else %}
+  <p class="nota">Aún no hay ninguna copia en el historial: se apunta desde la próxima.</p>
+  {% endif %}
+  {% if ficheros is none %}
+  <p class="vacio">El panel no tiene acceso a la carpeta de las copias.</p>
+  {% elif ficheros %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Copia</th><th scope="col">Fecha</th><th scope="col">Tamaño</th><th scope="col">Origen</th><th scope="col">Restauración de prueba</th></tr></thead>
+    <tbody>
+    {% for f in ficheros %}
+      {% set h = por_fichero.get(f.nombre) %}
+      <tr>
+        <td><code>{{ f.nombre }}</code></td><td>{{ f.fecha | fecha }}</td><td class="num">{{ f.bytes | bytes }}</td>
+        <td>{{ origenes[h.origen] if h else "—" }}</td>
+        <td>{% if not h %}<span class="tenue">Sin datos</span>
+            {% elif h.restauracion == "ok" %}<span class="pastilla menta">{{ icono("ok") }}Correcta</span> <span class="tenue">{{ h.tablas }} tablas, {{ h.segundos }} s</span>
+            {% elif h.restauracion == "fallo" %}<span class="pastilla coral">{{ icono("caido") }}Falló</span>
+            {% else %}<span class="pastilla gris">{{ icono("sin_vigilar") }}No se hizo</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">{{ ficheros | length }} copias guardadas (se conservan 14 días). No se descargan desde el panel: para traerlas al Mac, <code>traer_copias.sh</code>.</p>
+  {% else %}
+  <p class="vacio">No hay ninguna copia guardada.</p>
+  {% endif %}
+  {% if fallidas %}
+  <p class="aviso mal">{{ icono("peligro") }}Intentos fallidos recientes: {% for c in fallidas %}{{ c.fecha | fecha }} ({{ origenes[c.origen] | lower }}){{ ", " if not loop.last }}{% endfor %}.</p>
+  {% endif %}
+  {% if pedida %}
+  <p><span class="pastilla ambar">{{ icono("atencion") }}Copia pedida</span> {{ pedida | hace }}. Tarda unos segundos: recarga la página.</p>
+  {% elif se_puede_pedir %}
+  <form method="post" action="{{ P }}/operaciones/copia">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="boton boton-primario">{{ icono("descargar") }}Hacer una copia ahora</button>
+  </form>
+  {% else %}
+  <p class="nota">En este servidor las copias no se pueden pedir desde el panel.</p>
+  {% endif %}
+</section>
+
+<section class="tarjeta" id="despliegues">
+  <h2>Despliegues</h2>
+  {% if despliegues is none %}
+  <p class="nota">Este servidor no guarda el historial de los despliegues.</p>
+  {% elif despliegues %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Versión</th><th scope="col">Anterior</th><th scope="col">Cuándo</th><th scope="col">Duración</th><th scope="col">Resultado</th></tr></thead>
+    <tbody>
+    {% for d in despliegues %}
+      <tr>
+        <td><code title="{{ d.version }}">{{ d.version[:7] }}</code></td>
+        <td>{% if d.anterior %}<code title="{{ d.anterior }}">{{ d.anterior[:7] }}</code>{% else %}—{% endif %}</td>
+        <td>{{ d.fin | fecha }}</td><td class="num">{{ d.segundos }} s</td>
+        <td>{% if d.resultado == "ok" %}<span class="pastilla menta">{{ icono("ok") }}Desplegada</span>
+            {% elif d.resultado == "revertido" %}<span class="pastilla ambar">{{ icono("atencion") }}Falló: se volvió a la anterior</span>
+            {% else %}<span class="pastilla coral">{{ icono("caido") }}Falló</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">La versión es el commit del repositorio. Antes de cada despliegue se hace una copia de la base de datos.</p>
+  {% else %}
+  <p class="nota">Aún no hay ningún despliegue en el historial: se apunta desde el próximo.</p>
+  {% endif %}
+</section>
+
+<section class="tarjeta" id="recepcion">
+  <h2>Recepción de métricas</h2>
+  {% if cerrada %}
+    <p><span class="pastilla coral">{{ icono("caido") }}Cerrada</span> La API responde 503 a la app y no registra instalaciones nuevas.</p>
+    {{ critica(P ~ "/recepcion", "Abrir la recepción", "Abrir", csrf, ocultos={"volver": "operaciones"}) }}
+  {% else %}
+    <p><span class="pastilla menta">{{ icono("ok") }}Abierta</span> La app puede enviar lotes de métricas.</p>
+    {{ critica(P ~ "/recepcion", "Cerrar la recepción (fin de la evaluación)", "Cerrar", csrf, peligro=True, ocultos={"cerrar": "1", "volver": "operaciones"}) }}
+  {% endif %}
+  <p class="nota">Se cambia en caliente, sin reiniciar la API. La variable <code>METRICAS_CERRADAS</code> del servidor la cierra también, y esa solo se cambia por consola.</p>
+</section>
+
+<section class="tarjeta" id="purga">
+  <h2>Cierre de la evaluación: simulación de la purga</h2>
+  <p class="nota">Lo que pasaría si se purgase ahora. Aquí no se borra nada: este panel no tiene permiso para hacerlo.</p>
+  <div class="rejilla dos">
+    <div class="tabla-caja">
+    <table>
+      <thead><tr><th scope="col">Se borraría</th><th scope="col">Filas</th></tr></thead>
+      <tbody>
+      {% for nombre, n in purga.se_borra %}<tr><td>{{ nombre }}</td><td class="num">{{ n | num }}</td></tr>{% endfor %}
+      {% if purga.copias is not none %}<tr><td>Copias de seguridad con métricas, sustituidas por una nueva</td><td class="num">{{ purga.copias }}</td></tr>{% endif %}
+      </tbody>
+    </table>
+    </div>
+    <div class="tabla-caja">
+    <table>
+      <thead><tr><th scope="col">Se conservaría</th><th scope="col">Filas</th></tr></thead>
+      <tbody>
+      {% for nombre, n in purga.se_conserva %}<tr><td>{{ nombre }}</td><td class="num">{{ n | num }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="tarjeta" id="agregados">
+  <h2>Lo que quedaría de las métricas: resultados agregados</h2>
+  <p class="nota">Por escenario y resultado, sin identificadores, fechas ni objeto buscado. {% if purga.apartadas %}Las {{ purga.apartadas }} búsquedas apartadas del análisis no entran. {% endif %}El fichero que guarda la purga añade las latencias por etapa.</p>
+  {% if purga.agregados %}
+  <div class="tabla-caja">
+  <table>
+    <thead><tr><th scope="col">Escenario</th><th scope="col">Resultado</th><th scope="col">Búsquedas</th><th scope="col">Duración media</th><th scope="col">Mediana</th><th scope="col">Máxima</th></tr></thead>
+    <tbody>
+    {% for a in purga.agregados %}
+      <tr><td>{{ a.escenario }}</td><td>{{ a.resultado }}</td><td class="num">{{ a.n }}</td>
+          <td class="num">{{ (a.media / 1000) | num(1) }} s</td><td class="num">{{ (a.mediana / 1000) | num(1) }} s</td><td class="num">{{ (a.maximo / 1000) | num(1) }} s</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="vacio">No hay búsquedas: no quedaría ningún resultado.</p>{% endif %}
+  {% for texto in purga.pendientes %}
+  <p class="alerta atencion en-tarjeta">{{ icono("atencion") }}{{ texto }}</p>
+  {% endfor %}
+  <h3 class="paso-titulo">Cuando los resultados estén analizados</h3>
+  <ol class="pasos">
+    <li>Exportar la evaluación desde <a class="enlace" href="{{ P }}/evaluacion">Evaluación</a> y guardar el fichero fuera del servidor.</li>
+    <li>En el servidor, por consola: <code>cd ~/plataforma &amp;&amp; bash despliegue/purgar_metricas.sh</code>. Cierra la recepción, guarda los agregados, borra las métricas y sustituye las copias. Pide confirmación y no se puede deshacer.</li>
+    <li>En el Mac: <code>traer_copias.sh</code>, que borra allí las copias anteriores.</li>
+  </ol>
+</section>
+{% endblock %}

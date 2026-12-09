@@ -83,6 +83,9 @@ main:focus { outline: none; }
 .alerta.peligro { background: var(--coral-suave); color: var(--coral); border: 1px solid rgba(255, 122, 110, .4); }
 .alerta.atencion { background: var(--ambar-suave); color: var(--ambar); border: 1px solid rgba(255, 210, 63, .35); }
 .alerta.todo-bien { background: var(--menta-suave); color: var(--menta); border: 1px solid rgba(61, 220, 180, .35); }
+.alerta.en-tarjeta { margin-top: 1rem; }
+.paso-titulo { margin: 1.5rem 0 .6rem; }
+.pasos { margin: 0; padding-left: 1.3rem; display: grid; gap: .5rem; }
 .aviso { display: flex; gap: .6rem; align-items: center; margin: 0; padding: .8rem 1rem; border-radius: 12px; font-weight: 600; }
 .aviso.ok { background: var(--menta-suave); color: var(--menta); }
 .aviso.mal { background: var(--coral-suave); color: var(--coral); }

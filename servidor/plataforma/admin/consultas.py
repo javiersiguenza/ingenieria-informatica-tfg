@@ -134,6 +134,8 @@ ACCIONES_LEGIBLES = {
     "evaluacion_exportar": "exportó la evaluación",
     "metricas_cerrar": "cerró la recepción de métricas",
     "metricas_abrir": "abrió la recepción de métricas",
+    "configuracion_app": "cambió la configuración de la app",
+    "copia_pedir": "pidió una copia de seguridad",
 }
 RESULTADOS_LEGIBLES = {"encontrado": "encontrada", "tiempo": "tiempo agotado",
                        "cancelado": "cancelada"}

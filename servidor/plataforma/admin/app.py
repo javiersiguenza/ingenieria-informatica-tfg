@@ -20,6 +20,7 @@ from plataforma.admin import (
     acceso,
     consultas,
     observabilidad,
+    operaciones,
     rutas,
     seguridad,
     sistema,
@@ -137,6 +138,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     app.include_router(rutas.rutas)
     app.include_router(vivo.vivo)
     app.include_router(observabilidad.rutas)
+    app.include_router(operaciones.rutas)
 
     # ------------------------------------------------------------------------- acceso
 
@@ -264,7 +266,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
             "kpis": kpis,
             "cerrada": cerrada,
             "alertas": rutas.alertas(servicios, caducidad, recursos, copias, kpis, cerrada,
-                                     ajustes.dir_copias != ""),
+                                     ajustes.dir_copias != "") + operaciones.alertas(ajustes),
             "arranque": datetime.fromtimestamp(sistema.ARRANQUE, UTC),
         }
 
@@ -291,9 +293,10 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
     def cambiar_recepcion(request: Request, admin: Admin, datos: Formulario, bd: BD,
                           ajustes: Ajustes):
         cerrar = datos.get("cerrar") == "1"
+        destino = "/operaciones" if datos.get("volver") == "operaciones" else "/"
         error = rutas.confirmar(bd, ajustes, admin, datos)
         if error:
-            return volver("/", error=error)
+            return volver(destino, error=error)
         bd.execute(
             text("UPDATE configuracion SET valor = CAST(:v AS jsonb), modificado = now(), "
                  "modificado_por = :a WHERE clave = 'metricas_cerradas'"),
@@ -302,7 +305,7 @@ def crear_app(ajustes: AjustesAdmin | None = None, motor: Engine | None = None) 
         rutas.auditar_accion(bd, request, admin, "metricas_cerrar" if cerrar else
                              "metricas_abrir", motivo=datos.get("motivo"))
         bd.commit()
-        return volver("/", aviso="metricas_cerradas" if cerrar else "metricas_abiertas")
+        return volver(destino, aviso="metricas_cerradas" if cerrar else "metricas_abiertas")
 
     @app.get("/buscar", response_class=HTMLResponse)
     def buscar(request: Request, admin: Admin, bd: BD, q: str = ""):

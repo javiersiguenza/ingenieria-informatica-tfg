@@ -10,10 +10,11 @@ Actions pasa las pruebas y, si salen bien, despliega (`.github/workflows/servido
 |---|---|---|
 | `preparar_vps.sh` | VPS, una vez, con `sudo` | Bastionado: SSH solo con clave y sin root, cortafuegos (22, 80, 443/tcp), actualizaciones de seguridad automáticas, Docker oficial, zona horaria |
 | `generar_env.sh` | VPS, una vez | `.env` con claves aleatorias generadas en la propia máquina; activa `compose.vps.yml` |
-| `recibir_despliegue.sh` | VPS (`/usr/local/bin`, de root) | Recibe la versión, copia la base de datos, sustituye los ficheros, arranca y, si falla, vuelve a la anterior. Es lo único que puede ejecutar la clave de GitHub. Si cambia, hay que reinstalarlo a mano |
+| `recibir_despliegue.sh` | VPS (`/usr/local/bin`, de root) | Recibe la versión, copia la base de datos, sustituye los ficheros, arranca y, si falla, vuelve a la anterior. Apunta cada despliegue en `despliegues.jsonl`. Es lo único que puede ejecutar la clave de GitHub. Si cambia, hay que reinstalarlo a mano |
 | `desplegar.sh` | Mac | Despliegue manual del último commit por el mismo receptor |
-| `copia_seguridad.sh` | VPS, cada noche | `pg_dump` comprobado con `pg_restore --list`; conserva 14 días |
+| `copia_seguridad.sh` | VPS, cada noche | `pg_dump` comprobado con `pg_restore --list` y restaurado de prueba en una base de datos aparte; apunta el resultado para el panel; conserva 14 días |
 | `plataforma-copia.service`, `.timer`, `instalar_copias.sh` | VPS, una vez | Temporizador de systemd de la copia (03:15) |
+| `instalar_operaciones.sh`, `plataforma-copia-pedida.path`, `.service` | VPS, una vez, con `sudo` | Carpetas `/var/lib/plataforma/estado` y `peticiones`, copia pedida desde el panel y `recibir_despliegue.sh` reinstalado (A07) |
 | `restaurar_copia.sh` | VPS, si hace falta | Restaura una copia (pide confirmación) |
 | `traer_copias.sh` | Mac, cuando se quiera | Segunda copia en el Mac, fuera de iCloud y del repositorio |
 | `solo_cloudflare.sh`, `solo-cloudflare.service` | VPS (`/usr/local/sbin`, systemd) | 80 y 443 solo desde las redes de Cloudflare; `abrir` lo deshace. Si cambian las redes: aquí y en el `Caddyfile`, y reinstalarlo a mano |

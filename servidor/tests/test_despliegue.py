@@ -137,9 +137,14 @@ def test_los_ajustes_del_vps_solo_tocan_la_red_de_caddy_los_registros_y_las_copi
     panel = vps["services"]["admin"]
     assert panel.pop("user") == "1000:1000"
     assert panel["environment"].pop("ADMIN_DIR_COPIAS") == "/copias"
+    assert panel["environment"].pop("ADMIN_DIR_ESTADO") == "/estado"
+    assert panel["environment"].pop("ADMIN_DIR_PETICIONES") == "/peticiones"
     montaje = panel.pop("volumes")
-    assert [(m["source"], m["target"], m["read_only"]) for m in montaje] == [
-        ("/var/backups/plataforma", "/copias", True)
+    # Solo escribe en la carpeta de peticiones (A07); copias e historiales, en solo lectura.
+    assert [(m["source"], m["target"], m.get("read_only", False)) for m in montaje] == [
+        ("/var/backups/plataforma", "/copias", True),
+        ("/var/lib/plataforma/estado", "/estado", True),
+        ("/var/lib/plataforma/peticiones", "/peticiones", False),
     ]
     for config in (base, vps):
         config.pop("x-registro", None)

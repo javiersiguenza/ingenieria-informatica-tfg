@@ -44,6 +44,7 @@ MENSAJES = {
     "metricas_cerradas": "Recepción de métricas cerrada.",
     "metricas_abiertas": "Recepción de métricas abierta.",
     "configuracion_guardada": "Configuración de la app guardada.",
+    "copia_pedida": "Copia pedida. Aparecerá en la lista en unos segundos: recarga la página.",
 }
 ERRORES = {
     "codigo": "Código de verificación incorrecto o ya usado. Espera al siguiente.",
@@ -55,6 +56,9 @@ ERRORES = {
     "motivo_exclusion": "Elige un motivo de la lista.",
     "mensaje_largo": "El aviso de mantenimiento no puede pasar de 200 caracteres.",
     "version": "La versión debe ser del tipo 1.2 o 1.2.3.",
+    "sin_peticiones": "Este servidor no admite pedir copias desde el panel.",
+    "copia_pendiente": "Ya hay una copia pedida que aún no se ha hecho.",
+    "copia_reciente": "Hay una copia de hace menos de cinco minutos.",
 }
 
 
