@@ -29,6 +29,11 @@ final class MedidorDeResistencia {
             print("[medida resistencia] «\(objeto)» no está en el diccionario"); return
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
+        // -SinComprobacion: la misma medición sin la comprobación con el modelo de visión, para
+        // separar lo que aporta al calentamiento. No toca lo guardado en Ajustes.
+        let comprobacionPrevia = coordinador.verificacionAutomatica
+        if ProcessInfo.processInfo.arguments.contains("-SinComprobacion") { coordinador.verificacionAutomatica = false }
+        defer { coordinador.verificacionAutomatica = comprobacionPrevia }
         // Los tramos no son intentos de la evaluación: se guardan sin escenario.
         let escenario = metricas.escenario
         metricas.elegirEscenario(nil)
@@ -38,7 +43,8 @@ final class MedidorDeResistencia {
         var informe = InformeDeResistencia(
             inicio: Date(), dispositivo: Self.modelo(), sistema: UIDevice.current.systemVersion,
             versionApp: "\(info?["CFBundleShortVersionString"] as? String ?? "0") (\(info?["CFBundleVersion"] as? String ?? "0"))",
-            objeto: objeto, segundosPorTramo: Self.segundosPorTramo)
+            objeto: objeto, segundosPorTramo: Self.segundosPorTramo,
+            comprobacionAutomatica: coordinador.verificacionAutomatica)
         let carpeta = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let inicio = RegistroDeMetricasLocal.segundosContinuos()
         print("[medida resistencia] \(informe.dispositivo) · iOS \(informe.sistema) · «\(objeto)» · \(minutos) min")

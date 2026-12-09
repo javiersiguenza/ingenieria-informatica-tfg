@@ -87,4 +87,16 @@ struct ResistenciaTests {
         let ultima = try #require(m.registro.ultimaSesion)
         #expect(try await m.almacen.todas().last?.id == ultima.id)
     }
+
+    @Test func elInformeDiceSiLaComprobacionEstabaActivadaYLeeLosAnteriores() throws {
+        let informe = InformeDeResistencia(inicio: Date(timeIntervalSince1970: 1_800_000_000), dispositivo: "iPhone15,3",
+                                           sistema: "27.2", versionApp: "1.0 (1)", objeto: "ratón",
+                                           segundosPorTramo: 60, comprobacionAutomatica: false)
+        let json = String(decoding: try informe.codificar(), as: UTF8.self)
+        #expect(json.contains("\"comprobacion_automatica\" : false"))
+        #expect(try InformeDeResistencia.decodificar(Data(json.utf8)).comprobacionAutomatica == false)
+        // Un informe anterior no lleva el campo.
+        let antiguo = json.replacingOccurrences(of: "\"comprobacion_automatica\" : false,", with: "")
+        #expect(try InformeDeResistencia.decodificar(Data(antiguo.utf8)).comprobacionAutomatica == nil)
+    }
 }

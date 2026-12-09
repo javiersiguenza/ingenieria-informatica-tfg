@@ -42,6 +42,10 @@ xcrun devicectl device process launch --console --terminate-existing --device <U
 xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.javiersiguenza.tfg.buscaobjetos --source Documents --destination evaluacion/v01/datos/
 ```
 
+Con `-SinComprobacion` al final de la orden, la misma medición se hace sin la comprobación con el
+modelo de visión (el informe lo anota en `comprobacion_automatica`), para separar lo que aporta al
+calentamiento.
+
 La medición usa la búsqueda real (detector, obstáculos, vibración, sonido, voz y la comprobación
 automática con el modelo de visión si está activada). Cada minuto termina una búsqueda como
 cancelada y empieza otra; se guardan sin escenario.

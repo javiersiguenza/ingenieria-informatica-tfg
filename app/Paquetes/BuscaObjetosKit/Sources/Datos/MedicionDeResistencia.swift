@@ -64,10 +64,13 @@ public struct InformeDeResistencia: Codable, Equatable, Sendable {
     public var versionApp: String
     public var objeto: String
     public var segundosPorTramo: Int
+    /// La comprobación con el modelo de visión al localizar estaba activada durante la medición;
+    /// nil en los informes anteriores a este campo (entonces lo estaba siempre).
+    public var comprobacionAutomatica: Bool?
     public var muestras: [MuestraDeResistencia]
 
     public init(inicio: Date, dispositivo: String, sistema: String, versionApp: String, objeto: String,
-                segundosPorTramo: Int, muestras: [MuestraDeResistencia] = []) {
+                segundosPorTramo: Int, comprobacionAutomatica: Bool? = nil, muestras: [MuestraDeResistencia] = []) {
         formato = Self.formatoActual
         self.inicio = inicio
         self.dispositivo = dispositivo
@@ -75,6 +78,7 @@ public struct InformeDeResistencia: Codable, Equatable, Sendable {
         self.versionApp = versionApp
         self.objeto = objeto
         self.segundosPorTramo = segundosPorTramo
+        self.comprobacionAutomatica = comprobacionAutomatica
         self.muestras = muestras
     }
 
@@ -82,6 +86,7 @@ public struct InformeDeResistencia: Codable, Equatable, Sendable {
         case formato, inicio, dispositivo, sistema, objeto, muestras
         case versionApp = "version_app"
         case segundosPorTramo = "segundos_por_tramo"
+        case comprobacionAutomatica = "comprobacion_automatica"
     }
 
     /// El estado térmico más grave de toda la medición.
