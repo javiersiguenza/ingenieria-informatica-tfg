@@ -31,7 +31,7 @@ Desarrollo) y **ningún escenario elegido** en Ajustes → Evaluación.
 3. Con el dispositivo desbloqueado y en la misma red que el Mac:
 
 ```bash
-xcrun devicectl device process launch --console --terminate-existing --device <UDID> com.javiersiguenza.tfg.buscaobjetos -MedirResistencia 30
+xcrun devicectl device process launch --console --terminate-existing --device <UDID> com.javiersiguenza.tfg.buscaobjetos -- -MedirResistencia 30
 ```
 
 4. No tocarlo hasta que la consola escriba `[medida resistencia] FIN`. Cada minuto escribe una línea
@@ -51,7 +51,7 @@ cancelada y empieza otra; se guardan sin escenario.
 Con la cámara hacia el ratón:
 
 ```bash
-xcrun devicectl device process launch --console --terminate-existing --device <UDID> com.javiersiguenza.tfg.buscaobjetos -MedirRutaLenta 10
+xcrun devicectl device process launch --console --terminate-existing --device <UDID> com.javiersiguenza.tfg.buscaobjetos -- -MedirRutaLenta 10
 ```
 
 Copiar la línea `[medida ruta lenta] FIN` a `datos/ruta_lenta_<dispositivo>.txt`.
